@@ -29,6 +29,6 @@ If something is not written there, **you do not know it**.
 What was built (with actual API names) · Deviations from task (should be none) · Test results table · Questions / blockers.
 
 ## Git
-- Work on branch `<your-name>/<TASK-ID>`; never commit to `main`.
+- Work only on branch `ammar`; never commit to `main`, never create other branches.
 - Save every Deluge function you write to `../src/deluge/<function_name>.dg` (header: task, author, UNTESTED/TESTED).
 - Edit only this folder, `../src/deluge/`, and your own rows in `../TASK_BOARD.md`.

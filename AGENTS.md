@@ -3,4 +3,4 @@
 - Developers: work from **your own folder** (`ammar/`, `marwan/`, `gad/`) and follow its `CLAUDE.md`. Those rules win.
 - Sources: `shared/` + the task file only. Never invent API names, IDs, connections, values or business rules.
 - Do not edit `project/`, other developers' folders, or `shared/` unless the task says so.
-- Never push to `main`; work on a branch and open a PR.
+- Never push to `main`. Each developer has one branch (`ammar`, `marwan`, `gad`) and opens one PR per task to `main`.
