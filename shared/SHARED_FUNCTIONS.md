@@ -1,0 +1,18 @@
+# Shared Functions Contract (built by Ammar — used by everyone)
+Status: Planned. Until a function is marked **Ready** in TASK_BOARD, call it through a stub that logs the call, and report it.
+
+| Function | Params | Returns | Does |
+|---|---|---|---|
+| `shr_gov_log_event` | module (text), record_id (text), event_type (text), reason (text), before (map), after (map) | log record id | Creates a **Governance_Log** row. Actor = current user, time = now. Never edits/deletes. |
+| `shr_integration_log` | target (Books/Creator/Apollo/Web), operation, source_module, source_id, idempotency_key, payload (map), response (map), status | log record id | Creates/updates an **Integration_Log** row. If an open row with the same idempotency_key exists → update it, never duplicate. |
+| `shr_schedule_retry` | log_id | – | Sets Next_Retry_At = now + Retry_Interval_Minutes (Cfg_Settings); after Retry_Max_Attempts → Status = Dead + alert System Admin. Retry fires via a **date-field workflow** on Next_Retry_At (no frequent schedulers). |
+| `shr_get_setting` | key (text) | value (text) | Reads `Cfg_Settings` by Key. Missing key → throws/returns error and logs; **never** falls back to a hardcoded default. |
+| `shr_bh_add_hours` | start (datetime), hours (decimal) | datetime | Adds working hours using org business hours + holidays. |
+| `shr_ensure_books_id` | module (Accounts/Products/Vendors), record_id | Books id (text) | If record.Books_ID filled → return it. Else call Books CRM-integration import endpoint `POST /crm/{account|item|vendor}/{crm_id}/import` via `{{CONN_BOOKS}}`, store returned id in Books_ID, log it, return it. (Endpoint returns existing id if already imported — Observed by Eid.) |
+| `shr_e164` | phone (text), default_country "+20" | text | Normalises phone to E.164. |
+| `shr_notify` | user_ids/role, subject, body, record link | – | One notification helper (email + in-app). |
+
+Rules:
+- Every function that changes data in another system goes through `shr_integration_log` + `shr_schedule_retry`.
+- Every approval / reject / override / breach / conversion calls `shr_gov_log_event`.
+- Deluge: always use **explicit parentheses** when mixing `&&` and `||` (Deluge precedence differs from other languages). Check empty text with `ifnull(x,"").trim() == ""`. Store record IDs as text.

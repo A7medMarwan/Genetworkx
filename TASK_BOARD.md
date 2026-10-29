@@ -1,0 +1,47 @@
+# TASK BOARD — GNETWORX CRM
+Update only your own rows, inside your PR. Statuses: Not Started → In Progress → Review → **Ready** (accepted by Eid/Claude) | Rework
+Only Eid sets **Ready**. Developers set In Progress / Review.
+
+| Task | Owner | Title | Depends on | Status | Notes |
+|---|---|---|---|---|---|
+| A-01 | Ammar | Org settings: business hours, holidays, fiscal year, currencies | Org access | Not Started | |
+| A-02 | Ammar | Roles, profiles, data sharing | A-01 | Not Started | |
+| A-03 | Ammar | Global picklists | Org access | Not Started | |
+| A-04 | Ammar | Config modules | A-02, A-03 | Not Started | |
+| A-05 | Ammar | Governance_Log + shr_gov_log_event | A-02 | Not Started | |
+| A-06 | Ammar | Integration_Log + retry helpers | A-04 | Not Started | |
+| A-07 | Ammar | Shared helpers: business hours, Books ID, E.164, notify | A-01, A-06 | Not Started | |
+| A-08 | Ammar | Accounts: fields, Prospect/Customer, validations, dedup | A-03, A-04, A-05 | Not Started | |
+| A-09 | Ammar | Account_Change_Requests (pattern P-003) | A-08, A-05 | Not Started | |
+| A-10 | Ammar | Contacts | A-07, A-08 | Not Started | |
+| A-11 | Ammar | Leads: fields, statuses, questionnaire, dedup | A-03, A-04, A-07 | Not Started | |
+| A-12 | Ammar | Lead round-robin + 4h SLA reclaim | A-11, A-07 | Not Started | |
+| A-13 | Ammar | Lead Blueprint + conversion | A-11, M-01, G-07 | Not Started | |
+| A-14 | Ammar | Lead channels | A-11 | Not Started | |
+| M-01 | Marwan | Deals: fields + layouts | A-03 | Not Started | |
+| M-02 | Marwan | Deal Blueprint + Mark as Lost | M-01, A-05 | Not Started | |
+| M-03 | Marwan | Stagnation + meetings/calls fields | M-01, A-04 | Not Started | |
+| M-04 | Marwan | ITSM Pre-Sales notify + Take | M-02 | Not Started | |
+| M-05 | Marwan | BoMs module + subforms + permissions | M-01, A-04 | Not Started | |
+| M-06 | Marwan | bom_calculate (Calculate + Submit) | M-05 | Not Started | |
+| M-07 | Marwan | BoM Blueprint (GM approval) | M-06, A-05 | Not Started | |
+| M-08 | Marwan | BoM Excel upload — SPIKE | M-05 | Not Started | |
+| M-09 | Marwan | Ready for Quotation / Back to BoM | M-07 | Not Started | |
+| M-10 | Marwan | Quote fields + line pricing | G-01, M-09 | Not Started | |
+| M-11 | Marwan | Create Quote from BoMs + naming | M-10 | Not Started | |
+| M-12 | Marwan | Approval matrix + Quote Blueprint | M-11, A-04 | Not Started | |
+| M-13 | Marwan | Negotiate clone + Supplementary BoM | M-12, M-07 | Not Started | |
+| M-14 | Marwan | Quote PDF (AR/EN) + Send with CC | M-12, G-01 | Not Started | |
+| M-15 | Marwan | Tender Additional Costs on Quote | M-10 | Not Started | |
+| G-01 | Gad | SPIKE-01: quote PDF, tax base, Books import, Kiosk, Wizard | Org access | Not Started | |
+| G-02 | Gad | CRM–Books integration + Products/Vendors sync | A-07 | Not Started | |
+| G-03 | Gad | Accept + Create-SO gates | M-12, A-08 | Not Started | |
+| G-04 | Gad | ord_create_sales_order | G-03, G-02 | Not Started | |
+| G-05 | Gad | PO cycle + SO cycle | G-04, A-05 | Not Started | |
+| G-06 | Gad | SO Confirmed → Books + Closed Won | G-05, A-07 | Not Started | |
+| G-07 | Gad | Tenders module + sync | M-01, A-04 | Not Started | |
+| G-08 | Gad | Tender ↔ Creator bank guarantees | G-07 | Not Started | |
+| G-09 | Gad | Quotation Edits After Accept | G-06, M-13 | Not Started | |
+| G-10 | Gad | Service Agreements + Books recurring | G-04, A-07 | Not Started | |
+| G-11 | Gad | Renewals + On-demand balance | G-10 | Not Started | |
+| G-12 | Gad | Sales Targets + KPI data + Incentives | M-01 | Not Started | |

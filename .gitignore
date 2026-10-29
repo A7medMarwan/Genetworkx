@@ -1,0 +1,8 @@
+_work/
+*.tmp
+~$*
+.DS_Store
+Thumbs.db
+*.pdf
+*.xlsx
+*.docx
