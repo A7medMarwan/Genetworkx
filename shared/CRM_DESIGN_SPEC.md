@@ -101,11 +101,16 @@ Tender module 1:1 Deal, auto-created. Fields: Tender_Reference_No, Issuing_Autho
 - Bonds live in Eid's Creator app (G-08).
 
 ## 10. Service Agreements
-Fields (client Customer Master): Account, Deal, Services_Provided (ITO: Dedicated / ITSM: Hybrid + Remote / ITSM: Remote Only / Other), Visit_Frequency (Daily, 3x/Week, 2x/Week, Weekly, On-demand), Technician_1, Technician_2, Start_Date, End_Date, Fee_Amount, Fee_Frequency (Monthly/Annual), Contract_Status (Active, Expired, Under Renewal, Terminated), Approval_Status (Draft, Pending Approval, Approved), Contract_Document (mandatory for Tender), Penalty_Percent, Liability_Cap, Prepaid_Balance, Balance_Unit (Visits/Hours), Allow_On_Credit, Extra_Visit_Rate, Books_Recurring_ID.
-- Approved + Start_Date reached → Active → Books recurring invoice. End_Date → Expired (recurring stops). Terminated manual with reason.
+Fields (client Customer Master): Account, Deal, Services_Provided (ITO: Dedicated / ITSM: Hybrid + Remote / ITSM: Remote Only / Other), Visit_Frequency (Daily, 3x/Week, 2x/Week, Weekly, On-demand), Technician_1, Technician_2, Start_Date, End_Date, Fee_Amount, Fee_Frequency (Monthly/Annual), Contract_Status (Active, Expired, Under Renewal, Terminated), Approval_Status (Draft, Pending Approval, Approved), Contract_Document (mandatory for Tender), Penalty_Percent, Liability_Cap, Extra_Visit_Rate, Books_Recurring_ID.
+- Approved + Start_Date reached → Active → Books recurring invoice. End_Date → Expired (recurring stops).
+- **End Agreement** button (one action for both client cases): Effective_End_Date + reason (logged). Customer said "next month is the last" → End_Date = end of that month, last invoice that month, no Renewal Deal (open Renewal Deal → Closed Lost, reason Not Renewing). Immediate end → today → Terminated. (client 31-10)
 - Renewal: End − Renewal_Days_Before_End → Under Renewal + Renewal Deal (Is_Renewal, Previous_Agreement, owner = Account Owner (Account Manager)); renewal recurring lines → new Agreement from day after old end.
-- On-demand: completed visit decrements balance (from Creator, later); zero → override by role → billable extra visit.
-- Open (Draft): On Hold effect (CQ-26), amendments (CQ-27, draft via change request), On-demand details (CQ-29).
+- **Late payment / cash problems ≠ stop:** service, visits and recurring invoices continue as normal (client 31-10). Customer_Status On Hold has **no automation** (informational).
+- **Extra visit / extra request (in scope):** billed extra for that only, as a separate line on the next invoice; rate = pro-rata of what the customer pays (Extra_Visit_Rate, default = fee per period ÷ contracted visits, editable). Visit counting comes from Creator (C8). Client gives up to ~1 visit over contract without charge (e.g. 2 → up to 3) — rule designed in C8, from config.
+- **Out-of-scope work** (e.g. install access doors / a new camera type): separate cost (installation + configuration visits) → normal Quote on a new Deal.
+- **Contract change only when the baseline need grows** (e.g. 25 → 60): renegotiate → new Deal (Previous_Agreement = old) → new Agreement; when it becomes Active, old agreement ends the day before (End Agreement logic). No amendment of the old record.
+- Prepaid balance for On-demand: not built (client describes post-paid extras) — CQ-29 remainder open.
+- Open: CQ-27 remainder (does an upgrade count as a new sale for Sales KPI? approver = Draft Approver_Agreement), CQ-28 renewal lead time (Draft 60), CQ-29 remainder (On-demand customers prepaid or post-paid?).
 
 ## 11. KPI data (reports built in Analytics later)
 Sales_Targets (Sales_Rep, Quarter, Revenue_Target, Net_Profit_Target, Avg_Deal_Size_Target, Next_Quarter_Revenue_Target). Weekly activity targets in Cfg_Settings. Is_Existing_Customer on Deal. Commission via **Incentives for Zoho CRM** (rules pending CQ-34).
