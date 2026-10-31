@@ -159,3 +159,12 @@ Append-only. Format: date | decision | basis | evidence status | reversal path
 - D-H04 (Candidate): Create Quote → Kiosk screen to pick Completed BoMs (replaces Include_In_Next_Quote checkbox; checkbox = fallback). Verify in SPIKE-01 (d).
 - D-H05 (Candidate): Client Script = live UX only (Accounts tax/CR hints, Quote live margin); server validation stays the guard. Wizard for manual Account create = Candidate, SPIKE-01 (e). Show/hide via layout rules first.
 - D-H06: handoff package built in dev_handoff/ (per-dev folders, 41 task files, AI rules CLAUDE.md/AGENTS.md, TASK_BOARD, REVIEW_CHECKLIST).
+
+## 2026-10-31 — Client answers (Wispr: "Client Payment and Service Adjustments", client source → ranks above BRD)
+- C7: Late payment from cash problems → service, visits, recurring invoices continue. Customer_Status On Hold = informational, no automation. | client | Confirmed (CQ-26)
+- C7: Customer notice "next month is the last" → last invoice that month, no renewal → one End Agreement action (future or immediate end), open Renewal Deal → Lost. Replaces separate Terminate button. | client + Claude (simplest mapping) | Confirmed behaviour / Proposed design
+- C7: Extra request in scope → billed extra only, separate line on next invoice; rate pro-rata of fee (Extra_Visit_Rate default computed, editable); out-of-scope work → separate cost (install + config) via normal Quote. ~1 free extra visit over contract (2 → up to 3) → C8 rule from config. | client | Confirmed (CQ-27/29 partial)
+- C7: Contract re-done only when baseline need grows (25 → 60) → new Deal (Previous_Agreement) → new Agreement, old ends day before. No amendment record. | client | Confirmed (CQ-27 partial)
+- C7 simplification: prepaid on-demand fields (Prepaid_Balance, Balance_Unit, Allow_On_Credit, agr_consume_balance) removed — client describes post-paid extras; CQ-29 remainder open. | Claude per smart & simple rule | Proposed
+- Note: cabling waste example from client (50 m agreed + ~10 m waste → 60–67 m) is consistent with per-product Waste_Percent; values stay product data (CQ-16 values 10%/15% unchanged). | client | no design change
+- Still open: CQ-27 (upgrade counts as new sale? approver), CQ-28 (renewal lead time, Draft 60), CQ-29 (On-demand prepaid or post-paid).
