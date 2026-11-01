@@ -4,7 +4,7 @@ Only Eid sets **Ready**. Developers set In Progress / Review.
 
 | Task | Owner | Title | Depends on | Status | Notes |
 |---|---|---|---|---|---|
-| A-01 | Ammar | Org settings: business hours, holidays, fiscal year, currencies | Org access | Review | Holidays not entered per Eid; see report |
+| A-01 | Ammar | Org settings: business hours, holidays, fiscal year, currencies | Org access | **Ready** | Verified via MCP 2026-11-01; holidays deferred (CQ-36) |
 | A-02 | Ammar | Roles, profiles, data sharing | A-01 | Not Started | |
 | A-03 | Ammar | Global picklists | Org access | Not Started | |
 | A-04 | Ammar | Config modules | A-02, A-03 | Not Started | |

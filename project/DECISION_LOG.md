@@ -186,3 +186,4 @@ Append-only. Format: date | decision | basis | evidence status | reversal path
 - No screenshot/evidence files. Developer reports PASS/FAIL/NOT RUN; Claude verifies in the org via MCP; Eid confirms. | Eid | Decided
 - Holidays deferred to client list (CQ-36). Until then SLA working-hours calc counts public holidays as working days. | Eid | Decided / known gap
 - A-01 reviewed via MCP: EGP base, USD manual 0.017941 (Draft), Sun–Thu 09–17 Africa/Cairo, FY January — OK. Org contains Zoho sample data (10 Deals + likely Leads/Accounts) — deletion pending Eid. | MCP | Observed
+- 2026-11-01: A-01 → Ready (Eid). Zoho sample data deleted by Eid in UI (Leads, Accounts, Contacts, Deals, Tasks, Calls, Meetings → 0, verified via MCP COQL); A-01 "test deal" also gone (test already verified). | Eid + MCP | Done
