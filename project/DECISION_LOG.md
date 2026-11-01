@@ -180,3 +180,9 @@ Append-only. Format: date | decision | basis | evidence status | reversal path
 - Team emails (GitHub + Zoho): Ammar ammar.elemmawy154@gmail.com, Marwan ahmed31011364@ics.tanta.edu.eg, Gad gadgadooo90@gmail.com. | Eid | Confirmed
 - Zoho: org owner gnetworx@outlook.com (shared, Eid/MCP) + one Administrator user per developer (created 2026-11-01; Ammar + Marwan invitations not yet accepted at creation). Supersedes the shared-login idea. Rule: one owner per module, no concurrent edits. | Eid + MCP | Observed
 - CRM org connected (GNetworkx, org944865691, Zoho One Enterprise trial, 10 users, TZ Africa/Cairo). Home currency = USD ≠ EGP in spec → fix in A-01 before any data (change after data/multi-currency possibly locked — Not Verified). Eid: not now. | MCP getOrganization | Observed / Risk
+
+## 2026-11-01 — Working rules
+- All Deluge code is written by the developers (incl. shared functions); Claude reviews (shared functions A-05..A-07 line by line + re-run tests in org). | Eid | Decided
+- No screenshot/evidence files. Developer reports PASS/FAIL/NOT RUN; Claude verifies in the org via MCP; Eid confirms. | Eid | Decided
+- Holidays deferred to client list (CQ-36). Until then SLA working-hours calc counts public holidays as working days. | Eid | Decided / known gap
+- A-01 reviewed via MCP: EGP base, USD manual 0.017941 (Draft), Sun–Thu 09–17 Africa/Cairo, FY January — OK. Org contains Zoho sample data (10 Deals + likely Leads/Accounts) — deletion pending Eid. | MCP | Observed
