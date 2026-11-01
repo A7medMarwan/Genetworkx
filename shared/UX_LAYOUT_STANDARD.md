@@ -65,8 +65,9 @@ Order inside a section = the order the user fills it in.
 1. **Agreement Info** — Account, Deal, Services Provided, Contract Status, Approval Status
 2. **Period & Fees** — Start Date, End Date, Fee Amount, Fee Frequency, Extra Visit Rate
 3. **Service Delivery** — Visit Frequency, Technician 1, Technician 2
-4. **Contract** — Contract Document, Penalty %, Liability Cap
-5. **System Info** — Books Recurring ID
+4. **On-Demand** (layout rule: Visit Frequency = On-demand) — Prepaid Visits, Allow On Credit
+5. **Contract** — Contract Document, Penalty %, Liability Cap
+6. **System Info** — Books Recurring ID
 
 Config / log modules: admin only, no layout polish needed beyond logical order.
 
