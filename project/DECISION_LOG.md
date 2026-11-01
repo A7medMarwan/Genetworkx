@@ -168,3 +168,9 @@ Append-only. Format: date | decision | basis | evidence status | reversal path
 - C7 simplification: prepaid on-demand fields (Prepaid_Balance, Balance_Unit, Allow_On_Credit, agr_consume_balance) removed — client describes post-paid extras; CQ-29 remainder open. | Claude per smart & simple rule | Proposed
 - Note: cabling waste example from client (50 m agreed + ~10 m waste → 60–67 m) is consistent with per-product Waste_Percent; values stay product data (CQ-16 values 10%/15% unchanged). | client | no design change
 - Still open: CQ-27 (upgrade counts as new sale? approver), CQ-28 (renewal lead time, Draft 60), CQ-29 (On-demand prepaid or post-paid).
+
+## 2026-11-01 — Open items answered from references (client refs → BRD)
+- CORRECTION: On-demand prepaid restored. 31-10 removal was wrong: client 31-10 spoke about contract customers' extras; for On-demand customers client is silent → BRD M5 AC applies ("verify active prepaid incident vouchers or pre-approved credit before dispatch"; zero balance → block unless manager override, logged). Simplified to Prepaid_Visits + Allow_On_Credit (no Balance_Unit). | BRD M5 | Confirmed (BRD)
+- CQ-27: upgrade revenue = revenue from existing client → Expansion Revenue KPI (Job_Description_-_Sales_KPI.xlsx: (Revenue from Existing Clients ÷ Total Revenue)); uses Is_Existing_Customer. Approver still Draft. | client KPI workbook | Inferred
+- CQ-28: 60 days before expiry — appears in BRD Contracts & Renewals decision options text (option A); chosen baseline (CRM + Books recurring) has no number → Draft 60, not confirmed. | BRD | Inferred
+- Visits per month: BRD M5 builds the visit calendar from frequency (3x/Week = Sun/Tue/Thu) → visits per week from Visit_Frequency (Daily = working days per week from org business hours), per month = per week × 52 ÷ 12 → Extra_Visit_Rate default. No config keys needed. | BRD + client 31-10 (pro-rata) | Proposed design
