@@ -11,3 +11,11 @@
 10. Never push to `main`. Never edit another developer's folder or `project/`. Questions → in the PR / report, and tell Eid the same day.
 
 Definition of Done = built as specified + all tests PASS with evidence + code in `src/deluge/` + report + PR merged.
+
+## Zoho users (2026-11-01)
+Each developer has **his own Zoho user** (Administrator). The org owner account is `gnetworx@outlook.com` (Eid / MCP review) — do not use it for building.
+- **Never edit the same function / blueprint / layout at the same time** as someone else (last save wins and silently overwrites). The owner of a module in `CRM_DESIGN_SPEC §1` is the only one who edits it; anything else → ask in the PR.
+- Permission tests run with the `TEST_<role>` users (A-02), never with your Administrator user.
+
+## `main` is not technically protected (GitHub Free)
+Nothing stops a push to `main` — the rule is: **never push to `main`**, only PRs from your own branch. Eid + Claude check `main` history at every review.
