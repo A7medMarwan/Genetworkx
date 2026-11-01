@@ -12,12 +12,10 @@
 
 Definition of Done = built as specified + all tests PASS with evidence + code in `src/deluge/` + report + PR merged.
 
-## Shared Zoho login (decision 2026-11-01)
-The whole team uses **one Zoho login**. Zoho cannot tell who did what, so:
-- Write `[A-04 Ammar]` (task + your name) at the start of the **description** of every function, workflow, blueprint, button, layout rule and validation rule you create or change.
+## Zoho users (2026-11-01)
+Each developer has **his own Zoho user** (Administrator). The org owner account is `gnetworx@outlook.com` (Eid / MCP review) — do not use it for building.
 - **Never edit the same function / blueprint / layout at the same time** as someone else (last save wins and silently overwrites). The owner of a module in `CRM_DESIGN_SPEC §1` is the only one who edits it; anything else → ask in the PR.
-- Who did what = Git history + your report, not the Zoho audit log.
-- Permission tests run with the `TEST_<role>` users (A-02), never with the shared login.
+- Permission tests run with the `TEST_<role>` users (A-02), never with your Administrator user.
 
 ## `main` is not technically protected (GitHub Free)
 Nothing stops a push to `main` — the rule is: **never push to `main`**, only PRs from your own branch. Eid + Claude check `main` history at every review.

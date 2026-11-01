@@ -177,6 +177,6 @@ Append-only. Format: date | decision | basis | evidence status | reversal path
 
 ## 2026-11-01 — Team setup
 - GitHub stays Free → no branch protection on private repo (GitHub API: "Upgrade to GitHub Pro or make this repository public"). Control = written rules + review of main history. | Eid | Decided
-- Collaborators: Ammar (ammar.elemmawy154@gmail.com), Marwan (ahmed31011364@ics.tanta.edu.eg); Gad — pending. | Eid | Confirmed
-- One shared Zoho login for the whole team → no per-developer attribution in Zoho audit/Governance_Log actor during build; mitigation: [Task Name] tag in every component description, one owner per module, permission tests only with TEST_<role> users. | Eid + Claude | Decided / mitigation Proposed
+- Team emails (GitHub + Zoho): Ammar ammar.elemmawy154@gmail.com, Marwan ahmed31011364@ics.tanta.edu.eg, Gad gadgadooo90@gmail.com. | Eid | Confirmed
+- Zoho: org owner gnetworx@outlook.com (shared, Eid/MCP) + one Administrator user per developer (created 2026-11-01; Ammar + Marwan invitations not yet accepted at creation). Supersedes the shared-login idea. Rule: one owner per module, no concurrent edits. | Eid + MCP | Observed
 - CRM org connected (GNetworkx, org944865691, Zoho One Enterprise trial, 10 users, TZ Africa/Cairo). Home currency = USD ≠ EGP in spec → fix in A-01 before any data (change after data/multi-currency possibly locked — Not Verified). Eid: not now. | MCP getOrganization | Observed / Risk
