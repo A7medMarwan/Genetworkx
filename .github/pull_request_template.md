@@ -8,7 +8,7 @@
 - `src/deluge/...`
 
 ## Tests
-| Test ID | PASS / FAIL / NOT RUN | Evidence |
+| Test ID | PASS / FAIL / NOT RUN | Note (optional) |
 |---|---|---|
 
 ## Deviations from the task
