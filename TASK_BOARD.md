@@ -6,7 +6,7 @@ Only Eid sets **Ready**. Developers set In Progress / Review.
 |---|---|---|---|---|---|
 | A-01 | Ammar | Org settings: business hours, holidays, fiscal year, currencies | Org access | Review | Holidays not entered per Eid; see report |
 | A-02 | Ammar | Roles, profiles, data sharing | A-01 | Not Started | |
-| A-03 | Ammar | Global picklists | Org access | Not Started | |
+| A-03 | Ammar | Global picklists | Org access | Review | |
 | A-04 | Ammar | Config modules | A-02, A-03 | Not Started | |
 | A-05 | Ammar | Governance_Log + shr_gov_log_event | A-02 | Not Started | |
 | A-06 | Ammar | Integration_Log + retry helpers | A-04 | Not Started | |
