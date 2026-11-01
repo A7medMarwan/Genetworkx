@@ -174,3 +174,9 @@ Append-only. Format: date | decision | basis | evidence status | reversal path
 - CQ-27: upgrade revenue = revenue from existing client → Expansion Revenue KPI (Job_Description_-_Sales_KPI.xlsx: (Revenue from Existing Clients ÷ Total Revenue)); uses Is_Existing_Customer. Approver still Draft. | client KPI workbook | Inferred
 - CQ-28: 60 days before expiry — appears in BRD Contracts & Renewals decision options text (option A); chosen baseline (CRM + Books recurring) has no number → Draft 60, not confirmed. | BRD | Inferred
 - Visits per month: BRD M5 builds the visit calendar from frequency (3x/Week = Sun/Tue/Thu) → visits per week from Visit_Frequency (Daily = working days per week from org business hours), per month = per week × 52 ÷ 12 → Extra_Visit_Rate default. No config keys needed. | BRD + client 31-10 (pro-rata) | Proposed design
+
+## 2026-11-01 — Team setup
+- GitHub stays Free → no branch protection on private repo (GitHub API: "Upgrade to GitHub Pro or make this repository public"). Control = written rules + review of main history. | Eid | Decided
+- Collaborators: Ammar (ammar.elemmawy154@gmail.com), Marwan (ahmed31011364@ics.tanta.edu.eg); Gad — pending. | Eid | Confirmed
+- One shared Zoho login for the whole team → no per-developer attribution in Zoho audit/Governance_Log actor during build; mitigation: [Task Name] tag in every component description, one owner per module, permission tests only with TEST_<role> users. | Eid + Claude | Decided / mitigation Proposed
+- CRM org connected (GNetworkx, org944865691, Zoho One Enterprise trial, 10 users, TZ Africa/Cairo). Home currency = USD ≠ EGP in spec → fix in A-01 before any data (change after data/multi-currency possibly locked — Not Verified). Eid: not now. | MCP getOrganization | Observed / Risk
