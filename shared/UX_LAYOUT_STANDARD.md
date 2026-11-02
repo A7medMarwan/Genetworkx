@@ -30,7 +30,7 @@ Order inside a section = the order the user fills it in.
 6. Address (standard) · **System Info** — Books ID
 
 ### Deals
-1. **Deal Info** — Deal Name, Account, Contact, Business Line, Opportunity Type, Stage, Solution Phase, Amount, Closing Date, Owner
+1. **Deal Info** (2 columns) — Left: Deal Name, Account, Contact, Business Line, Opportunity Type, Currency, Lead Source, Tag · Right: Stage, Solution Phase, Amount, Closing Date, Owner, Exchange Rate · Zoho system fields below
 2. **Pre-Sales** — Primary Pre-Sales
 3. **Analysis** — Customer Analysis, Competitor Info
 4. **Renewal** (layout rule: only if Is Renewal = true) — Previous Agreement

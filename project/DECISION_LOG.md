@@ -197,3 +197,4 @@ Append-only. Format: date | decision | basis | evidence status | reversal path
 - 2026-11-02: G-01 rewritten with step-by-step checks (Quote tax base + PDF incl. fallback List Price = selling / Unit_Cost hidden; Kiosk multi-pick tested on Deal Contacts; Wizard on Accounts). Books import check removed from spike (covered by A07-T2). Rule: spike items are TEST_-prefixed and deleted only in a separate cleanup task (G-13) after Claude verifies. | Eid | Decided
 - 2026-11-02: M-01 back to Rework (2): Is_Renewal still in Deal Info despite report; Deal Info 2-column order defined. Renewal layout rule + Previous_Agreement moved to G-10. | Eid | Decided
 - 2026-11-02: Custom field Deals.Loss_Reason kept as Unused (off layout) — accepted; standard Reason_For_Loss__s is used. | Eid | Decided
+- 2026-11-02: M-01 → Ready (Eid). Deals keeps standard Lead_Source in Deal Info (Eid). | Eid | Decided
