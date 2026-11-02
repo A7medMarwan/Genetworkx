@@ -8,7 +8,7 @@ Only Eid sets **Ready**. Developers set In Progress / Review.
 | A-02 | Ammar | Roles, profiles, data sharing | A-01 | **Ready** | Verified via MCP 2026-11-02 |
 | A-03 | Ammar | Global picklists | Org access | **Ready** | Verified via MCP 2026-11-02 (8/8 sets exact) |
 | A-04 | Ammar | Config modules | A-02, A-03 | Not Started | |
-| A-05 | Ammar | Governance_Log + shr_gov_log_event | A-02 | Review | Actor empty + T1/T2 FAIL: questions for Eid in report |
+| A-05 | Ammar | Governance_Log + shr_gov_log_event | A-02 | Review | Rework done; T1 button test pending Eid, see report |
 | A-06 | Ammar | Integration_Log + retry helpers | A-04 | Not Started | |
 | A-07 | Ammar | Shared helpers: business hours, Books ID, E.164, notify | A-01, A-06 | Not Started | |
 | A-08 | Ammar | Accounts: fields, Prospect/Customer, validations, dedup | A-03, A-04, A-05 | Not Started | |
