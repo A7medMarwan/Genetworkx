@@ -18,7 +18,7 @@ Only Eid sets **Ready**. Developers set In Progress / Review.
 | A-12 | Ammar | Lead round-robin + 4h SLA reclaim | A-11, A-07 | Not Started | |
 | A-13 | Ammar | Lead Blueprint + conversion | A-11, M-01, G-07 | Not Started | |
 | A-14 | Ammar | Lead channels | A-11 | Not Started | |
-| M-01 | Marwan | Deals: fields + layouts | A-03 | Not Started | |
+| M-01 | Marwan | Deals: fields + layouts | A-03 | Review | |
 | M-02 | Marwan | Deal Blueprint + Mark as Lost | M-01, A-05 | Not Started | |
 | M-03 | Marwan | Stagnation + meetings/calls fields | M-01, A-04 | Not Started | |
 | M-04 | Marwan | ITSM Pre-Sales notify + Take | M-02 | Not Started | |
