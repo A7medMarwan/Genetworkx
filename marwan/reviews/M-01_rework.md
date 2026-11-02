@@ -11,3 +11,15 @@ Status: **Rework**. Fix all points, update your report to match the org, push to
 
 Already accepted (no change): Client Script on Stage (Eid's decision — Stage cannot be Read Only by permission); no Tender lookup; Previous_Agreement waits for G-10.
 Also read the updated `marwan/tasks/M-01.md` (pull `main` after Eid merges the spec fix).
+
+---
+# Rework 2 (review 2026-11-02 12:30, Eid + Claude)
+Verified OK in the org: Read Only on Solution_Phase / Is_Existing_Customer / Last_Progress_At for all 11 non-Admin profiles (M01-FP = PASS via MCP), Reason_For_Loss__s values, Loss_Reason off the layout, section names.
+
+| # | Fix | Detail |
+|---|---|---|
+| 1 | `Is_Renewal` → **System Info** | Your report says it was moved — in the org it is still in **Deal Info**. Move it, save the layout, then open the layout again and check before writing the report. |
+| 2 | Deal Info order (2 columns) | Left: Deal Name, Account, Contact, Business Line, Opportunity Type, Currency, Tag · Right: Stage, Solution Phase, Amount, Closing Date, Owner, Exchange Rate. Zoho system fields (Lead Conversion Time, Overall Sales Duration, Sales Cycle Duration, Stage Modified Time, Last Activity Time…) go **below** them or into System Info. |
+| 3 | Report | "Built" = only what you see in the org after saving. |
+
+Not needed now: Renewal layout rule → moved to G-10 (with Previous_Agreement). Loss_Reason: leaving it Unused (not on the layout) is OK — Eid.
