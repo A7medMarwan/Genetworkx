@@ -1,0 +1,59 @@
+string standalone.shr_gov_log_event(string module, string record_id, string event_type, string reason, map before, map after)
+{
+	// Task: A-05 | Author: Ammar | Status: UNTESTED
+	// Contract (shared/SHARED_FUNCTIONS.md): creates ONE row in Governance_Log. Never edits or deletes.
+	// Actor: zoho.loginuserid returns the user's email but Governance_Log.Actor needs the numeric user id -> open question for Eid, Actor is not set yet.
+
+	// Snapshot fields are Multi-Line Small = 2000 characters max (Zoho field limit, not a business value)
+	snapshot_limit = 2000;
+	cut_marker = "...[truncated]";
+
+	// Snapshots: JSON text of the given maps (empty text if nothing was passed)
+	before_text = "";
+	if(before != null)
+	{
+		before_text = before.toString();
+	}
+	after_text = "";
+	if(after != null)
+	{
+		after_text = after.toString();
+	}
+	// Never let a long snapshot make the insert fail: cut it and mark it
+	if(before_text.length() > snapshot_limit)
+	{
+		before_text = before_text.subString(0,snapshot_limit - cut_marker.length()) + cut_marker;
+	}
+	if(after_text.length() > snapshot_limit)
+	{
+		after_text = after_text.subString(0,snapshot_limit - cut_marker.length()) + cut_marker;
+	}
+
+	log_row = Map();
+	log_row.put("Name",event_type);
+	log_row.put("Module_Name",module);
+	log_row.put("Record_ID",record_id);
+	// log_row.put("Actor",...);  // pending Eid's decision (see header)
+	log_row.put("Event_Time",zoho.currenttime.toString("yyyy-MM-dd'T'HH:mm:ss","UTC") + "Z");
+	// Empty reason is allowed (A05-T3): the field is simply left empty
+	if(ifnull(reason,"").trim() != "")
+	{
+		log_row.put("Reason",reason);
+	}
+	if(before_text != "")
+	{
+		log_row.put("Before_Snapshot",before_text);
+	}
+	if(after_text != "")
+	{
+		log_row.put("After_Snapshot",after_text);
+	}
+
+	created = zoho.crm.createRecord("Governance_Log",log_row);
+	if(created.get("id") == null)
+	{
+		info "shr_gov_log_event: row was not created: " + created;
+		return "";
+	}
+	return created.get("id").toString();
+}
