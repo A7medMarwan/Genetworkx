@@ -3,7 +3,7 @@ Status: Planned. Until a function is marked **Ready** in TASK_BOARD, call it thr
 
 | Function | Params | Returns | Does |
 |---|---|---|---|
-| `shr_gov_log_event` | module (text), record_id (text), event_type (text), reason (text), before (map), after (map) | log record id | Creates a **Governance_Log** row. Actor = current user, time = now. Never edits/deletes. |
+| `shr_gov_log_event` | module (text), record_id (text), event_type (text), reason (text), before (map), after (map) | log record id | Creates a **Governance_Log** row. Actor = current user (user id looked up from `zoho.loginuserid` via `{{CONN_CRM}}`; on failure Actor empty + email in Reason), time = now, Related_Deal = record_id when module = Deals. Snapshots max 2000 chars (truncated). Never edits/deletes. |
 | `shr_integration_log` | target (Books/Creator/Apollo/Web), operation, source_module, source_id, idempotency_key, payload (map), response (map), status | log record id | Creates/updates an **Integration_Log** row. If an open row with the same idempotency_key exists → update it, never duplicate. |
 | `shr_schedule_retry` | log_id | – | Sets Next_Retry_At = now + Retry_Interval_Minutes (Cfg_Settings); after Retry_Max_Attempts → Status = Dead + alert System Admin. Retry fires via a **date-field workflow** on Next_Retry_At (no frequent schedulers). |
 | `shr_get_setting` | key (text) | value (text) | Reads `Cfg_Settings` by Key. Missing key → throws/returns error and logs; **never** falls back to a hardcoded default. |
