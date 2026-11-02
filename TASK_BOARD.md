@@ -5,7 +5,7 @@ Only Eid sets **Ready**. Developers set In Progress / Review.
 | Task | Owner | Title | Depends on | Status | Notes |
 |---|---|---|---|---|---|
 | A-01 | Ammar | Org settings: business hours, holidays, fiscal year, currencies | Org access | **Ready** | Verified via MCP 2026-11-01; holidays deferred (CQ-36) |
-| A-02 | Ammar | Roles, profiles, data sharing | A-01 | Review | Test users pending (Eid); T1 and T2 NOT RUN, see report |
+| A-02 | Ammar | Roles, profiles, data sharing | A-01 | Review | Rework done (Delete off, Export Reports/Dashboards off); T4 not run, see report |
 | A-03 | Ammar | Global picklists | Org access | **Ready** | Verified via MCP 2026-11-02 (8/8 sets exact) |
 | A-04 | Ammar | Config modules | A-02, A-03 | Not Started | |
 | A-05 | Ammar | Governance_Log + shr_gov_log_event | A-02 | Not Started | |
