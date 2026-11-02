@@ -16,3 +16,14 @@ Status: **Rework**. Fix all points, push to your branch, update the same PR.
 | 5 | Code in repo = code in org | Same signature (`deal_id` type), same event names. File names `src/deluge/dl_mark_as_lost.dg`, `dl_on_solution_design.dg`, `tnd_sync_from_deal.dg` (stub, header "STUB until G-07"). |
 
 Accepted as is: Tender Go check deferred to G-07; quote statuses list in dl_mark_as_lost is interim until M-12 defines Quote_Status.
+
+---
+# Review of rework 1 (2026-11-02 17:22) — accepted
+T1 + T3 verified in the org (TEST M02 Deal 1 / 2 + log rows, Actor = marwan). Report accurate.
+
+## Last small change (Eid)
+| # | Change |
+|---|---|
+| 1 | Transition owners for **Move to Solution Design** and **Mark as Lost** = **Record Owner** (until the client answers CQ-37). Write it in the report. |
+| 2 | Make `src/deluge/tnd_sync_from_deal.dg` identical to the org (it returns a string there). |
+Then M-02 → Ready.
