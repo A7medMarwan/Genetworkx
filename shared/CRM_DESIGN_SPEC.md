@@ -55,7 +55,7 @@ Account fields: Account_Name (standard = legal name), Account_Number (standard, 
 - Contacts: Mobile E.164; dedup email/mobile.
 
 ## 5. Deals
-Fields: Stage (Discovery, Solution Design, Closed Won, Closed Lost — changed only by Blueprint/functions; Blueprint M-02 is the real guard), Solution_Phase (BoM in Progress / Quotation, read-only), Business_Line, Opportunity_Type, Is_Existing_Customer, Is_Renewal, Previous_Agreement, Primary_Pre_Sales, Competitor_Info, Reason_For_Loss__s (standard Zoho field "Reason For Loss" — client values, no custom Loss_Reason), Loss_Competitor, Last_Progress_At, Customer_Analysis. (Tender found by its Deal lookup — no back-lookup on Deal.)
+Fields: Stage (Discovery, Solution Design, Closed Won, Closed Lost — changed only by Blueprint/functions. Deals Stage cannot be set Read Only in Field Permissions (built-in field — Observed by Eid) → Client Script blocks manual edit in UI (Eid's decision) + Blueprint M-02 is the guard for the transitions), Solution_Phase (BoM in Progress / Quotation, read-only), Business_Line, Opportunity_Type, Is_Existing_Customer, Is_Renewal, Previous_Agreement, Primary_Pre_Sales, Competitor_Info, Reason_For_Loss__s (standard Zoho field "Reason For Loss" — client values, no custom Loss_Reason), Loss_Competitor, Last_Progress_At, Customer_Analysis. (Tender found by its Deal lookup — no back-lookup on Deal.)
 - Blueprint: Discovery → Solution Design (MOM attachment ≥ 1; Tender deals need Tender Phase = Go Decision). Common transition **Mark as Lost** (Reason_For_Loss__s + Loss_Competitor mandatory; closes open quotes; Tender → Lost).
 - Closed Won set only by system at SO Confirmed.
 - Stagnation: Last_Progress_At (stage change, Call/Meeting/Email); alerts at 7 days no activity, Stagnant at 30.
