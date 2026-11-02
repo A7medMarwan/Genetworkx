@@ -9,7 +9,7 @@ Three **Business Lines**:
 1. **Telecom & Cabling Infrastructure** — cabling projects (Cat6, fiber, racks), BoM with waste factor.
 2. **Managed IT Services & Outtasking** — IT run for the customer under contract. Service models:
    **ITO: Dedicated** (engineer on site full time = outsourcing), **ITSM: Hybrid + Remote**, **ITSM: Remote Only**.
-3. **Cloud & Cyber/Physical Security** — CCTV/NVR, firewalls, licenses, renewals.
+3. **Cloud & Cyber-Physical Security** — CCTV/NVR, firewalls, licenses, renewals.
 
 Three **Opportunity Types** (how a sale runs): **Tender**, **ITSM** (outsourcing is inside ITSM), **Trading** (buy & resell).
 One Deal = one Business Line. A customer opening work in another line = a new Deal.

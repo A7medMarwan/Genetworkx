@@ -29,7 +29,7 @@ none
 | A03-T1 | PASS | All 8 Global Sets exist with the exact values and order: read back via MCP (getBulkGlobalPicklists with pick_list_values) and compared programmatically against the task — no missing, no extra, order identical (only the automatic `-None-` default is extra). |
 
 ## Questions / blockers
-- Business_Line value #3: the task says "Cloud & Cyber-Physical Security" while shared/SYSTEM_OVERVIEW.md §1 says "Cloud & Cyber/Physical Security". The task text was used. Please confirm which spelling is the client's.
+- Business_Line value #3: the task says "Cloud & Cyber-Physical Security" while shared/SYSTEM_OVERVIEW.md §1 says "Cloud & Cyber-Physical Security". The task text was used. Please confirm which spelling is the client's.
 - Lead_Source and Lead_Status are also standard Leads fields with Zoho default values. How the Leads fields will use these Global Sets (and what happens to the default values) is left to A-11. Please confirm.
 - Zoho calls the feature "Global Sets" (not "Global Picklists").
 
