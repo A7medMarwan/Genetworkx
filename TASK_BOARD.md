@@ -33,7 +33,7 @@ Only Eid sets **Ready**. Developers set In Progress / Review.
 | M-13 | Marwan | Negotiate clone + Supplementary BoM | M-12, M-07 | Not Started | |
 | M-14 | Marwan | Quote PDF (AR/EN) + Send with CC | M-12, G-01 | Not Started | |
 | M-15 | Marwan | Tender Additional Costs on Quote | M-10 | Not Started | |
-| G-01 | Gad | SPIKE-01: quote PDF, tax base, Books import, Kiosk, Wizard | Org access | Not Started | |
+| G-01 | Gad | SPIKE-01: Quote price/tax/PDF, Kiosk, Wizard | Org access | Not Started | |
 | G-02 | Gad | CRM–Books integration + Products/Vendors sync | A-07 | Not Started | |
 | G-03 | Gad | Accept + Create-SO gates | M-12, A-08 | Not Started | |
 | G-04 | Gad | ord_create_sales_order | G-03, G-02 | Not Started | |
@@ -45,3 +45,4 @@ Only Eid sets **Ready**. Developers set In Progress / Review.
 | G-10 | Gad | Service Agreements + Books recurring | G-04, A-07 | Not Started | |
 | G-11 | Gad | Renewals + On-demand balance | G-10 | Not Started | |
 | G-12 | Gad | Sales Targets + KPI data + Incentives | M-01 | Not Started | |
+| G-13 | Gad | SPIKE-01 cleanup (delete TEST_ items) | G-01 | Not Started | |

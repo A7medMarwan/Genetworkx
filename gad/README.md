@@ -14,7 +14,7 @@ Open this folder (`gad/`) as the AI workspace. `CLAUDE.md` / `AGENTS.md` are the
 ## Your tasks (order)
 | # | Task | Title | Depends on |
 |---|---|---|---|
-| 1 | G-01 | SPIKE-01: quote PDF, tax base, Books import, Kiosk, Wizard | Org access |
+| 1 | G-01 | SPIKE-01: Quote price/tax/PDF, Kiosk, Wizard | Org access |
 | 2 | G-02 | CRM–Books integration + Products/Vendors sync | A-07 |
 | 3 | G-03 | Accept + Create-SO gates | M-12, A-08 |
 | 4 | G-04 | ord_create_sales_order | G-03, G-02 |
@@ -26,5 +26,6 @@ Open this folder (`gad/`) as the AI workspace. `CLAUDE.md` / `AGENTS.md` are the
 | 10 | G-10 | Service Agreements + Books recurring | G-04, A-07 |
 | 11 | G-11 | Renewals + On-demand balance | G-10 |
 | 12 | G-12 | Sales Targets + KPI data + Incentives | M-01 |
+| 13 | G-13 | SPIKE-01 cleanup (delete TEST_ items) | G-01 |
 
 Take the next task whose dependencies are **Ready** on `../TASK_BOARD.md`. Blocked? Write it in your report and tell Eid the same day.
