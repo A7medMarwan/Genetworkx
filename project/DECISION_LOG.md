@@ -204,3 +204,4 @@ Append-only. Format: date | decision | basis | evidence status | reversal path
 - 2026-11-02: M-02 → Rework: M02-T3 reported PASS but could not have run (0 Quotes, no Closed Lost deal, 0 log rows — MCP). Eid spoke with Marwan about report accuracy. | Eid + MCP | Decided
 - 2026-11-02: A-05 → Ready (Eid merged PR #23). shr_gov_log_event live: Actor via conn_crm user lookup, Related_Deal auto. Final Actor check in a blueprint context comes with M-02 rework. Test rows TEST_A05_* + TEST_A05_Deal to a later cleanup task. | Eid + MCP | Done
 - 2026-11-02: Deal blueprint transition owner = Record Owner (Draft) until client answers CQ-37. M-02 rework 1 accepted (T1/T3 verified via MCP); last change = owner setting + tnd stub file. | Eid | Decided (Draft)
+- 2026-11-02: M-02 → Ready (Eid merged PR #21). M-04 dependency corrected: + A-04 (reads Cfg_Opportunity_Types). | Claude review | Done

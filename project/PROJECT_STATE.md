@@ -26,7 +26,7 @@ E7 ITSM (Desk), E8 Sales KPI, E9 Projects, E10 Books/ETA, E11 HR/Payroll, E12 An
 Out of scope (BRD): on-prem server hardware, "any third party integration" (conflicts with Apollo/ETA/biometric)
 
 ## Current phase and active work
-Phase: CRM design complete → dev handoff package built (dev_handoff/, 2026-10-28) → next: org + users + GNETWORX MCP connector, then SPIKE-01 (G-01) and A-01..A-07
+Phase: BUILD (CRM) started 2026-11-01 in GNETWORX org (org944865691, Zoho One Enterprise trial). Repo ahmedmeidhassan-byte/gnetworx-zoho = master for design/tasks/state.
 Delivery model: 3 developers execute MD task files; Eid + Claude supervise, test and review via MCP
 
 ## Confirmed decisions
@@ -144,3 +144,12 @@ Applied changes in C0–C5 from client sources; open gaps G1–G4 (lead-gen hand
 
 ## Standing rule (2026-10-28)
 - Smart & simple: no unused fields; section/field order + client-clear labels per shared/UX_LAYOUT_STANDARD.md (repo gnetworx-zoho); use Wizard/Client Script/Kiosk only where they simplify.
+
+## Build status (2026-11-02 end of day)
+- Ready: A-01, A-02, A-03, A-05 (Ammar) · M-01, M-02 (Marwan).
+- Next: Ammar A-04 (Config modules) — **blocks** Marwan M-03/M-04/M-05 and later Ammar A-06/A-07. Gad G-01 not started.
+- Infra done: CRM org, 3 dev users (Admin), GitHub repo + collaborators, MCP connector Gnetworkx-crm, connection conn_crm. Sample data removed.
+- Infra pending: Zoho Books org + taxes + CRM→Books connection ({{CONN_BOOKS}}, {{BOOKS_ORG_ID}}).
+- Client pending: CQ-27, CQ-28, CQ-34, CQ-36 (holidays), CQ-37 (blueprint owners); product/vendor masters, questionnaire, quote PDF wording; Creator .ds (bank guarantees).
+- Eid pending: USD rate owner; G-01 extra tax questions; cleanup task for test records (TEST_A05_*, TEST A02 Lead, test1, Test Marwan, TEST_A05_Deal, TEST M02 Deal 1/2).
+- Team rules added during build: no screenshots (MCP verification); Delete + Export off for non-Admin; reorder only via Eid; never build on non-Ready task (except shared-function stub); spike items TEST_ + separate cleanup task.
