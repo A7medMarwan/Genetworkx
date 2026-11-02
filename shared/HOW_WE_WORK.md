@@ -14,6 +14,9 @@
 
 Definition of Done = built as specified + all tests PASS (verified via MCP) + code in `src/deluge/` + report + PR merged.
 
+## Permissions rule (2026-11-02)
+Every module you create: **Delete OFF** for all non-Administrator profiles (Eid). Put it in your report.
+
 ## Zoho users (2026-11-01)
 Each developer has **his own Zoho user** (Administrator). The org owner account is `gnetworx@outlook.com` (Eid / MCP review) — do not use it for building.
 - **Never edit the same function / blueprint / layout at the same time** as someone else (last save wins and silently overwrites). The owner of a module in `CRM_DESIGN_SPEC §1` is the only one who edits it; anything else → ask in the PR.
