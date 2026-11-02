@@ -1,6 +1,7 @@
-
 void automation.dl_on_solution_design(String deal_id)
 {
+	// Task: M-02 | Author: Marwan | Status: UNTESTED
+	// Called by BP_Deals_Stage transition Discovery -> Solution Design (after transition).
 	deal_rec = zoho.crm.getRecordById("Deals", deal_id.toLong());
 	if(deal_rec == null)
 	{
@@ -8,7 +9,7 @@ void automation.dl_on_solution_design(String deal_id)
 	}
 	opp_type = ifnull(deal_rec.get("Opportunity_Type"),"").trim();
 	
-	// Log transition via shared governance function (or stub)
+	// Log transition via shared governance function (A-05)
 	before_map = Map();
 	before_map.put("Stage", "Discovery");
 	after_map = Map();

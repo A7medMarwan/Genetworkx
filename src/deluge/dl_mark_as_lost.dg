@@ -1,6 +1,8 @@
-
 void automation.dl_mark_as_lost(String deal_id)
 {
+	// Task: M-02 | Author: Marwan | Status: UNTESTED
+	// Called by BP_Deals_Stage common transition Mark as Lost (after transition).
+	// Quote statuses below are interim until M-12 defines Quote_Status (accepted by Eid).
 	deal_rec = zoho.crm.getRecordById("Deals", deal_id.toLong());
 	if(deal_rec == null)
 	{
@@ -22,16 +24,16 @@ void automation.dl_mark_as_lost(String deal_id)
 			zoho.crm.updateRecord("Quotes", q_id.toLong(), q_upd);
 		}
 	}
-	// 2. Sync Tender to Lost if Opportunity_Type is Tender (calls stub until G-07 is Ready)
+	// 2. Sync Tender to Lost if Opportunity_Type is Tender (stub until G-07)
 	if(opp_type == "Tender")
 	{
 		standalone.tnd_sync_from_deal(deal_id.toString());
 	}
-	// 3. Log governance event (calls stub until A-05 is Ready)
+	// 3. Log governance event (shared function from A-05)
 	before_map = Map();
 	after_map = Map();
 	after_map.put("Stage", "Closed Lost");
 	after_map.put("Reason_For_Loss__s", loss_reason);
 	after_map.put("Loss_Competitor", loss_comp);
-	standalone.shr_gov_log_event("Deals", deal_id.toString(), "Mark_As_Lost", loss_reason, before_map, after_map);
+	standalone.shr_gov_log_event("Deals", deal_id.toString(), "Mark_as_Lost", loss_reason, before_map, after_map);
 }
