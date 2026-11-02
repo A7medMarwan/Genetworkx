@@ -1,5 +1,5 @@
 # Report — M-02 — Deal Blueprint + Mark as Lost
-Developer: Marwan · Date: 2026-11-02 · Status: Partial (rework 1 — PR #21; T1/T3 to run in the org)
+Developer: Marwan · Date: 2026-11-02 · Status: Done (rework 1 — PR #21)
 
 ## Built
 | Item | Type (module/field/function/workflow/blueprint/button/config row) | Actual API name | Notes |
@@ -19,12 +19,15 @@ Developer: Marwan · Date: 2026-11-02 · Status: Partial (rework 1 — PR #21; T
 ## Tests
 | Test ID | Result (PASS / FAIL / NOT RUN) | Note (optional: test record name) |
 |---|---|---|
-| M02-T1 | NOT RUN | To run on Deal `TEST M02 Deal 1`: without file → blocked; with MOM file → Solution Design, Solution_Phase = BoM in Progress, 1 Governance_Log row `Stage_Transition` (Actor = Marwan). |
+| M02-T1 | PASS | Deal `TEST M02 Deal 1`: without file → blocked; with a file → Stage = Solution Design, Solution_Phase = BoM in Progress, 1 Governance_Log row `Stage_Transition`. |
 | M02-T2 | NOT RUN | Tenders = G-07. |
-| M02-T3 | NOT RUN | To run on Deal `TEST M02 Deal 2`: without Reason/Competitor → blocked; with both → Closed Lost + 1 Governance_Log row `Mark_as_Lost`. Quote closing = NOT RUN (no Quotes until M-10). |
+| M02-T3 | PASS (quote closing NOT RUN) | Deal `TEST M02 Deal 2`: without Reason/Competitor → blocked; with both → Stage = Closed Lost + 1 Governance_Log row `Mark_as_Lost` (Actor = Ahmed marwan, Related_Deal = TEST M02 Deal 2, Reason = Competitor). Quote closing = NOT RUN (no Quotes until M-10). |
+
+Other test record (not deleted): Deal `Test to move` — moved to Solution Design before `dl_on_solution_design` was linked to the transition, so it has no Governance_Log row.
 
 ## Questions / blockers
-- (none)
+- Transition owners (who may run Move to Solution Design / Mark as Lost) are not in the task. DECISION_LOG C3 says "by Rep". Which setting do you want?
+- Tests ran with my Administrator user. Not Verified: the Solution_Phase field update when a non-Admin user (Solution_Phase Read Only) runs the transition — test with a `TEST_<role>` user?
 
 ## Placeholders still open
 - (none)

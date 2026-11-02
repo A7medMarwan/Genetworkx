@@ -1,20 +1,18 @@
-void automation.dl_on_solution_design(String deal_id)
+void automation.dl_on_solution_design(Int deal_id)
 {
-	// Task: M-02 | Author: Marwan | Status: UNTESTED
-	// Called by BP_Deals_Stage transition Discovery -> Solution Design (after transition).
-	deal_rec = zoho.crm.getRecordById("Deals", deal_id.toLong());
-	if(deal_rec == null)
-	{
-		return;
-	}
-	opp_type = ifnull(deal_rec.get("Opportunity_Type"),"").trim();
-	
-	// Log transition via shared governance function (A-05)
-	before_map = Map();
-	before_map.put("Stage", "Discovery");
-	after_map = Map();
-	after_map.put("Stage", "Solution Design");
-	after_map.put("Solution_Phase", "BoM in Progress");
-	
-	standalone.shr_gov_log_event("Deals", deal_id.toString(), "Stage_Transition", "Moved from Discovery to Solution Design", before_map, after_map);
+// Task: M-02 | Author: Marwan | Status: UNTESTED
+// Called by BP_Deals_Stage transition Discovery -> Solution Design (after transition).
+deal_rec = zoho.crm.getRecordById("Deals",deal_id.toLong());
+if(deal_rec == null)
+{
+	return;
+}
+opp_type = ifnull(deal_rec.get("Opportunity_Type"),"").trim();
+// Log transition via shared governance function (A-05)
+before_map = Map();
+before_map.put("Stage","Discovery");
+after_map = Map();
+after_map.put("Stage","Solution Design");
+after_map.put("Solution_Phase","BoM in Progress");
+standalone.shr_gov_log_event("Deals",deal_id.toString(),"Stage_Transition","Moved from Discovery to Solution Design",before_map,after_map);
 }
