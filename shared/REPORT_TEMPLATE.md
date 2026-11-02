@@ -9,7 +9,7 @@ Developer: <name> · Date: <yyyy-mm-dd> · Status: Done / Blocked / Partial
 (none / list each with reason)
 
 ## Tests
-| Test ID | Result (PASS / FAIL / NOT RUN) | Evidence (record link/ID, screenshot name, log row) |
+| Test ID | Result (PASS / FAIL / NOT RUN) | Note (optional: test record name) |
 |---|---|---|
 
 ## Questions / blockers

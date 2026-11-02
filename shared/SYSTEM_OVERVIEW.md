@@ -9,7 +9,7 @@ Three **Business Lines**:
 1. **Telecom & Cabling Infrastructure** — cabling projects (Cat6, fiber, racks), BoM with waste factor.
 2. **Managed IT Services & Outtasking** — IT run for the customer under contract. Service models:
    **ITO: Dedicated** (engineer on site full time = outsourcing), **ITSM: Hybrid + Remote**, **ITSM: Remote Only**.
-3. **Cloud & Cyber/Physical Security** — CCTV/NVR, firewalls, licenses, renewals.
+3. **Cloud & Cyber-Physical Security** — CCTV/NVR, firewalls, licenses, renewals.
 
 Three **Opportunity Types** (how a sale runs): **Tender**, **ITSM** (outsourcing is inside ITSM), **Trading** (buy & resell).
 One Deal = one Business Line. A customer opening work in another line = a new Deal.
@@ -43,7 +43,7 @@ Tenders run the same commercial flow plus a **Tender** record (Go/No-Go by GM, c
 3. **Use the shared functions** (SHARED_FUNCTIONS.md). Never write your own logging, retry, business-hours or Books-ID logic.
 4. **Naming standard** (NAMING_STANDARD.md) for every module, field, function, workflow.
 5. **Never invent** an API name, ID, connection, org value or business rule. Missing → write it in your report under *Questions* and stop that part.
-6. **Drafted ≠ Tested.** A task is Done only when its acceptance tests ran and passed with evidence.
+6. **Drafted ≠ Tested.** A task is Done only when its acceptance tests ran and passed (verified in the org by Claude via MCP, confirmed by Eid).
 7. Environment is **Development / not live**. Still: no bulk deletes or changes outside your task scope.
 8. **Smart & simple.** No field, section, button or automation that is not used by a rule, a report or a user. Field + section order and labels follow UX_LAYOUT_STANDARD.md (labels must be clear to the client). Prefer no-code (layout rules, validation rules, blueprint) → Client Script (UX only) → Deluge.
 

@@ -28,3 +28,4 @@
 
 ## Picklist values
 - Use exactly the values written in the task (client values). Do not add "Other" or reorder unless told.
+- Shared picklists are Zoho **Global Sets** (Setup › Customization › Modules and Fields › Global Sets). API name = the name in A-03 (e.g. `Business_Line`). The automatic `-None-` option is expected.

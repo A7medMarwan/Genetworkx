@@ -4,13 +4,15 @@
 3. Read the task file + the spec sections it points to. Using an AI assistant? Open **your folder** (`ammar/` …) — it reads `CLAUDE.md` / `AGENTS.md`. Give it ONE task at a time.
 4. Build in the Zoho org **only** what the task lists, with the exact names. Shared function not Ready yet → call a stub and say so.
 5. Every Deluge function you create/change → save its code in `src/deluge/<function_name>.dg` (same code as in Zoho). Header comment: task ID, author, `// UNTESTED` until tests pass.
-6. Run every acceptance test. Record PASS / FAIL / NOT RUN with evidence.
+6. Run every acceptance test. Record PASS / FAIL / NOT RUN (no screenshots — mention the test record name if you created one).
 7. Write `<your-folder>/reports/<TASK-ID>_report.md` from `shared/REPORT_TEMPLATE.md`. Set your row on `TASK_BOARD.md` to **Review**.
 8. Commit (`<TASK-ID>: <short message>`), push your branch, open **one Pull Request per task** from your branch to `main` (template fills in). After it is merged: `git pull origin main` before the next task.
 9. Eid + Claude review the PR + the org via MCP → **approve** (Eid merges, row → Ready) or **request changes** (row → Rework, fix list in the PR).
-10. Never push to `main`. Never edit another developer's folder or `project/`. Questions → in the PR / report, and tell Eid the same day.
+10. **Blocked by a teammate's task? Talk to Eid, not the teammate.** Only Eid changes priorities or task order.
+11. **Never build on a task that is not Ready** on `TASK_BOARD.md` (not even partly). In a hurry → ask Eid. Only exception: a shared function not Ready yet → call a stub (step 4).
+12. Never push to `main`. Never edit another developer's folder or `project/`. Questions → in the PR / report, and tell Eid the same day.
 
-Definition of Done = built as specified + all tests PASS with evidence + code in `src/deluge/` + report + PR merged.
+Definition of Done = built as specified + all tests PASS (verified via MCP) + code in `src/deluge/` + report + PR merged.
 
 ## Zoho users (2026-11-01)
 Each developer has **his own Zoho user** (Administrator). The org owner account is `gnetworx@outlook.com` (Eid / MCP review) — do not use it for building.

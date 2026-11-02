@@ -16,7 +16,7 @@ If something is not written there, **you do not know it**.
 7. **Deluge safety**: explicit parentheses when mixing `&&`/`||`; empty text check `ifnull(x,"").trim() == ""`; record IDs as text; no infinite workflow loops (a field update made by a function must not re-trigger the same function).
 8. **Do not touch** modules/fields owned by another task unless the task says so. If you need a change there, write it under Questions.
 9. **Never delete** records, fields or modules, never bulk-update data, never change permissions/profiles outside the task.
-10. **Do not mark anything Passed** unless the test actually ran. Use: PASS (with evidence) / FAIL / NOT RUN.
+10. **Do not mark anything Passed** unless the test actually ran. Use: PASS / FAIL / NOT RUN. No screenshots — Claude verifies in the org via MCP.
 11. **Smart & simple.** Build exactly the fields in the task, in the section order and with the labels in `../shared/UX_LAYOUT_STANDARD.md`. If you think a field/section/automation is missing or useless, write it under Questions — do not add or drop it.
 12. **Tool choice:** no-code first (layout rules, validation rules, blueprint, workflow) → Client Script for live UX only (never the only guard: it does not run on API/import) → Deluge. Wizard / Kiosk only where the task names them.
 
@@ -31,4 +31,5 @@ What was built (with actual API names) · Deviations from task (should be none) 
 ## Git
 - Work only on branch `marwan`; never commit to `main`, never create other branches.
 - Save every Deluge function you write to `../src/deluge/<function_name>.dg` (header: task, author, UNTESTED/TESTED).
+- Before starting, check every dependency of the task is **Ready** on `../TASK_BOARD.md`. If not → stop and tell the developer to ask Eid.
 - Edit only this folder, `../src/deluge/`, and your own rows in `../TASK_BOARD.md`.
