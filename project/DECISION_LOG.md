@@ -199,3 +199,4 @@ Append-only. Format: date | decision | basis | evidence status | reversal path
 - 2026-11-02: Custom field Deals.Loss_Reason kept as Unused (off layout) — accepted; standard Reason_For_Loss__s is used. | Eid | Decided
 - 2026-11-02: M-01 → Ready (Eid). Deals keeps standard Lead_Source in Deal Info (Eid). | Eid | Decided
 - 2026-11-02: A-02 → Ready (Eid). Delete + Mass Delete + Export (modules, Reports, Dashboards) off on all 10 non-Admin profiles, verified via MCP; CalendarBookings implied delete not controllable in UI — accepted. | Eid + MCP | Done
+- 2026-11-02: A-05 review decisions (Eid): Actor stays a User field, filled via user lookup by email through {{CONN_CRM}} (fallback: email in Reason); Admin edit/delete of log rows accepted (platform); Record_Name removed (Module_Name + Record_ID enough); Related_Deal auto when module = Deals; snapshots 2000 chars. | Eid | Decided
