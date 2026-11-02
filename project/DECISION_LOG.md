@@ -198,3 +198,4 @@ Append-only. Format: date | decision | basis | evidence status | reversal path
 - 2026-11-02: M-01 back to Rework (2): Is_Renewal still in Deal Info despite report; Deal Info 2-column order defined. Renewal layout rule + Previous_Agreement moved to G-10. | Eid | Decided
 - 2026-11-02: Custom field Deals.Loss_Reason kept as Unused (off layout) — accepted; standard Reason_For_Loss__s is used. | Eid | Decided
 - 2026-11-02: M-01 → Ready (Eid). Deals keeps standard Lead_Source in Deal Info (Eid). | Eid | Decided
+- 2026-11-02: A-02 → Ready (Eid). Delete + Mass Delete + Export (modules, Reports, Dashboards) off on all 10 non-Admin profiles, verified via MCP; CalendarBookings implied delete not controllable in UI — accepted. | Eid + MCP | Done
