@@ -1,8 +1,9 @@
 string standalone.shr_gov_log_event(string module, string record_id, string event_type, string reason, map before, map after)
 {
-	// Task: A-05 | Author: Ammar | Status: UNTESTED
+	// Task: A-05 | Author: Ammar | Status: UNTESTED (T1 button test pending Eid)
 	// Contract (shared/SHARED_FUNCTIONS.md): creates ONE row in Governance_Log. Never edits or deletes.
-	// Actor: zoho.loginuserid returns the user's email but Governance_Log.Actor needs the numeric user id -> open question for Eid, Actor is not set yet.
+	// Actor = current user: user id looked up from zoho.loginuserid (email) through connection conn_crm.
+	// If the lookup fails the log is still written: Actor stays empty and the email goes at the start of Reason.
 
 	// Snapshot fields are Multi-Line Small = 2000 characters max (Zoho field limit, not a business value)
 	snapshot_limit = 2000;
@@ -29,16 +30,48 @@ string standalone.shr_gov_log_event(string module, string record_id, string even
 		after_text = after_text.subString(0,snapshot_limit - cut_marker.length()) + cut_marker;
 	}
 
+	// Actor: zoho.loginuserid is the user's email, the User field needs the numeric id
+	actor_email = zoho.loginuserid;
+	actor_id = "";
+	user_resp = invokeurl
+	[
+		url :"https://www.zohoapis.com/crm/v6/users/search?email=" + encodeUrl(actor_email)
+		type :GET
+		connection:"conn_crm"
+	];
+	user_list = user_resp.get("users");
+	if(user_list != null && user_list.size() > 0)
+	{
+		actor_id = user_list.get(0).get("id").toString();
+	}
+	else
+	{
+		info "shr_gov_log_event: actor lookup failed: " + user_resp;
+	}
+
 	log_row = Map();
 	log_row.put("Name",event_type);
 	log_row.put("Module_Name",module);
 	log_row.put("Record_ID",record_id);
-	// log_row.put("Actor",...);  // pending Eid's decision (see header)
 	log_row.put("Event_Time",zoho.currenttime.toString("yyyy-MM-dd'T'HH:mm:ss","UTC") + "Z");
-	// Empty reason is allowed (A05-T3): the field is simply left empty
-	if(ifnull(reason,"").trim() != "")
+	if(actor_id != "")
 	{
-		log_row.put("Reason",reason);
+		log_row.put("Actor",actor_id);
+	}
+	// Related_Deal is filled automatically when the event is about a Deal
+	if(module == "Deals" && ifnull(record_id,"").trim() != "")
+	{
+		log_row.put("Related_Deal",record_id);
+	}
+	// Empty reason is allowed (A05-T3); if the actor lookup failed the email goes first
+	reason_text = ifnull(reason,"").trim();
+	if(actor_id == "")
+	{
+		reason_text = ("[actor: " + actor_email + "] " + reason_text).trim();
+	}
+	if(reason_text != "")
+	{
+		log_row.put("Reason",reason_text);
 	}
 	if(before_text != "")
 	{
