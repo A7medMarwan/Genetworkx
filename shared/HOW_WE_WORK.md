@@ -8,7 +8,9 @@
 7. Write `<your-folder>/reports/<TASK-ID>_report.md` from `shared/REPORT_TEMPLATE.md`. Set your row on `TASK_BOARD.md` to **Review**.
 8. Commit (`<TASK-ID>: <short message>`), push your branch, open **one Pull Request per task** from your branch to `main` (template fills in). After it is merged: `git pull origin main` before the next task.
 9. Eid + Claude review the PR + the org via MCP → **approve** (Eid merges, row → Ready) or **request changes** (row → Rework, fix list in the PR).
-10. Never push to `main`. Never edit another developer's folder or `project/`. Questions → in the PR / report, and tell Eid the same day.
+10. **Blocked by a teammate's task? Talk to Eid, not the teammate.** Only Eid changes priorities or task order.
+11. **Never build on a task that is not Ready** on `TASK_BOARD.md` (not even partly). In a hurry → ask Eid.
+12. Never push to `main`. Never edit another developer's folder or `project/`. Questions → in the PR / report, and tell Eid the same day.
 
 Definition of Done = built as specified + all tests PASS (verified via MCP) + code in `src/deluge/` + report + PR merged.
 
