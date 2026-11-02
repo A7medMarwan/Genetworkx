@@ -1,6 +1,6 @@
-void standalone.tnd_sync_from_deal(String deal_id)
+string standalone.tnd_sync_from_deal(String deal_id)
 {
-	// Task: M-02 | Author: Marwan | Status: STUB until G-07
-	// Tenders module does not exist yet (G-07). Gad replaces this body in G-07 (Deal Lost -> Tender Lost).
-	info "tnd_sync_from_deal STUB called for deal " + deal_id;
+// Task: M-02 | Author: Marwan | Status: STUB until G-07
+// Tenders module does not exist yet (G-07). Gad replaces this body in G-07 (Deal Lost -> Tender Lost).
+return "STUB tnd_sync_from_deal: " + deal_id;
 }
