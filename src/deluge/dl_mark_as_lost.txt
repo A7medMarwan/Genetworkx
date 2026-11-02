@@ -1,0 +1,37 @@
+
+void automation.dl_mark_as_lost(String deal_id)
+{
+	deal_rec = zoho.crm.getRecordById("Deals", deal_id.toLong());
+	if(deal_rec == null)
+	{
+		return;
+	}
+	loss_reason = ifnull(deal_rec.get("Reason_For_Loss__s"),"").trim();
+	loss_comp = ifnull(deal_rec.get("Loss_Competitor"),"").trim();
+	opp_type = ifnull(deal_rec.get("Opportunity_Type"),"").trim();
+	// 1. Close open Quotes related to this Deal
+	related_quotes = zoho.crm.getRelatedRecords("Quotes", "Deals", deal_id.toLong());
+	for each q in related_quotes
+	{
+		q_status = ifnull(q.get("Quote_Stage"),"").trim();
+		if((q_status != "Closed Lost") && (q_status != "Rejected") && (q_status != "Superseded") && (q_status != "Negotiated") && (q_status != "Edited"))
+		{
+			q_id = q.get("id").toString();
+			q_upd = Map();
+			q_upd.put("Quote_Stage", "Closed Lost");
+			zoho.crm.updateRecord("Quotes", q_id.toLong(), q_upd);
+		}
+	}
+	// 2. Sync Tender to Lost if Opportunity_Type is Tender (calls stub until G-07 is Ready)
+	if(opp_type == "Tender")
+	{
+		standalone.tnd_sync_from_deal(deal_id.toString());
+	}
+	// 3. Log governance event (calls stub until A-05 is Ready)
+	before_map = Map();
+	after_map = Map();
+	after_map.put("Stage", "Closed Lost");
+	after_map.put("Reason_For_Loss__s", loss_reason);
+	after_map.put("Loss_Competitor", loss_comp);
+	standalone.shr_gov_log_event("Deals", deal_id.toString(), "Mark_As_Lost", loss_reason, before_map, after_map);
+}

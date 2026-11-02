@@ -19,7 +19,7 @@ Only Eid sets **Ready**. Developers set In Progress / Review.
 | A-13 | Ammar | Lead Blueprint + conversion | A-11, M-01, G-07 | Not Started | |
 | A-14 | Ammar | Lead channels | A-11 | Not Started | |
 | M-01 | Marwan | Deals: fields + layouts | A-03 | **Ready** | Verified via MCP 2026-11-02 after 2 reworks |
-| M-02 | Marwan | Deal Blueprint + Mark as Lost | M-01, A-05 | Not Started | |
+| M-02 | Marwan | Deal Blueprint + Mark as Lost | M-01, A-05 | Review | |
 | M-03 | Marwan | Stagnation + meetings/calls fields | M-01, A-04 | Not Started | |
 | M-04 | Marwan | ITSM Pre-Sales notify + Take | M-02 | Not Started | |
 | M-05 | Marwan | BoMs module + subforms + permissions | M-01, A-04 | Not Started | |
