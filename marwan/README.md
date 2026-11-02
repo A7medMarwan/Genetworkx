@@ -17,7 +17,7 @@ Open this folder (`marwan/`) as the AI workspace. `CLAUDE.md` / `AGENTS.md` are 
 | 1 | M-01 | Deals: fields + layouts | A-03 |
 | 2 | M-02 | Deal Blueprint + Mark as Lost | M-01, A-05 |
 | 3 | M-03 | Stagnation + meetings/calls fields | M-01, A-04 |
-| 4 | M-04 | ITSM Pre-Sales notify + Take | M-02 |
+| 4 | M-04 | ITSM Pre-Sales notify + Take | M-02, A-04 |
 | 5 | M-05 | BoMs module + subforms + permissions | M-01, A-04 |
 | 6 | M-06 | bom_calculate (Calculate + Submit) | M-05 |
 | 7 | M-07 | BoM Blueprint (GM approval) | M-06, A-05 |
