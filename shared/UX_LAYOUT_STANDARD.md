@@ -33,9 +33,9 @@ Order inside a section = the order the user fills it in.
 1. **Deal Info** — Deal Name, Account, Contact, Business Line, Opportunity Type, Stage, Solution Phase, Amount, Closing Date, Owner
 2. **Pre-Sales** — Primary Pre-Sales
 3. **Analysis** — Customer Analysis, Competitor Info
-4. **Renewal** (layout rule: only if Is Renewal) — Is Renewal, Previous Agreement
-5. **Lost** (layout rule: only if Closed Lost) — Loss Reason, Loss Competitor
-6. **System Info** — Is Existing Customer, Last Progress At
+4. **Renewal** (layout rule: only if Is Renewal = true) — Previous Agreement
+5. **Lost** (layout rule: only if Closed Lost) — Reason For Loss (standard), Loss Competitor
+6. **System Info** — Is Renewal, Is Existing Customer, Last Progress At (set by system)
 
 ### BoMs
 1. **BoM Info** — BoM No, Deal, BoM Type, Target Quote (only Supplementary — layout rule), BoM Status, Collaborators
