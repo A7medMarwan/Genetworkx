@@ -114,7 +114,7 @@ Fields (client Customer Master): Account, Deal, Services_Provided (ITO: Dedicate
 - **On-demand customers** (BRD M5, client silent): dispatch only with prepaid visit vouchers (Prepaid_Visits > 0) or pre-approved credit (Allow_On_Credit); zero balance / expired contract → blocked unless manager override (billable, logged). Visit consumption from Creator (C8).
 - **Upgrade revenue** counts for the rep as revenue from an existing client → "Expansion Revenue" KPI (client KPI workbook: Revenue from Existing Clients ÷ Total Revenue) via Is_Existing_Customer on the Deal. No extra field.
 - Renewal lead time: 60 days (BRD Contracts & Renewals decision text) — Draft, client not confirmed.
-- Open: approver of upgrade/new agreement (Draft Approver_Agreement = Commercial Manager, CQ-25).
+- Open: approver of upgrade/new agreement (Draft: Blueprint owner Commercial_Manager, CQ-25).
 
 ## 11. KPI data (reports built in Analytics later)
 Sales_Targets (Sales_Rep, Quarter, Revenue_Target, Net_Profit_Target, Avg_Deal_Size_Target, Next_Quarter_Revenue_Target). Weekly activity targets in Cfg_Settings. Is_Existing_Customer on Deal. Commission via **Incentives for Zoho CRM** (rules pending CQ-34).
