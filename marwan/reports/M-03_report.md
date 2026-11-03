@@ -22,6 +22,7 @@ Developer: Marwan · Date: 2026-11-03 · Status: In Progress — rebuilding per 
 | # | Result |
 |---|---|
 | F4 | **Not possible as asked.** A Calls workflow has no "Create" trigger: Record action offers only Incoming call · Outgoing call · Missed call · Scheduled call · Deleted call · Any Action, and only one can be chosen (Observed). `WF_Calls_Create_Progress` kept on **Any Action**. Side effect: a **deleted** call also runs `dl_update_last_progress` (counts as progress) — Not Verified whether editing an old call fires it. See Question 11. |
+| F6 | **Waiting for Eid (IDs).** 4 functions all show the name `dl_update_last_progress` and the UI shows no IDs. Linked: copy A → WF_Deals_StageChange_Progress, WF_Deals_Create_Progress, WF_Emails_Outgoing_Progress · copy B → WF_Meetings_Create_Progress · copy C → WF_Calls_Create_Progress · copy D → nothing. All 4 have the same code (current .dg). Asked Eid which one is 7668347000000803047; then relink all workflows to it and delete the other 3 one by one by ID. |
 
 ## Deviations from the task
 - **Day counts typed in the rules (7 / 30), not read from Cfg_Settings.** A Zoho date workflow has a fixed offset and cannot read config. Values match `Stagnation_No_Activity_Days` = 7 and `Stagnation_Days` = 30 today; if config changes, the two rules must be edited by hand. Written in each rule's description. Alternative if not accepted: see Question 1.
