@@ -1,0 +1,20 @@
+void automation.dl_update_last_progress(Int deal_id)
+{
+// Task: M-03 | Author: Marwan | Status: UNTESTED
+// Called by WF_Deals_StageChange_Progress, WF_Calls_Create_Progress, WF_Meetings_Create_Progress.
+// Sets Last_Progress_At = now. Is_Stagnant reset is added after Eid answers (field not built yet).
+if(deal_id == null)
+{
+	return;
+}
+// Calls / Meetings can be related to other modules: continue only if the id is a Deal
+deal_rec = zoho.crm.getRecordById("Deals",deal_id.toLong());
+if(deal_rec == null || deal_rec.get("id") == null)
+{
+	return;
+}
+upd = Map();
+upd.put("Last_Progress_At",zoho.currenttime.toString("yyyy-MM-dd'T'HH:mm:ss","UTC") + "Z");
+// updateRecord without trigger option does not fire workflows -> no loop
+zoho.crm.updateRecord("Deals",deal_id.toLong(),upd);
+}
