@@ -1,0 +1,28 @@
+string standalone.shr_retry_dispatch(string log_id)
+{
+	// Task: A-06 | Author: Ammar | Status: UNTESTED
+	// Contract (ammar/reviews/A-06_review.md decision 5): called by the date workflow WF_Integration_Log_DateRetry_Run.
+	// Deluge cannot call a function by name, so Retry_Function is matched with an explicit if/else.
+	// Each real integration adds ONE branch here later. For now only the test branch exists.
+	if(ifnull(log_id,"").trim() == "")
+	{
+		info "shr_retry_dispatch: empty log_id";
+		return "";
+	}
+	row = zoho.crm.getRecordById("Integration_Log",log_id.toLong());
+	if(row == null || row.get("id") == null)
+	{
+		info "shr_retry_dispatch: Integration_Log row not found: " + log_id;
+		return "";
+	}
+	retry_function = ifnull(row.get("Retry_Function"),"").trim();
+	if(retry_function == "test_retry_target")
+	{
+		standalone.test_retry_target(log_id);
+	}
+	else
+	{
+		info "shr_retry_dispatch: no branch for Retry_Function '" + retry_function + "' (row " + log_id + ")";
+	}
+	return "";
+}

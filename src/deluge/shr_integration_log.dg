@@ -1,0 +1,109 @@
+string standalone.shr_integration_log(string target, string operation, string source_module, string source_id, string idempotency_key, map payload, map response, string status)
+{
+	// Task: A-06 | Author: Ammar | Status: PARTLY TESTED (create, update by key and Success no-op OK; non-Admin user check not run yet)
+	// Contract (shared/SHARED_FUNCTIONS.md + ammar/reviews/A-06_review.md decisions 3 and 4): writes ONE attempt into Integration_Log.
+	// Row with the same Idempotency_Key:
+	//   Status = Success -> nothing is changed, its id is returned.
+	//   otherwise        -> the row is updated (Attempts + 1, Status, Response, Last_Error).
+	// No row -> created with Attempts = 1. Returns the row id, or "" when nothing could be written (info is written).
+	// Last_Error = the response text when status = Failed (cleared otherwise).
+	// Zoho field limits (not business values): Payload / Response = 32000 characters, Last_Error = 2000 characters.
+	large_limit = 32000;
+	small_limit = 2000;
+	cut_marker = "...[truncated]";
+
+	log_key = ifnull(idempotency_key,"").trim();
+	if(log_key == "")
+	{
+		info "shr_integration_log: empty idempotency_key, nothing written";
+		return "";
+	}
+
+	// Payload / Response as JSON text (empty text if nothing was passed), cut when longer than the field allows
+	payload_text = "";
+	if(payload != null)
+	{
+		payload_text = payload.toString();
+	}
+	response_text = "";
+	if(response != null)
+	{
+		response_text = response.toString();
+	}
+	if(payload_text.length() > large_limit)
+	{
+		payload_text = payload_text.subString(0,large_limit - cut_marker.length()) + cut_marker;
+	}
+	if(response_text.length() > large_limit)
+	{
+		response_text = response_text.subString(0,large_limit - cut_marker.length()) + cut_marker;
+	}
+	error_text = "";
+	if(ifnull(status,"") == "Failed")
+	{
+		error_text = response_text;
+		if(error_text.length() > small_limit)
+		{
+			error_text = error_text.subString(0,small_limit - cut_marker.length()) + cut_marker;
+		}
+	}
+
+	existing = zoho.crm.searchRecords("Integration_Log","(Idempotency_Key:equals:" + log_key + ")");
+	if(existing != null && existing.size() > 0)
+	{
+		row = existing.get(0);
+		row_id = row.get("id").toString();
+		// Already succeeded: change nothing
+		if(ifnull(row.get("Status"),"") == "Success")
+		{
+			return row_id;
+		}
+		attempts = ifnull(row.get("Attempts"),"0").toString().toLong() + 1;
+		changes = Map();
+		changes.put("Attempts",attempts);
+		changes.put("Status",status);
+		changes.put("Response",response_text);
+		if(error_text != "")
+		{
+			changes.put("Last_Error",error_text);
+		}
+		else
+		{
+			changes.put("Last_Error",null);
+		}
+		updated = zoho.crm.updateRecord("Integration_Log",row_id,changes);
+		if(updated.get("id") == null)
+		{
+			info "shr_integration_log: update result: " + updated;
+		}
+		return row_id;
+	}
+
+	new_row = Map();
+	new_row.put("Target_System",target);
+	new_row.put("Operation",operation);
+	new_row.put("Source_Module",source_module);
+	new_row.put("Source_Record_ID",source_id);
+	new_row.put("Idempotency_Key",log_key);
+	new_row.put("Attempts",1);
+	new_row.put("Status",status);
+	if(payload_text != "")
+	{
+		new_row.put("Payload",payload_text);
+	}
+	if(response_text != "")
+	{
+		new_row.put("Response",response_text);
+	}
+	if(error_text != "")
+	{
+		new_row.put("Last_Error",error_text);
+	}
+	created = zoho.crm.createRecord("Integration_Log",new_row);
+	if(created.get("id") == null)
+	{
+		info "shr_integration_log: row was not created: " + created;
+		return "";
+	}
+	return created.get("id").toString();
+}

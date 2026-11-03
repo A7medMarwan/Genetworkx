@@ -1,0 +1,33 @@
+string standalone.shr_notify(string emails, string subject, string body, string record_link)
+{
+	// Task: A-06 | Author: Ammar | Status: UNTESTED
+	// Contract (ammar/reviews/A-06_review.md, decision 2a): one email to the given addresses, sent from the admin address gnetworx@outlook.com (Eid, 2026-11-03).
+	// Zoho standalone functions accept only string,int,date,float,bool,map arguments and return only a string:
+	// emails is comma-separated text (e.g. "a@x.com,b@y.com", the output of shr_role_emails or the Admin_Alert_Emails setting).
+	// This function has nothing to return, so it always returns "".
+	// Empty emails -> info + return, never an error.
+	if(ifnull(emails,"").trim() == "")
+	{
+		info "shr_notify: empty email list, nothing sent. Subject: " + ifnull(subject,"");
+		return "";
+	}
+
+	// Body + the record link on a new line when a link was passed
+	mail_body = ifnull(body,"");
+	if(ifnull(record_link,"").trim() != "")
+	{
+		mail_body = mail_body + "<br><br>" + record_link.trim();
+	}
+
+	// Sender: the admin address, per Eid (zoho.adminuserid is refused by Zoho: "from" must be zoho.loginuserid or a verified email)
+	sender_email = "gnetworx@outlook.com";
+
+	sendmail
+	[
+		from :sender_email
+		to :emails.trim()
+		subject :ifnull(subject,"")
+		message :mail_body
+	]
+	return "";
+}
