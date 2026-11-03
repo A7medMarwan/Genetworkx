@@ -1,0 +1,38 @@
+string standalone.tnd_calc_gonogo_score(String tender_id)
+{
+// Task: G-07 | Author: Gad | Status: UNTESTED
+// Called by workflow WF_Tenders_CreateEdit_GoNoGoScore (Tenders, on create or edit).
+// FIELD_DICTIONARY §12: GoNoGo_Score = Σ(Weight_Percent × Criterion_Score) ÷ 100.
+// No loop: zoho.crm.updateRecord does not fire workflows by default, and the field is written only when the value changes.
+tender = zoho.crm.getRecordById("Tenders",tender_id.toLong());
+if(tender == null || tender.get("id") == null)
+{
+	return "";
+}
+rows = tender.get("GoNoGo");
+total = 0.0;
+if(rows != null)
+{
+	for each  row in rows
+	{
+		weight = ifnull(row.get("Weight_Percent"),0).toDecimal();
+		score = ifnull(row.get("Criterion_Score"),0).toDecimal();
+		total = total + weight * score;
+	}
+}
+new_score = (total / 100).round(2);
+old_score = ifnull(tender.get("GoNoGo_Score"),"").toString().trim();
+if(old_score != "" && old_score.toDecimal() == new_score)
+{
+	return new_score.toString();
+}
+upd = Map();
+upd.put("GoNoGo_Score",new_score);
+resp = zoho.crm.updateRecord("Tenders",tender_id.toLong(),upd);
+if(resp.get("id") == null)
+{
+	info "tnd_calc_gonogo_score: not updated: " + resp;
+	return "";
+}
+return new_score.toString();
+}
