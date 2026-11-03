@@ -22,3 +22,15 @@ Part 1 verified via MCP: 12 fields match, Idempotency_Key Unique, Admin_Alert_Em
 | 3 | **Integration_Log permissions (10 non-Admin profiles):** View only — Create OFF, Edit OFF (Delete/Export already OFF). Records are written only by functions. **Not Verified** that functions still write when the triggering user's profile has Create OFF → add this check to A06-T1: trigger it as a non-Admin user and report whether the row was written. If it fails, stop and tell Eid (do not turn Create back on yourself). |
 
 Next: build the functions + workflow in the order of the task, then report.
+
+## Round 2 — answers to the report (Eid approved 2026-11-03 19:04)
+Verified via MCP: code of shr_get_setting / shr_integration_log / shr_schedule_retry follows the contract; 3 test rows behave as reported. **Workflow retry PASSED (Observed 19:03:51):** `TEST_A06_KEY3` went Attempts 1 → 2, Retrying, Next_Retry_At 19:18:50 with no manual step — so a date workflow re-schedules after the field is changed by a function. Write the 19:18 result (expected Dead) in A06-T2.
+
+| # | Decision |
+|---|---|
+| Q2 | **Accepted:** emails as comma-separated text in `shr_notify` and `shr_role_emails` (Zoho limit). SHARED_FUNCTIONS.md updated. |
+| Q3a | Add a **9th parameter `retry_function` (string)** to `shr_integration_log`; write it to `Retry_Function` on create and update (empty → leave field empty). Update `test_retry_target` and the .dg files. |
+| Q3b | Accepted: empty idempotency_key → nothing written, info, returns `""`. |
+| Q1 | Sender = `gnetworx@outlook.com` (Eid will verify it later — treat as decided). **Keep `shr_notify` as the stub until Eid says it is verified**; then remove the comments and run the A06-T2 admin email. This alone does not block Ready. |
+| Q5 | Non-Admin check (A06-T1): Eid changes your profile temporarily; you run the test and report. Same as before. |
+| Note | Write in `shr_integration_log.dg`: two calls with the same new key at the same moment → the 2nd create is refused by the Unique key and returns `""` (no duplicate). Known behaviour, accepted. |
