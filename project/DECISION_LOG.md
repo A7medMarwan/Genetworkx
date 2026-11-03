@@ -206,3 +206,4 @@ Append-only. Format: date | decision | basis | evidence status | reversal path
 - 2026-11-02: Deal blueprint transition owner = Record Owner (Draft) until client answers CQ-37. M-02 rework 1 accepted (T1/T3 verified via MCP); last change = owner setting + tnd stub file. | Eid | Decided (Draft)
 - 2026-11-02: M-02 → Ready (Eid merged PR #21). M-04 dependency corrected: + A-04 (reads Cfg_Opportunity_Types). | Claude review | Done
 - 2026-11-03: A-04 answers (Eid): no Value_Type; PO tolerance = 2 keys (Type=Amount, Value=0); Hourly_Rate Draft noted in report only; Create_Project not built; Approval Matrix 6 Draft rows (role API names, empty = no approval, From < x ≤ To); BoM_Creator field deleted + recreated (permission for this field only). | Eid | Decided
+- 2026-11-03: G-01 → Rework: report answered checks not in the task (multi-layout, layout rules) as PASS, omitted Kiosk + Quotes actually built, wrong record name. Wizard check correct. | Eid + MCP | Decided
