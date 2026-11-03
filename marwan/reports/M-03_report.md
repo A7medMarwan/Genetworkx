@@ -1,5 +1,7 @@
 # Report — M-03 — Stagnation + meetings/calls fields
-Developer: Marwan · Date: 2026-11-03 · Status: Review (with deviations + open questions below)
+Developer: Marwan · Date: 2026-11-03 · Status: In Progress — rebuilding per M-03 Clarifications (2026-11-03)
+
+> **Note (2026-11-03):** This report describes the first build (7 / 30 days typed in the date workflows on Last_Progress_At). The new binding Clarifications replace it: fields `Stagnation_Alert_At` + `Stagnant_At` computed by `dl_update_last_progress` with days from `shr_get_setting`, notify owner + Reporting To, emails not counted, delete `dl_update_last_progress1/2/3`. **Blocker:** `shr_get_setting` and `shr_notify` are built in A-06 (Not Started) — asked Eid: wait for A-06 or use a stub. Report will be updated after the rebuild.
 
 ## Built
 | Item | Type (module/field/function/workflow/blueprint/button/config row) | Actual API name | Notes |
