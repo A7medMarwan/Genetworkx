@@ -28,6 +28,7 @@ Labels: **Draft** = value to confirm with client (still build it, from config) �
 | Free_Email_Domains | gmail.com,yahoo.com,hotmail.com,outlook.com | Draft |
 | Retry_Max_Attempts | 3 | BRD |
 | Retry_Interval_Minutes | 15 | Draft |
+| Admin_Alert_Emails | gnetworx@outlook.com | Draft — who gets Dead-integration alerts |
 ### Other config modules
 - **Cfg_Approval_Matrix**: Opportunity_Type, Rule_Type (Margin Reduction % / Below Minimum Margin), From_Percent, To_Percent, Approver_Role, Active. Draft rows: ≤20% margin reduction → no approval; >20% → Sales Manager; Tender any discount → GM; below Minimum Margin → GM.
 - **Cfg_Payment_Terms**: Name, Advance_Percent, Days. Values (client): 100% Advance (100), 50% Advance / 50% Delivery (50), Net 15/30/60/90 (0).

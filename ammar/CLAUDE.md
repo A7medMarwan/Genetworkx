@@ -33,3 +33,4 @@ What was built (with actual API names) · Deviations from task (should be none) 
 - Save every Deluge function you write to `../src/deluge/<function_name>.dg` (header: task, author, UNTESTED/TESTED).
 - Before starting, check every dependency of the task is **Ready** on `../TASK_BOARD.md`. If not → stop and tell the developer to ask Eid.
 - Edit only this folder, `../src/deluge/`, and your own rows in `../TASK_BOARD.md`.
+- Deleting (only when a task allows it): one record at a time, by the ID in the task list. Never mass delete from a list view.
