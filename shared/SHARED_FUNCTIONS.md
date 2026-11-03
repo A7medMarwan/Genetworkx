@@ -10,7 +10,8 @@ Status: Planned. Until a function is marked **Ready** in TASK_BOARD, call it thr
 | `shr_bh_add_hours` | start (datetime), hours (decimal) | datetime | Adds working hours using org business hours + holidays. |
 | `shr_ensure_books_id` | module (Accounts/Products/Vendors), record_id | Books id (text) | If record.Books_ID filled → return it. Else call Books CRM-integration import endpoint `POST /crm/{account|item|vendor}/{crm_id}/import` via `{{CONN_BOOKS}}`, store returned id in Books_ID, log it, return it. (Endpoint returns existing id if already imported — Observed by Eid.) |
 | `shr_e164` | phone (text), default_country "+20" | text | Normalises phone to E.164. |
-| `shr_notify` | user_ids/role, subject, body, record link | – | One notification helper (email + in-app). |
+| `shr_notify` | recipients_key (Cfg_Settings key holding comma-separated emails), subject, body, record_link | – | One email notification helper (built in A-06). |
+| `shr_retry_dispatch` | log_id | – | Called by the Integration_Log date workflow; calls the function named in Retry_Function through an explicit if/else (no dynamic call in Deluge). |
 
 Rules:
 - Every function that changes data in another system goes through `shr_integration_log` + `shr_schedule_retry`.
