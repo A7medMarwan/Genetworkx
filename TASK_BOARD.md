@@ -5,10 +5,10 @@ Only Eid sets **Ready**. Developers set In Progress / Review.
 | Task | Owner | Title | Depends on | Status | Notes |
 |---|---|---|---|---|---|
 | A-01 | Ammar | Org settings: business hours, holidays, fiscal year, currencies | Org access | **Ready** | Verified via MCP 2026-11-01; holidays deferred (CQ-36) |
-| A-02 | Ammar | Roles, profiles, data sharing | A-01 | Not Started | |
+| A-02 | Ammar | Roles, profiles, data sharing | A-01 | **Ready** | Verified via MCP 2026-11-02 |
 | A-03 | Ammar | Global picklists | Org access | **Ready** | Verified via MCP 2026-11-02 (8/8 sets exact) |
 | A-04 | Ammar | Config modules | A-02, A-03 | Not Started | |
-| A-05 | Ammar | Governance_Log + shr_gov_log_event | A-02 | Not Started | |
+| A-05 | Ammar | Governance_Log + shr_gov_log_event | A-02 | **Ready** | Verified via MCP 2026-11-02 (Actor via conn_crm, Related_Deal auto) |
 | A-06 | Ammar | Integration_Log + retry helpers | A-04 | Not Started | |
 | A-07 | Ammar | Shared helpers: business hours, Books ID, E.164, notify | A-01, A-06 | Not Started | |
 | A-08 | Ammar | Accounts: fields, Prospect/Customer, validations, dedup | A-03, A-04, A-05 | Not Started | |
@@ -18,10 +18,10 @@ Only Eid sets **Ready**. Developers set In Progress / Review.
 | A-12 | Ammar | Lead round-robin + 4h SLA reclaim | A-11, A-07 | Not Started | |
 | A-13 | Ammar | Lead Blueprint + conversion | A-11, M-01, G-07 | Not Started | |
 | A-14 | Ammar | Lead channels | A-11 | Not Started | |
-| M-01 | Marwan | Deals: fields + layouts | A-03 | Not Started | |
-| M-02 | Marwan | Deal Blueprint + Mark as Lost | M-01, A-05 | Not Started | |
+| M-01 | Marwan | Deals: fields + layouts | A-03 | **Ready** | Verified via MCP 2026-11-02 after 2 reworks |
+| M-02 | Marwan | Deal Blueprint + Mark as Lost | M-01, A-05 | **Ready** | Verified via MCP 2026-11-02 (owner = Record Owner, Draft CQ-37) |
 | M-03 | Marwan | Stagnation + meetings/calls fields | M-01, A-04 | Not Started | |
-| M-04 | Marwan | ITSM Pre-Sales notify + Take | M-02 | Not Started | |
+| M-04 | Marwan | ITSM Pre-Sales notify + Take | M-02, A-04 | Not Started | |
 | M-05 | Marwan | BoMs module + subforms + permissions | M-01, A-04 | Not Started | |
 | M-06 | Marwan | bom_calculate (Calculate + Submit) | M-05 | Not Started | |
 | M-07 | Marwan | BoM Blueprint (GM approval) | M-06, A-05 | Not Started | |
