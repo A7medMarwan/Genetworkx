@@ -1,0 +1,26 @@
+string standalone.shr_get_setting(string key)
+{
+	// Task: A-06 | Author: Ammar | Status: TESTED (A06-T3 + 3 existing keys, Execute in the function editor)
+	// Contract (shared/SHARED_FUNCTIONS.md + ammar/reviews/A-06_review.md): value of the Cfg_Settings row whose Name = key.
+	// Missing key -> info + ONE Governance_Log row (event Missing_Setting, the key in Reason, via shr_gov_log_event) + return "".
+	// Never a default value. Every caller must check for "".
+	clean_key = ifnull(key,"").trim();
+	row_found = false;
+	setting_value = "";
+	if(clean_key != "")
+	{
+		rows = zoho.crm.searchRecords("Cfg_Settings","(Name:equals:" + clean_key + ")");
+		if(rows != null && rows.size() > 0)
+		{
+			row_found = true;
+			setting_value = ifnull(rows.get(0).get("Value"),"").toString();
+		}
+	}
+	if(!row_found)
+	{
+		info "shr_get_setting: missing key: " + clean_key;
+		standalone.shr_gov_log_event("Cfg_Settings","","Missing_Setting",clean_key,null,null);
+		return "";
+	}
+	return setting_value;
+}

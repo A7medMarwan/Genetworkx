@@ -1,0 +1,56 @@
+string standalone.shr_schedule_retry(string log_id)
+{
+	// Task: A-06 | Author: Ammar | Status: TESTED (Retrying x2 and Dead via test_retry_target; shr_notify was a stub, so no email was sent)
+	// Contract (shared/SHARED_FUNCTIONS.md + ammar/reviews/A-06_review.md decision 4): called after an attempt was written by shr_integration_log.
+	//   Attempts < Retry_Max_Attempts -> Status = Retrying, Next_Retry_At = now + Retry_Interval_Minutes.
+	//   otherwise                     -> Status = Dead + shr_notify to the Admin_Alert_Emails setting.
+	// Limits come from Cfg_Settings through shr_get_setting; if one is missing ("") nothing is changed and info is written.
+	if(ifnull(log_id,"").trim() == "")
+	{
+		info "shr_schedule_retry: empty log_id";
+		return "";
+	}
+	row = zoho.crm.getRecordById("Integration_Log",log_id.toLong());
+	if(row == null || row.get("id") == null)
+	{
+		info "shr_schedule_retry: Integration_Log row not found: " + log_id;
+		return "";
+	}
+
+	max_text = standalone.shr_get_setting("Retry_Max_Attempts");
+	interval_text = standalone.shr_get_setting("Retry_Interval_Minutes");
+	if(max_text == "" || interval_text == "")
+	{
+		info "shr_schedule_retry: missing setting (Retry_Max_Attempts='" + max_text + "', Retry_Interval_Minutes='" + interval_text + "'), row " + log_id + " not changed";
+		return "";
+	}
+	max_attempts = max_text.toLong();
+	attempts = ifnull(row.get("Attempts"),"0").toString().toLong();
+
+	changes = Map();
+	if(attempts < max_attempts)
+	{
+		next_retry = zoho.currenttime.addMinutes(interval_text.toLong());
+		changes.put("Status","Retrying");
+		changes.put("Next_Retry_At",next_retry.toString("yyyy-MM-dd'T'HH:mm:ss","UTC") + "Z");
+		updated = zoho.crm.updateRecord("Integration_Log",log_id.toLong(),changes);
+		if(updated.get("id") == null)
+		{
+			info "shr_schedule_retry: update result: " + updated;
+		}
+		return "";
+	}
+
+	// Retry limit reached: Dead + alert the admins
+	changes.put("Status","Dead");
+	changes.put("Next_Retry_At",null);
+	updated = zoho.crm.updateRecord("Integration_Log",log_id.toLong(),changes);
+	if(updated.get("id") == null)
+	{
+		info "shr_schedule_retry: update result: " + updated;
+	}
+	alert_subject = "Integration failed after " + attempts + " attempts: " + ifnull(row.get("Target_System"),"") + " / " + ifnull(row.get("Operation"),"");
+	alert_body = "Integration_Log row " + log_id + " is Dead.<br>Idempotency key: " + ifnull(row.get("Idempotency_Key"),"") + "<br>Source: " + ifnull(row.get("Source_Module"),"") + " " + ifnull(row.get("Source_Record_ID"),"") + "<br>Last error: " + ifnull(row.get("Last_Error"),"");
+	standalone.shr_notify(standalone.shr_get_setting("Admin_Alert_Emails"),alert_subject,alert_body,"");
+	return "";
+}

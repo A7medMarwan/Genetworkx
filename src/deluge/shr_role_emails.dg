@@ -1,0 +1,62 @@
+string standalone.shr_role_emails(string role_api_name)
+{
+	// Task: A-06 | Author: Ammar | Status: TESTED (Execute in the function editor: CEO, Manager, Managing_Director_GM, Wrong_Role, ceo)
+	// Contract (ammar/reviews/A-06_review.md, decision 2b): the emails of the ACTIVE users in the role with this API name.
+	// Zoho standalone functions can only return a string, so the result is comma-separated text; the caller uses .toList(",").
+	// Role API name -> role id through the CRM Roles API; users through the CRM Users API (both via connection conn_crm).
+	// Nothing found (or any lookup failure) -> empty text + info, never an error.
+	emails = List();
+	if(ifnull(role_api_name,"").trim() == "")
+	{
+		info "shr_role_emails: role_api_name is empty";
+		return "";
+	}
+
+	// 1) Role id from the role API name
+	role_id = "";
+	roles_resp = invokeurl
+	[
+		url :"https://www.zohoapis.com/crm/v6/settings/roles"
+		type :GET
+		connection:"conn_crm"
+	];
+	role_list = roles_resp.get("roles");
+	if(role_list != null)
+	{
+		for each  r in role_list
+		{
+			if(r.get("api_name") == role_api_name)
+			{
+				role_id = r.get("id").toString();
+			}
+		}
+	}
+	if(role_id == "")
+	{
+		info "shr_role_emails: role not found: " + role_api_name + " | " + roles_resp;
+		return "";
+	}
+
+	// 2) Active users, keep the ones whose role id matches
+	users_resp = invokeurl
+	[
+		url :"https://www.zohoapis.com/crm/v6/users?type=ActiveUsers&per_page=200"
+		type :GET
+		connection:"conn_crm"
+	];
+	user_list = users_resp.get("users");
+	if(user_list == null)
+	{
+		info "shr_role_emails: users lookup failed: " + users_resp;
+		return "";
+	}
+	for each  u in user_list
+	{
+		u_role = u.get("role");
+		if(u_role != null && u_role.get("id").toString() == role_id && ifnull(u.get("email"),"").trim() != "")
+		{
+			emails.add(u.get("email"));
+		}
+	}
+	return emails.toString(",");
+}
