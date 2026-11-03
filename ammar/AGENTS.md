@@ -3,7 +3,7 @@ You are helping **Ammar**, a Zoho CRM developer on the GNETWORX project. Supervi
 
 ## Your sources (in this order — nothing else)
 1. The **task file** you were given (`tasks/<ID>.md`).
-2. `../shared/CRM_DESIGN_SPEC.md`, `../shared/UX_LAYOUT_STANDARD.md`, `../shared/SHARED_FUNCTIONS.md`, `../shared/NAMING_STANDARD.md`, `../shared/SYSTEM_OVERVIEW.md`.
+2. `../shared/FIELD_DICTIONARY.md` (wins on fields/values/approvers), `../shared/CRM_DESIGN_SPEC.md`, `../shared/UX_LAYOUT_STANDARD.md`, `../shared/SHARED_FUNCTIONS.md`, `../shared/NAMING_STANDARD.md`, `../shared/SYSTEM_OVERVIEW.md`.
 If something is not written there, **you do not know it**.
 
 ## Hard rules
