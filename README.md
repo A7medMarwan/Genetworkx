@@ -4,7 +4,7 @@ Single source for design, tasks, Deluge code and reviews. Environment: **Develop
 ## Layout
 | Path | What |
 |---|---|
-| `shared/` | System overview, CRM design spec, UX & layout standard, shared functions, naming, how we work, report template, AI rules template |
+| `shared/` | System overview, **FIELD_DICTIONARY** (every field/value/approver), CRM design spec, UX & layout standard, shared functions, naming, how we work, report template, AI rules template |
 | `project/` | PROJECT_STATE, DECISION_LOG, CLIENT_QUESTIONS, TASK_PLAN (owned by Eid) |
 | `ammar/` `marwan/` `gad/` | Per-developer README, `tasks/`, `reports/`, AI rules (`CLAUDE.md` / `AGENTS.md`) |
 | `src/deluge/` | All Deluge code — one function per file, file name = function name |
