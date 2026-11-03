@@ -28,3 +28,14 @@ Verified in the org: 8 Cfg modules, 12 Cfg_Settings keys with correct values, Pa
 4. **Permissions on all 9 Cfg modules:** only Administrator + Managing Director/GM profiles can create/edit; every other profile **read only**; **Delete off** for all non-Administrator profiles.
 5. Run A04-T1 (config check is enough — Claude verifies profiles via MCP), A04-T2, A04-T3 (try a duplicate Key).
 6. Update the report, push to the same PR #27.
+
+---
+# Review of rework (2026-11-03 14:10) — accepted
+Verified via MCP: 14 Cfg_Settings keys, Approval Matrix 6 rows, BoM_Creator rebuilt (display = actual), Opportunity Types, permissions. T1–T3 PASS.
+
+## Last 2 changes (Eid approved)
+| # | Change |
+|---|---|
+| 1 | Turn **Assignment Rules & Threshold** off on the 10 non-Administrator profiles. Leave Change Owner / Mass Transfer / Share as they are (profiles are View only on Cfg modules). |
+| 2 | Data Sharing: set **Governance_Log + the 9 Cfg modules = Public Read Only**. Profiles stay View only. |
+Update the report, push to PR #27 → then A-04 Ready.
