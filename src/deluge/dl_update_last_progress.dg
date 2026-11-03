@@ -16,6 +16,7 @@ if(deal_rec == null || deal_rec.get("id") == null)
 upd = Map();
 upd.put("Last_Progress_At",zoho.currenttime.toString("yyyy-MM-dd'T'HH:mm:ss","UTC") + "Z");
 upd.put("Is_Stagnant",false);
-// updateRecord without trigger option does not fire workflows -> no loop
-zoho.crm.updateRecord("Deals",deal_id.toLong(),upd);
+// trigger workflow: the date workflows (7/30 days) re-schedule on the new Last_Progress_At.
+// No loop: the only Deals workflow that calls this function fires on Stage modified; this update does not change Stage.
+zoho.crm.updateRecord("Deals",deal_id.toLong(),upd,{"trigger":["workflow"]});
 }
