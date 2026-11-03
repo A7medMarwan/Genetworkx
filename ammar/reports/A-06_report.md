@@ -1,34 +1,44 @@
 # Report — A-06 — Integration_Log + retry helpers
-Developer: Ammar · Date: 2026-11-03 · Status: Partial (nothing built yet, preparation only)
+Developer: Ammar · Date: 2026-11-03 · Status: Partial (steps 1–3 done; functions and workflow not built yet)
 
 ## Built
 | Item | Type | Actual API name | Notes |
 |---|---|---|---|
-| (nothing built yet) | – | – | Dependency A-04 is Ready (TASK_BOARD). No module, field, function or workflow has been created in the org. No `.dg` file has been written. |
+| Integration Log | Module (custom) | Integration_Log (id 7668347000000839137) | Label has a space (Zoho naming limit). Shared with Administrator + the 10 profiles (not Standard). Primary field = Auto-Number (`Name`, label "Integration Log Name", hidden on create/edit) per Eid's review. |
+| Target System | Field (Pick List: Books, Creator, Apollo, Web) | Target_System | Local pick list. |
+| Operation | Field (Single Line, 100) | Operation | |
+| Source Module | Field (Single Line, 100) | Source_Module | |
+| Source Record ID | Field (Single Line, 50) | Source_Record_ID | Zoho accepted the label. |
+| Idempotency Key | Field (Single Line, 255, Unique) | Idempotency_Key | Zoho unique property reports `case_sensitive: false`. |
+| Payload | Field (Multi-line Large, 32000) | Payload | |
+| Response | Field (Multi-line Large, 32000) | Response | |
+| Status | Field (Pick List: Pending, Success, Failed, Retrying, Dead) | Status | Zoho adds a `-None-` option to every pick list (not a value we added). Default shown as Pending in the field properties dialog. |
+| Attempts | Field (Number, 9 digits) | Attempts | See Deviations (default 0). |
+| Last Error | Field (Multi-line Small, 2000) | Last_Error | |
+| Next Retry At | Field (Date/Time) | Next_Retry_At | |
+| Retry Function | Field (Single Line, 100) | Retry_Function | |
+| Layout | Layout cleanup | n/a | Connected To, Currency, Email, Email Opt Out, Exchange Rate, Secondary Email are in Unused Items (not deleted). Status placed after Response (task order). |
+| Data sharing | Org setting | n/a | Integration Log = Public (Read Only). |
+| Admin_Alert_Emails | Config row in Cfg_Settings (id 7668347000000854114) | Admin_Alert_Emails | Value `gnetworx@outlook.com`, Description `Draft — who gets Dead-integration alerts`. The 14 existing rows were not changed. |
 
-Checked in the org through the MCP (read only):
-- Org is GNetworkx (org944865691).
-- `Cfg_Settings` has `Retry_Interval_Minutes` = 15 and `Retry_Max_Attempts` = 3 (key is in the `Name` field, value in `Value`).
-- `Integration_Log`, `shr_get_setting`, `shr_integration_log` and `shr_schedule_retry` do not exist yet (no module and no `.dg` file in `src/deluge/`).
+Not built yet: `shr_get_setting`, `shr_role_emails`, `shr_notify`, `shr_integration_log`, `shr_schedule_retry`, `test_retry_target`, `shr_retry_dispatch`, workflow `WF_Integration_Log_DateRetry_Run`.
 
 ## Deviations from the task
-(none, because nothing was built)
+- **Attempts default 0:** Eid's review asks for default 0, but the Number field properties dialog has no default-value option. No default was set.
+- **Status default Pending:** set in the field properties dialog.
+- **Profile permissions:** on the 10 non-Administrator profiles, Delete OFF on Integration_Log, Export OFF, Assignment Rules & Threshold OFF, Mass Delete OFF.
+- Create / Edit on Integration_Log for the 10 profiles: the review only says Delete OFF. State to be confirmed by Ammar.
 
 ## Tests
 | Test ID | Result (PASS / FAIL / NOT RUN) | Note (optional: test record name) |
 |---|---|---|
-| A06-T1 | NOT RUN | Needs `Integration_Log` and `shr_integration_log` |
-| A06-T2 | NOT RUN | Needs `shr_schedule_retry` and `shr_notify` (see Questions) |
+| A06-T1 | NOT RUN | Needs `shr_integration_log` |
+| A06-T2 | NOT RUN | Needs `shr_schedule_retry`, `shr_notify`, `shr_retry_dispatch`, `test_retry_target` and the workflow |
 | A06-T3 | NOT RUN | Needs `shr_get_setting` |
 
 ## Questions / blockers
-Why the task is not built yet: the build in Zoho has not been done, and the points below are not written in the task or in `shared/`. They are listed here, not decided.
-1. **Field types and properties are not in the task.** A-06 gives only the field names and the Status values. Type, size, mandatory, unique and default are not given. Type and size cannot be changed after creation. Which types should be used? (Reference only: Governance_Log uses Single Line, Multi-line 2000 chars, Date/Time.)
-2. **`shr_notify` does not exist.** The task says `shr_schedule_retry` notifies the System Admin through `shr_notify`, but `shr_notify` is built in A-07, and A-07 depends on A-06. A06-T2 ("admin notified") cannot be fully tested until it exists. How should this be handled in A-06?
-3. **Upsert rule is worded differently.** The task says "upsert by Idempotency_Key". `shared/SHARED_FUNCTIONS.md` says "if an **open** row with the same idempotency_key exists → update it". What should happen when a row with the same key exists but is Success or Dead?
-4. **Who updates Attempts and Status?** The task does not say whether `shr_integration_log` or `shr_schedule_retry` increments `Attempts` and sets `Retrying`, `Failed` and `Dead`.
-5. **How the workflow calls `Retry_Function` is not defined.** The task says the workflow "calls the function named in Retry_Function". Which arguments are passed, and how a function name stored as text is run from a workflow, is Not Verified. It needs a small test.
-6. **Possible Zoho naming limits (not yet checked):** the label `Record ID` is a system keyword in Zoho (A-05). This may also affect `Source_Record_ID`; if so, the API name Zoho generates will be reported.
+1. **`shr_get_setting` with a missing key: what exactly is "error returned + logged"?** The task and `shared/SHARED_FUNCTIONS.md` say "Missing key → throws/returns error and logs; never falls back to a default", but do not say how. Options: (a) log with `info` and return an empty text `""`; (b) log with `info` and also write a row in Governance_Log through `shr_gov_log_event`. Which one?
+2. **Attempts default 0 is not available in the Number field dialog.** Is it acceptable to leave it without a default (the function sets Attempts itself on each write)?
 
 ## Placeholders still open
 - None for this task. (`{{CONN_CRM}}` = `conn_crm`, Ready. `{{CONN_BOOKS}}` is not used by A-06.)
