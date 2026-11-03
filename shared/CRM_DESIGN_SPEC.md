@@ -11,14 +11,15 @@ Labels: **Draft** = value to confirm with client (still build it, from config) �
 | Sales_Orders, Purchase_Orders, Credit_Override_Requests, Tenders, Service_Agreements, Sales_Targets, Products/Vendors sync | std + custom | Gad |
 
 ## 2. Config (no hardcoding)
-### Cfg_Settings (Key / Value / Type / Description) — initial Draft values
+### Cfg_Settings (Key / Value / Description) — initial Draft values
 | Key | Value | Note |
 |---|---|---|
 | Lead_SLA_Working_Hours | 4 | BRD |
 | Stagnation_No_Activity_Days | 7 | client weekly report |
 | Stagnation_Days | 30 | client weekly report |
 | Renewal_Days_Before_End | 60 | Draft (CQ-28) |
-| PO_Amount_Tolerance_Type / Value | Amount / 0 | strict per BRD |
+| PO_Amount_Tolerance_Type | Amount | strict per BRD |
+| PO_Amount_Tolerance_Value | 0 | strict per BRD |
 | Bid_Bond_Percent | 2 | BRD M8 |
 | Performance_Bond_Percent | 5 | BRD (range 5–10) |
 | Performance_Bond_Days | 10 | BRD |
@@ -33,7 +34,7 @@ Labels: **Draft** = value to confirm with client (still build it, from config) �
 - **Cfg_Markup_Rules**: Business_Line, Opportunity_Type, Default_Markup_Percent, Minimum_Margin_Percent. Draft 40% / 15%.
 - **Cfg_Cost_Types** (tender additional costs): Bank Guarantee Fees, Customs, Subcontractor Labor, Other.
 - **Cfg_Engineer_Rates**: Level (Junior/Senior/Expert), Hourly_Rate (Draft values).
-- **Cfg_Opportunity_Types**: Type (Tender/ITSM/Trading), PreSales_Notify (ITSM=yes), BoM_Creator (ITSM=Pre-Sales, Trading=Sales, Tender=Pre-Sales), Requires_Contract_Document (Tender=yes), Create_Project (deferred).
+- **Cfg_Opportunity_Types**: Type (Tender/ITSM/Trading), PreSales_Notify (ITSM=yes), BoM_Creator (ITSM=Pre-Sales, Trading=Sales, Tender=Pre-Sales), Requires_Contract_Document (Tender=yes). (Create_Project not built — deferred.)
 - **Cfg_GoNoGo_Criteria**: Criterion, Weight_Percent. Draft: Technical Feasibility 25, Cash Flow Impact 25, Competitive Landscape 25, Profit Margin 25.
 - **Cfg_Zones**: Zone, Zone_Team_Leader (user).
 
