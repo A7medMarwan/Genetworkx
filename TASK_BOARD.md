@@ -7,7 +7,7 @@ Only Eid sets **Ready**. Developers set In Progress / Review.
 | A-01 | Ammar | Org settings: business hours, holidays, fiscal year, currencies | Org access | **Ready** | Verified via MCP 2026-11-01; holidays deferred (CQ-36) |
 | A-02 | Ammar | Roles, profiles, data sharing | A-01 | **Ready** | Verified via MCP 2026-11-02 |
 | A-03 | Ammar | Global picklists | Org access | **Ready** | Verified via MCP 2026-11-02 (8/8 sets exact) |
-| A-04 | Ammar | Config modules | A-02, A-03 | Not Started | |
+| A-04 | Ammar | Config modules | A-02, A-03 | **Ready** | Verified via MCP 2026-11-03 (data sharing per report — no MCP tool) |
 | A-05 | Ammar | Governance_Log + shr_gov_log_event | A-02 | **Ready** | Verified via MCP 2026-11-02 (Actor via conn_crm, Related_Deal auto) |
 | A-06 | Ammar | Integration_Log + retry helpers | A-04 | Not Started | |
 | A-07 | Ammar | Shared helpers: business hours, Books ID, E.164, notify | A-01, A-06 | Not Started | |
