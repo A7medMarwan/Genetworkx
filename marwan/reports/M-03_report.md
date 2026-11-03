@@ -21,7 +21,7 @@ Developer: Marwan · Date: 2026-11-03 · Status: In Progress — rebuilding per 
 ## Mid-check fixes (`marwan/reviews/M-03_midcheck.md`)
 | # | Result |
 |---|---|
-| F1 | Done: `Stagnant_At` (Date/Time, System Info, RO non-Admin). `Stagnation_Alert_At`: API name to confirm. |
+| F1 | Done: `Stagnation_Alert_At` + `Stagnant_At` (Date/Time, System Info, RO non-Admin). |
 | F2 | Done: `WF_Deals_DateNoActivity_Alert` on Stagnation_Alert_At, `WF_Deals_DateStagnant_Flag` on Stagnant_At, on the date (no offset). Subject "Deal with no recent activity: {Deal Name}". No day numbers in the rules. |
 | F3 | Done: recipients = Record Owner + **owner's manager** (Zoho recipient option = the owner's Reporting To). Sales Manager role removed. Delivery to the manager NOT RUN yet (F8). |
 | F4 | **Not possible as asked.** A Calls workflow has no "Create" trigger: Record action offers only Incoming call · Outgoing call · Missed call · Scheduled call · Deleted call · Any Action, and only one can be chosen (Observed). `WF_Calls_Create_Progress` kept on **Any Action**. Side effect: a **deleted** call also runs `dl_update_last_progress` (counts as progress) — Not Verified whether editing an old call fires it. See Question 11. |
