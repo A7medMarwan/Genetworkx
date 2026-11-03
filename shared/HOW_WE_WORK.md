@@ -14,6 +14,9 @@
 
 Definition of Done = built as specified + all tests PASS (verified via MCP) + code in `src/deluge/` + report + PR merged.
 
+## Deleting records (2026-11-03)
+When a task allows deletion (cleanup tasks), delete **one record at a time by its ID** from the list in the task. **Never** select-all / mass delete from a list view. Anything not on the list stays.
+
 ## Permissions rule (2026-11-02)
 Every module you create: **Delete OFF** for all non-Administrator profiles (Eid). Put it in your report.
 
