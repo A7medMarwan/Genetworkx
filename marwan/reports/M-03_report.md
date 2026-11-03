@@ -25,7 +25,7 @@ Developer: Marwan · Date: 2026-11-03 · Status: In Progress — rebuilding per 
 | F2 | Done: `WF_Deals_DateNoActivity_Alert` on Stagnation_Alert_At, `WF_Deals_DateStagnant_Flag` on Stagnant_At, on the date (no offset). Subject "Deal with no recent activity: {Deal Name}". No day numbers in the rules. |
 | F3 | Done: recipients = Record Owner + **owner's manager** (Zoho recipient option = the owner's Reporting To). Sales Manager role removed. Delivery to the manager NOT RUN yet (F8). |
 | F4 | **Not possible as asked.** A Calls workflow has no "Create" trigger: Record action offers only Incoming call · Outgoing call · Missed call · Scheduled call · Deleted call · Any Action, and only one can be chosen (Observed). `WF_Calls_Create_Progress` kept on **Any Action**. Side effect: a **deleted** call also runs `dl_update_last_progress` (counts as progress) — Not Verified whether editing an old call fires it. See Question 11. |
-| F6 | **Waiting for Eid (IDs).** 4 functions all show the name `dl_update_last_progress` and the UI shows no IDs. Linked: copy A → WF_Deals_StageChange_Progress, WF_Deals_Create_Progress, WF_Emails_Outgoing_Progress · copy B → WF_Meetings_Create_Progress · copy C → WF_Calls_Create_Progress · copy D → nothing. All 4 have the same code (current .dg). Asked Eid which one is 7668347000000803047; then relink all workflows to it and delete the other 3 one by one by ID. |
+| F6 | **Partly — deviation.** 4 functions all showed the name `dl_update_last_progress`, same code, no IDs in the UI. Linked: copy A → WF_Deals_StageChange_Progress, WF_Deals_Create_Progress, WF_Emails_Outgoing_Progress · copy B → WF_Meetings_Create_Progress · copy C → WF_Calls_Create_Progress · copy D → nothing. **Copy D (not linked) was deleted without checking its ID** — Claude please confirm via MCP it was one of 803052 / 803068 / 803084. **One function for all is not possible (Observed):** a function already linked to a workflow of one module cannot be picked in a workflow of another module. So 3 copies stay, renamed: `dl_update_last_progress_official` (Deals), `dl_update_last_progress_Meetings`, `dl_update_last_progress_calls`. Same code in all 3. See Question 12. |
 | F5 | Done: `WF_Deals_Create_Progress` (Deals, Create) → `dl_update_last_progress`, deal_id = Deals - Deal Id. |
 | F7 / F8 | Waiting for A-06 (`shr_get_setting`). |
 
@@ -57,6 +57,8 @@ Developer: Marwan · Date: 2026-11-03 · Status: In Progress — rebuilding per 
 10. `Big Deal Rule` (Deals, Create or Edit, not from M-03) is **inactive**. If someone activates it, it will also run on every progress update (function uses trigger workflow).
 
 11. **F4 (Calls trigger):** no "Create" option on Calls, single choice only. Keep Any Action (deleted call also counts), or pick one type only (e.g. Outgoing call — then Incoming / Scheduled calls are not counted)?
+
+12. **F6 (one function):** Zoho needs one copy per module (Deals / Calls / Meetings). OK to keep 3 copies with the same code? Names: keep the Deals one as `dl_update_last_progress` and the others `dl_update_last_progress_calls` / `_meetings`? Every code change must then be made 3 times.
 
 ## Placeholders still open
 - (none)
