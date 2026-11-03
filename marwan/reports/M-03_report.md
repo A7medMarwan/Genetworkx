@@ -18,6 +18,11 @@ Developer: Marwan · Date: 2026-11-03 · Status: In Progress — rebuilding per 
 | WF_Deals_DateNoActivity_Alert | workflow (Deals, Date/Time: Last Progress At + 7 day(s) after, Immediate, Once) | `WF_Deals_DateNoActivity_Alert` | Condition Stage is Discovery / Solution Design. Email Notification to Record Owner + Role Sales Manager, subject "Deal with no activity for 7 days: {Deal Name}". |
 | WF_Deals_DateStagnant_Flag | workflow (Deals, Date/Time: Last Progress At + 30 day(s) after, Immediate, Once) | `WF_Deals_DateStagnant_Flag` | Same condition. Field Update `FU_Deals_Set_Is_Stagnan` (name as shown in Zoho) → Is_Stagnant = true. |
 
+## Mid-check fixes (`marwan/reviews/M-03_midcheck.md`)
+| # | Result |
+|---|---|
+| F4 | **Not possible as asked.** A Calls workflow has no "Create" trigger: Record action offers only Incoming call · Outgoing call · Missed call · Scheduled call · Deleted call · Any Action, and only one can be chosen (Observed). `WF_Calls_Create_Progress` kept on **Any Action**. Side effect: a **deleted** call also runs `dl_update_last_progress` (counts as progress) — Not Verified whether editing an old call fires it. See Question 11. |
+
 ## Deviations from the task
 - **Day counts typed in the rules (7 / 30), not read from Cfg_Settings.** A Zoho date workflow has a fixed offset and cannot read config. Values match `Stagnation_No_Activity_Days` = 7 and `Stagnation_Days` = 30 today; if config changes, the two rules must be edited by hand. Written in each rule's description. Alternative if not accepted: see Question 1.
 - **Native Email Notification instead of `shr_notify`** (A-07 Not Started). Sales Manager = the role in the recipient list (no user name).
@@ -44,6 +49,8 @@ Developer: Marwan · Date: 2026-11-03 · Status: In Progress — rebuilding per 
 8. **Incoming email:** an Incoming-email workflow can apply only to Lead / Contact / Vendor, not Deal (Observed). Outgoing works. Should an incoming email from a Contact update all open Deals of that Contact, or Outgoing only?
 9. **Scheduled (not yet held) Calls / Meetings** also count as progress (workflow on Create). OK, or only completed ones?
 10. `Big Deal Rule` (Deals, Create or Edit, not from M-03) is **inactive**. If someone activates it, it will also run on every progress update (function uses trigger workflow).
+
+11. **F4 (Calls trigger):** no "Create" option on Calls, single choice only. Keep Any Action (deleted call also counts), or pick one type only (e.g. Outgoing call — then Incoming / Scheduled calls are not counted)?
 
 ## Placeholders still open
 - (none)
