@@ -7,7 +7,7 @@ Only Eid sets **Ready**. Developers set In Progress / Review.
 | A-01 | Ammar | Org settings: business hours, holidays, fiscal year, currencies | Org access | **Ready** | Verified via MCP 2026-11-01; holidays deferred (CQ-36) |
 | A-02 | Ammar | Roles, profiles, data sharing | A-01 | **Ready** | Verified via MCP 2026-11-02 |
 | A-03 | Ammar | Global picklists | Org access | **Ready** | Verified via MCP 2026-11-02 (8/8 sets exact) |
-| A-04 | Ammar | Config modules | A-02, A-03 | Not Started | |
+| A-04 | Ammar | Config modules | A-02, A-03 | **Ready** | Verified via MCP 2026-11-03 (data sharing per report — no MCP tool) |
 | A-05 | Ammar | Governance_Log + shr_gov_log_event | A-02 | **Ready** | Verified via MCP 2026-11-02 (Actor via conn_crm, Related_Deal auto) |
 | A-06 | Ammar | Integration_Log + retry helpers | A-04 | Not Started | |
 | A-07 | Ammar | Shared helpers: business hours, Books ID, E.164, notify | A-01, A-06 | Not Started | |
@@ -33,7 +33,7 @@ Only Eid sets **Ready**. Developers set In Progress / Review.
 | M-13 | Marwan | Negotiate clone + Supplementary BoM | M-12, M-07 | Not Started | |
 | M-14 | Marwan | Quote PDF (AR/EN) + Send with CC | M-12, G-01 | Not Started | |
 | M-15 | Marwan | Tender Additional Costs on Quote | M-10 | Not Started | |
-| G-01 | Gad | SPIKE-01: Quote price/tax/PDF, Kiosk, Wizard | Org access | Not Started | |
+| G-01 | Gad | SPIKE-01: Quote price/tax/PDF, Kiosk, Wizard | Org access | **Ready** | Closed by Eid 2026-11-03; findings verified by Claude via MCP (see DECISION_LOG) |
 | G-02 | Gad | CRM–Books integration + Products/Vendors sync | A-07 | Not Started | |
 | G-03 | Gad | Accept + Create-SO gates | M-12, A-08 | Not Started | |
 | G-04 | Gad | ord_create_sales_order | G-03, G-02 | Not Started | |
@@ -45,4 +45,4 @@ Only Eid sets **Ready**. Developers set In Progress / Review.
 | G-10 | Gad | Service Agreements + Books recurring | G-04, A-07 | Not Started | |
 | G-11 | Gad | Renewals + On-demand balance | G-10 | Not Started | |
 | G-12 | Gad | Sales Targets + KPI data + Incentives | M-01 | Not Started | |
-| G-13 | Gad | SPIKE-01 cleanup (delete TEST_ items) | G-01 | Not Started | |
+| G-13 | Gad | SPIKE-01 cleanup (delete TEST_ items) | G-01 | **Ready** | Verified via MCP 2026-11-03; 6 Deals deleted by mistake, restored by Eid |
