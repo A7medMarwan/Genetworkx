@@ -11,3 +11,14 @@ Good call to stop and ask. Build with these decisions (task file updated too).
 | 6 | Report actual API names Zoho generates. |
 
 Also: Delete OFF for non-Admin profiles + Public Read Only data sharing on Integration_Log (same as Governance_Log).
+
+## Answers to your 2 questions + permissions (Eid approved 2026-11-03 17:00)
+Part 1 verified via MCP: 12 fields match, Idempotency_Key Unique, Admin_Alert_Emails row OK. Good work.
+
+| # | Decision |
+|---|---|
+| 1 | **`shr_get_setting` missing key:** `info` + **one Governance_Log row** (event `Missing_Setting`, the key name in Reason, via `shr_gov_log_event`) + return `""`. No default value. Every caller must check for `""`. Test A06-T3 updated. |
+| 2 | **No default on Attempts — accepted. Same for Status** (no default Pending needed). `shr_integration_log` always sets both explicitly: create → Attempts = 1, Status = Success/Failed; update → Attempts + 1. |
+| 3 | **Integration_Log permissions (10 non-Admin profiles):** View only — Create OFF, Edit OFF (Delete/Export already OFF). Records are written only by functions. **Not Verified** that functions still write when the triggering user's profile has Create OFF → add this check to A06-T1: trigger it as a non-Admin user and report whether the row was written. If it fails, stop and tell Eid (do not turn Create back on yourself). |
+
+Next: build the functions + workflow in the order of the task, then report.
