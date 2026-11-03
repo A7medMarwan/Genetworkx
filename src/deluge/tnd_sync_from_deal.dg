@@ -1,6 +1,34 @@
 string standalone.tnd_sync_from_deal(String deal_id)
 {
-// Task: M-02 | Author: Marwan | Status: STUB until G-07
-// Tenders module does not exist yet (G-07). Gad replaces this body in G-07 (Deal Lost -> Tender Lost).
-return "STUB tnd_sync_from_deal: " + deal_id;
+// Task: G-07 (replaces the M-02 stub) | Author: Gad | Status: TESTED 2026-11-03 (Deal Mark as Lost -> Tender Lost; re-test after BP_Tenders_Phase)
+// Called by dl_mark_as_lost (M-02): Deal Mark as Lost -> its Tender -> Tender_Phase = Lost.
+// Only updates the Tender, never the Deal -> cannot re-trigger dl_mark_as_lost (no loop).
+// A Tender already No-Go / Lost / Cancelled is left as it is (it closed the Deal itself via tnd_close_deal).
+// Not Verified: updating Tender_Phase by API while BP_Tenders_Phase controls the field.
+tenders = zoho.crm.searchRecords("Tenders","(Deals:equals:" + deal_id + ")");
+if(tenders == null || tenders.size() == 0)
+{
+	return "NO_TENDER";
+}
+tender = tenders.get(0);
+tender_id = tender.get("id").toString();
+old_phase = ifnull(tender.get("Tender_Phase"),"").trim();
+if(old_phase == "Lost" || old_phase == "Cancelled" || old_phase == "No-Go")
+{
+	return tender_id;
+}
+upd = Map();
+upd.put("Tender_Phase","Lost");
+resp = zoho.crm.updateRecord("Tenders",tender_id.toLong(),upd);
+if(resp.get("id") == null)
+{
+	info "tnd_sync_from_deal: Tender not updated: " + resp;
+	return "";
+}
+before_map = Map();
+before_map.put("Tender_Phase",old_phase);
+after_map = Map();
+after_map.put("Tender_Phase","Lost");
+standalone.shr_gov_log_event("Tenders",tender_id,"Tender_Lost_From_Deal","Deal " + deal_id + " marked as Lost",before_map,after_map);
+return tender_id;
 }

@@ -1,0 +1,49 @@
+map validation_rule.tnd_validate_phase(string crmAPIRequest)
+{
+// Validation Rule on Tenders.Tender_Phase (Validate using Function). Argument crmAPIRequest = CRM-API-Request.
+// Task: G-07 | Author: Gad | Status: TESTED 2026-11-03 (G07-T3 by Edit; re-test via blueprint transition)
+// Envelopes Submitted needs a complete Compliance Matrix: at least 1 row, every row has Status + Datasheet (G07-T3).
+// Sent-quote condition NOT built yet: Quote_Status does not exist until M-12 (question Q4).
+// Not Verified: (1) rule fires when the phase is changed by a Blueprint transition, (2) record map carries subform rows.
+entityMap = crmAPIRequest.toMap().get("record");
+response = Map();
+response.put("status","success");
+new_phase = ifnull(entityMap.get("Tender_Phase"),"").toString().trim();
+if(new_phase != "Envelopes Submitted")
+{
+	return response;
+}
+rows = entityMap.get("Compliance_Matrix");
+rec_id = ifnull(entityMap.get("id"),"").toString().trim();
+if(rec_id != "")
+{
+	old_rec = zoho.crm.getRecordById("Tenders",rec_id.toLong());
+	if(ifnull(old_rec.get("Tender_Phase"),"").trim() == "Envelopes Submitted")
+	{
+		return response;
+	}
+	if(rows == null)
+	{
+		rows = old_rec.get("Compliance_Matrix");
+	}
+}
+info "tnd_validate_phase: id=" + rec_id + " rows=" + rows;
+if(rows == null || rows.size() == 0)
+{
+	response.put("status","error");
+	response.put("message","Envelopes Submitted needs the Compliance Matrix filled.");
+	return response;
+}
+for each  row in rows
+{
+	row_status = ifnull(row.get("Status"),"").toString().trim();
+	row_sheet = ifnull(row.get("Datasheet"),"").toString().trim();
+	if(row_status == "" || row_sheet == "" || row_sheet == "[]")
+	{
+		response.put("status","error");
+		response.put("message","Compliance Matrix clause " + ifnull(row.get("Clause_No"),"") + " needs a Status and a Datasheet.");
+		return response;
+	}
+}
+return response;
+}

@@ -1,0 +1,64 @@
+string standalone.tnd_create_for_deal(String deal_id)
+{
+// Task: G-07 | Author: Gad | Status: TESTED 2026-11-03 (first run: Tender + 4 GoNoGo rows; second run to confirm)
+// Creates the Tender of a Tender-type Deal (used by A-13 conversion and by manual Tender-type deals).
+// Idempotent: if the Deal already has a Tender, returns its id and creates nothing.
+// GoNoGo subform rows are copied from Cfg_GoNoGo_Criteria (Criterion + Weight_Percent frozen at creation).
+// API names confirmed from Setup > Developer Hub > API Names > Tenders (2026-11-03).
+tender_module = "Tenders";
+deal_lookup_field = "Deals";
+gonogo_subform = "GoNoGo";
+gonogo_criterion = "Criterion";
+gonogo_weight = "Weight_Percent";
+deal_rec = zoho.crm.getRecordById("Deals",deal_id.toLong());
+if(deal_rec == null || deal_rec.get("id") == null)
+{
+	info "tnd_create_for_deal: Deal not found: " + deal_id;
+	return "";
+}
+if(ifnull(deal_rec.get("Opportunity_Type"),"").trim() != "Tender")
+{
+	return "";
+}
+// 1. Already has a Tender -> return it (no duplicate)
+existing = zoho.crm.searchRecords(tender_module,"(" + deal_lookup_field + ":equals:" + deal_id + ")");
+if(existing != null && existing.size() > 0)
+{
+	return existing.get(0).get("id").toString();
+}
+// 2. Go/No-Go rows from config (no default criteria in code)
+criteria = zoho.crm.getRecords("Cfg_GoNoGo_Criteria",1,200);
+if(criteria == null || criteria.size() == 0)
+{
+	info "tnd_create_for_deal: Cfg_GoNoGo_Criteria is empty - Tender not created for Deal " + deal_id;
+	return "";
+}
+gonogo_rows = List();
+for each  c in criteria
+{
+	row = Map();
+	row.put(gonogo_criterion,c.get("Name"));
+	row.put(gonogo_weight,c.get("Weight_Percent"));
+	gonogo_rows.add(row);
+}
+// 3. Create the Tender
+tender = Map();
+// DRAFT (question to Eid): Tender Reference No is the mandatory record name but the booklet ref is not known yet -> Deal Name for now
+tender.put("Name",deal_rec.get("Deal_Name"));
+tender.put(deal_lookup_field,deal_id);
+tender.put("Tender_Phase","RFP Study");
+tender.put(gonogo_subform,gonogo_rows);
+created = zoho.crm.createRecord(tender_module,tender);
+if(created.get("id") == null)
+{
+	info "tnd_create_for_deal: Tender was not created: " + created;
+	return "";
+}
+tender_id = created.get("id").toString();
+after_map = Map();
+after_map.put("Deal",deal_id);
+after_map.put("Tender_Phase","RFP Study");
+after_map.put("GoNoGo_Rows",gonogo_rows.size());
+standalone.shr_gov_log_event("Tenders",tender_id,"Tender_Created","Created for Tender-type Deal",Map(),after_map);
+return tender_id;
+}
