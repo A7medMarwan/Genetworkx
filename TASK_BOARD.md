@@ -33,7 +33,7 @@ Only Eid sets **Ready**. Developers set In Progress / Review.
 | M-13 | Marwan | Negotiate clone + Supplementary BoM | M-12, M-07 | Not Started | |
 | M-14 | Marwan | Quote PDF (AR/EN) + Send with CC | M-12, G-01 | Not Started | |
 | M-15 | Marwan | Tender Additional Costs on Quote | M-10 | Not Started | |
-| G-01 | Gad | SPIKE-01: Quote price/tax/PDF, Kiosk, Wizard | Org access | Review | |
+| G-01 | Gad | SPIKE-01: Quote price/tax/PDF, Kiosk, Wizard | Org access | **Ready** | Closed by Eid 2026-11-03; findings verified by Claude via MCP (see DECISION_LOG) |
 | G-02 | Gad | CRM–Books integration + Products/Vendors sync | A-07 | Not Started | |
 | G-03 | Gad | Accept + Create-SO gates | M-12, A-08 | Not Started | |
 | G-04 | Gad | ord_create_sales_order | G-03, G-02 | Not Started | |
