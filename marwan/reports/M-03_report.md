@@ -7,14 +7,15 @@ Developer: Marwan · Date: 2026-11-03 · Status: Partial (stagnation alerts wait
 | Meeting Type | field (picklist) on Meetings | `Meeting_Type` | Values: Discovery, Demo, Follow-up, Other. Placed after Title. |
 | Call Purpose | standard field on Calls | Call Purpose (standard) | Value `Follow-up` added; existing values not changed. Existing values show in Arabic in my UI (likely the user language translation of standard values — Not Verified). |
 | Meetings Participants | standard field | Participants | Nothing built. Checked: users + contacts in one meeting (see Tests). |
-| dl_update_last_progress | function (automation) | `dl_update_last_progress` | Sets `Last_Progress_At` = now on the Deal; returns quietly if the id is not a Deal. `updateRecord` without trigger → no workflow loop. Code: `src/deluge/dl_update_last_progress.dg`. |
+| Is Stagnant | field (checkbox) on Deals | `Is_Stagnant` | System Info, under Last Progress At. Default off. Read Only for non-Admin. Not in spec / UX standard → see Question 2. |
+| dl_update_last_progress | function (automation) | `dl_update_last_progress` | Sets `Last_Progress_At` = now and `Is_Stagnant` = false on the Deal; returns quietly if the id is not a Deal. `updateRecord` without trigger → no workflow loop. Code: `src/deluge/dl_update_last_progress.dg`. |
 | WF_Deals_StageChange_Progress | workflow (Deals, Edit, Stage modified) | `WF_Deals_StageChange_Progress` | Function `dl_update_last_progress`, deal_id = Deals - Deal Id. Fires also when Stage changes through the Blueprint (observed). |
 | WF_Calls_Create_Progress | workflow (Calls, Create) | `WF_Calls_Create_Progress` | Function `dl_update_last_progress`, deal_id = Calls - Related To. |
 | WF_Meetings_Create_Progress | workflow (Meetings, Create) | `WF_Meetings_Create_Progress` | Function `dl_update_last_progress`, deal_id = Meetings - Related To. |
 | WF_Emails_Outgoing_Progress | workflow (Emails, Outgoing email, applied to Deals) | `WF_Emails_Outgoing_Progress` | Function `dl_update_last_progress`, deal_id = Deals - Deal Id. The update does not show in the Deal Timeline; checked on the field value + rule counter (1 Success). |
 
 ## Deviations from the task
-- Not built yet (waiting for Eid): stagnation alert / Is_Stagnant workflows, `Is_Stagnant` field, Tasks Purpose, Incoming email update — see Questions.
+- Not built yet (waiting for Eid): stagnation alert / Is_Stagnant workflows, Tasks Purpose, Incoming email update — see Questions.
 
 ## Tests
 | Test ID | Result (PASS / FAIL / NOT RUN) | Note (optional: test record name) |
