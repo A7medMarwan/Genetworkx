@@ -32,3 +32,12 @@ Org checked via MCP 17:05–17:15. Good report: honest status, real test evidenc
 8. Email → **Outgoing only**. Incoming not counted.
 9. Scheduled Calls/Meetings count on create → OK.
 10. `Big Deal Rule` → org sample, not yours; goes to the cleanup task. Do not touch.
+
+## Round 2 decisions (Eid, 2026-11-03 18:50)
+| # | Decision |
+|---|---|
+| F4 | **Keep** `WF_Calls_Create_Progress` on Any Action. Delete is OFF for every profile, so a deleted call cannot count. |
+| F6 | Approved to test: **one Standalone** `dl_update_last_progress(deal_id)` holds the logic; the 3 automation copies (`_deals`, `_calls`, `_Meetings`) only call it (one line). Not Verified that an automation function can call a Standalone one — test first. If it fails, keep the 3 copies and report. |
+| Meetings | `dl_update_last_progress_Meetings` is not visible via MCP. Create a Meeting on a TEST Deal, check Last_Progress_At, and write the function ID in the report. |
+| Delete | Next deletion: write the ID first, delete one at a time (HOW_WE_WORK). |
+| Report | Before Review: remove the stale first-build rows (7/30, Sales Manager) and the answered questions 1–10. |

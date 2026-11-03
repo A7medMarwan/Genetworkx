@@ -63,3 +63,5 @@
 - Margin policy & approval matrix: طريقة الحساب، أقل هامش، حدود الموافقات (هتتحط في الـ config)
 - Product & vendor master sheets
 - SLA matrix response times (لـ Desk — حالياً TBD)
+
+- **CQ-38** [Draft: No-Go → Other · Lost → Competitor · Cancelled → Budget Cancelled] لما المناقصة تتقفل (قرار المدير No-Go، أو خسرناها، أو اتلغت) والفرصة تتقفل Lost تلقائي، نكتب سبب الخسارة إيه في كل حالة؟ ولو خسرناها، لازم نكتب اسم المنافس اللي كسب؟

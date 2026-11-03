@@ -197,7 +197,7 @@ SO lines: List Price = quote line **Selling_Unit_Price**, Quantity = customer Qt
 | Label | API | Type | Values / rule | Req | Section |
 |---|---|---|---|---|---|
 | Tender Reference No | Name | Single Line (50) | unique | ✔ | Tender Info |
-| Deal | Deal | Lookup → Deals | unique (1:1) | ✔ | Tender Info |
+| Deal | Deals | Lookup → Deals | 1:1 enforced by tnd_create_for_deal (API name `Deals` kept, Eid 2026-11-03) | ✔ | Tender Info |
 | Issuing Authority | Issuing_Authority | Single Line (120) | | ✔ | Tender Info |
 | Tender Phase | Tender_Phase | Pick List | RFP Study · Go Decision · No-Go · Envelopes Submitted · Technically Qualified · Awarded · Lost · Cancelled; RO | ✔ | Tender Info |
 | Estimated Value | Estimated_Value | Currency | | | Tender Info |
