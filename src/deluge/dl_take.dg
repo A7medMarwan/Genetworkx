@@ -1,0 +1,53 @@
+string button.dl_take(String deal_id)
+{
+// Task: M-04 | Author: Marwan | Status: TESTED
+// Called by BTN_Deals_Take (Deals detail page, profile Pre_Sales_Engineer).
+// Empty Primary_Pre_Sales -> current user + Governance_Log row; already set -> message, nothing changed.
+if(ifnull(deal_id,"").trim() == "")
+{
+	return "No Deal selected.";
+}
+deal_rec = zoho.crm.getRecordById("Deals",deal_id.toLong());
+if(deal_rec == null || deal_rec.get("id") == null)
+{
+	return "Deal not found.";
+}
+current_owner = deal_rec.get("Primary_Pre_Sales");
+if(current_owner != null)
+{
+	return "Already taken by " + ifnull(current_owner.get("name"),"another user") + ".";
+}
+// Current user id: zoho.loginuserid is the email, the user field needs the id (same lookup as shr_gov_log_event)
+user_email = zoho.loginuserid;
+user_id = "";
+user_resp = invokeurl
+[
+	url :"https://www.zohoapis.com/crm/v6/users/search?email=" + encodeUrl(user_email)
+	type :GET
+	connection:"conn_crm"
+];
+user_list = user_resp.get("users");
+if(user_list != null && user_list.size() > 0)
+{
+	user_id = user_list.get(0).get("id").toString();
+}
+if(user_id == "")
+{
+	info "dl_take: user lookup failed: " + user_resp;
+	return "Your user was not found. Please contact the administrator.";
+}
+upd = Map();
+upd.put("Primary_Pre_Sales",user_id);
+resp = zoho.crm.updateRecord("Deals",deal_id.toLong(),upd);
+if(resp.get("id") == null)
+{
+	info "dl_take: update failed: " + resp;
+	return "Take failed. Please try again.";
+}
+before_map = Map();
+before_map.put("Primary_Pre_Sales","");
+after_map = Map();
+after_map.put("Primary_Pre_Sales",user_email);
+standalone.shr_gov_log_event("Deals",deal_id,"PreSales_Take","Primary Pre-Sales taken",before_map,after_map);
+return "You are now the Primary Pre-Sales for this Deal.";
+}

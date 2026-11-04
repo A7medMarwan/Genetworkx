@@ -1,46 +1,65 @@
-string standalone.tnd_close_deal(String tender_id)
+void automation.tnd_close_deal(Int tender_id)
 {
-// Task: G-07 | Author: Gad | Status: UNTESTED
-// Called by BP_Tenders_Phase (After) on: GM No-Go Decision, Mark as Lost, Cancel Tender.
+// Task: G-07 | Author: Gad | Status: TESTED 2026-11-04 - refused by Zoho (RECORD_IN_BLUEPRINT), stopped per G-07 mid-check Q3
+// Automation function (Blueprint After-actions accept only Automation functions, not Standalone - Observed).
+// Called by BP_Tenders_Phase (After) on: GM No-Go Decision, Mark as Lost, Cancel Tender. Argument tender_id = Tenders > Tender Id.
 // Tender No-Go / Lost / Cancelled -> its Deal Stage = Closed Lost (G07-T2).
-// DRAFT until Eid answers Q3: Reason_For_Loss__s = "Other", Loss_Competitor left empty.
-// Not Verified: (1) Deal Stage can be updated by API while BP_Deals_Stage controls it, (2) the Mark as Lost mandatory fields are not enforced on API.
-// Open quotes are NOT closed here (that logic lives in dl_mark_as_lost, M-02) - see report.
-// No loop: tnd_sync_from_deal is called only by the Deal blueprint, and it skips a Tender already No-Go / Lost / Cancelled.
-draft_loss_reason = "Other";
+// Loss reason = Draft until the client answers CQ-38 (Eid, G-07 mid-check Q3); Loss_Competitor empty.
+// Observed 2026-11-04: Deal Stage update by API is refused while BP_Deals_Stage is active
+// ("RECORD_IN_BLUEPRINT ... Stage cannot be updated as it is in blueprint") -> reported to Eid, G07-T2 NOT RUN.
+tender_text = tender_id.toString();
 tender = zoho.crm.getRecordById("Tenders",tender_id.toLong());
 if(tender == null || tender.get("id") == null)
 {
-	return "";
+	return;
 }
 deal_lookup = tender.get("Deals");
 if(deal_lookup == null)
 {
-	info "tnd_close_deal: Tender has no Deal: " + tender_id;
-	return "";
+	info "tnd_close_deal: Tender has no Deal: " + tender_text;
+	return;
 }
 deal_id = deal_lookup.get("id").toString();
 tender_phase = ifnull(tender.get("Tender_Phase"),"").trim();
+// Draft mapping (CQ-38): No-Go -> Other, Lost -> Competitor, Cancelled -> Budget Cancelled
+loss_reason = "";
+if(tender_phase == "No-Go")
+{
+	loss_reason = "Other";
+}
+else if(tender_phase == "Lost")
+{
+	loss_reason = "Competitor";
+}
+else if(tender_phase == "Cancelled")
+{
+	loss_reason = "Budget Cancelled";
+}
+if(loss_reason == "")
+{
+	info "tnd_close_deal: Tender phase " + tender_phase + " does not close the Deal";
+	return;
+}
 deal = zoho.crm.getRecordById("Deals",deal_id.toLong());
 old_stage = ifnull(deal.get("Stage"),"").trim();
 if(old_stage == "Closed Lost" || old_stage == "Closed Won")
 {
-	return deal_id;
+	return;
 }
 upd = Map();
 upd.put("Stage","Closed Lost");
-upd.put("Reason_For_Loss__s",draft_loss_reason);
+upd.put("Reason_For_Loss__s",loss_reason);
 resp = zoho.crm.updateRecord("Deals",deal_id.toLong(),upd);
 if(resp.get("id") == null)
 {
 	info "tnd_close_deal: Deal not updated: " + resp;
-	return "";
+	return;
 }
+// TODO M-16: call standalone.dl_close_open_quotes(deal_id) here once M-16 is Ready (do not copy the logic).
 before_map = Map();
 before_map.put("Stage",old_stage);
 after_map = Map();
 after_map.put("Stage","Closed Lost");
-after_map.put("Reason_For_Loss__s",draft_loss_reason);
-standalone.shr_gov_log_event("Deals",deal_id,"Deal_Lost_From_Tender","Tender " + tender_id + " phase " + tender_phase,before_map,after_map);
-return deal_id;
+after_map.put("Reason_For_Loss__s",loss_reason);
+standalone.shr_gov_log_event("Deals",deal_id,"Deal_Lost_From_Tender","Tender " + tender_text + " phase " + tender_phase,before_map,after_map);
 }
