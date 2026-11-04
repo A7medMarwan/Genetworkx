@@ -1,6 +1,6 @@
 string standalone.bom_calculate(string bom_id, string mode)
 {
-// Task: M-06 | Author: Marwan | Status: UNTESTED
+// Task: M-06 | Author: Marwan | Status: TESTED
 // Called by bom_calculate_preview (BTN_BoMs_Calculate, mode preview) and later by the M-07 Submit transition (mode submit).
 // Per Line_No: cheapest Unit_Price in Vendor_Quotes (price only). Waste_Percent copied from the Product.
 // Qty_incl_Waste = Qty x (1 + Waste_Percent/100); Line_Cost = Qty_incl_Waste x Vendor_Unit_Price; Total_Cost = sum.

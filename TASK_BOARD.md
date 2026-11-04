@@ -25,7 +25,7 @@ Only Eid sets **Ready**. Developers set In Progress / Review.
 | M-03 | Marwan | Stagnation + meetings/calls fields | M-01, A-04 | **Ready** | Verified via MCP 2026-11-04. Follow-up F9: manager email after Reporting Hierarchy (see M-03_midcheck Round 3) |
 | M-04 | Marwan | ITSM Pre-Sales notify + Take | M-02, A-04 | **Ready** | Verified via MCP 2026-11-04. 2-user Take + email delivery NOT RUN until Pre-Sales users exist |
 | M-05 | Marwan | BoMs module + subforms + permissions | M-01, A-04 | Review | T1/T2/sharing need a non-Admin user; subform checks via Client Script |
-| M-06 | Marwan | bom_calculate (Calculate + Submit) | M-05 | In Progress | Started while M-05 in Review — Eid away 2026-11-04 |
+| M-06 | Marwan | bom_calculate (Calculate + Submit) | M-05 | Review | T1–T3 PASS; started while M-05 in Review — Eid away 2026-11-04 |
 | M-07 | Marwan | BoM Blueprint (GM approval) | M-06, A-05 | Not Started | |
 | M-08 | Marwan | BoM Excel upload — SPIKE | M-05 | Not Started | |
 | M-09 | Marwan | Ready for Quotation / Back to BoM | M-07 | Not Started | |
