@@ -35,7 +35,8 @@ Developer: Marwan · Date: 2026-11-04 · Status: Review · Mid-check: `marwan/re
 | Wrapper — Calls | PASS | `TEST M03 Deal 1` Call 11:05 → 3 dates set. |
 | Wrapper — Meetings | PASS (after fix) | First Meeting (11:07): function called but Deal not updated — argument mapping was wrong. Re-mapped to Meetings - Related To → new Meeting updated the dates. |
 | Wrapper — Deal create (F5) | PASS | `TEST M03 Deal 3` created → Last_Progress_At 09:11:58Z, Stagnation_Alert_At +7, Stagnant_At +30. |
-| Wrapper — Stage / Outgoing email | NOT RUN (after wrapper change) | Argument mapping checked (Deals - Deal Id). Both passed with the old code on 2026-11-03. |
+| Wrapper — Outgoing email | PASS | `TEST M03 Deal 3`: email sent 11:40 → `WF_Emails_Outgoing_Progress` → `dl_update_last_progress_deals` → 3 dates set to 11:40 (+7 / +30). |
+| Wrapper — Stage change (Blueprint) | PASS | `TEST M03 Deal 3`: Move to Solution Design 11:41 (`dl_on_solution_design` ran) → `dl_update_last_progress_deals` → 3 dates set to 11:41. |
 | Participants (task line) | PASS | `TEST M03 Meeting`: TEST Contact 1 + users Mohamed Gad + Ammar Esmail. |
 | Engineer availability (open item) | Observed | No busy / availability warning when adding users. Not Verified further. |
 
