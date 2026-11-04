@@ -21,7 +21,7 @@ Only Eid sets **Ready**. Developers set In Progress / Review.
 | M-01 | Marwan | Deals: fields + layouts | A-03 | **Ready** | Verified via MCP 2026-11-02 after 2 reworks |
 | M-02 | Marwan | Deal Blueprint + Mark as Lost | M-01, A-05 | **Ready** | Verified via MCP 2026-11-02 (owner = Record Owner, Draft CQ-37) |
 | M-03 | Marwan | Stagnation + meetings/calls fields | M-01, A-04 | Review | F1–F8 done; uses shr_get_setting (A-06 In Progress) |
-| M-04 | Marwan | ITSM Pre-Sales notify + Take | M-02, A-04 | Not Started | |
+| M-04 | Marwan | ITSM Pre-Sales notify + Take | M-02, A-04 | In Progress | Uses shr_notify / shr_role_emails (A-06 In Progress) — Eid away 2026-11-04 |
 | M-05 | Marwan | BoMs module + subforms + permissions | M-01, A-04 | Not Started | |
 | M-06 | Marwan | bom_calculate (Calculate + Submit) | M-05 | Not Started | |
 | M-07 | Marwan | BoM Blueprint (GM approval) | M-06, A-05 | Not Started | |
