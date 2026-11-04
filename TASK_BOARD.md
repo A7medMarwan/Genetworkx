@@ -19,7 +19,7 @@ Only Eid sets **Ready**. Developers set In Progress / Review.
 | A-13 | Ammar | Lead Blueprint + conversion | A-11, M-01, G-07 | Not Started | |
 | A-14 | Ammar | Lead channels | A-11 | Not Started | |
 | A-15 | Ammar | Reporting Hierarchy check + Pre-Sales sharing rule on Deals | A-02 | Review | Rule Deals_SalesBranch_to_PreSales built (Read Only, Deals still Private); A15-T1/T2/T3 NOT RUN — need Eid to change role/profile temporarily |
-| A-16 | Ammar | shr_bp_transition (Blueprint API) | A-05, A-06 | Review | **High priority** — A16-T1/T2/T3 PASS (2026-11-04). Callers: a missing During-mandatory field is NOT rejected by the API (success, nothing runs) — the function detects it and returns ERROR |
+| A-16 | Ammar | shr_bp_transition (Blueprint API) | A-05, A-06 | **Ready** | Verified via MCP 2026-11-04 (TEST_A16_1–4). Callers: check the return = "OK" — API accepts a missing During-mandatory field and does nothing; the function detects it. Unblocks G-07 B1 + M-16 |
 | M-01 | Marwan | Deals: fields + layouts | A-03 | **Ready** | Verified via MCP 2026-11-02 after 2 reworks |
 | M-02 | Marwan | Deal Blueprint + Mark as Lost | M-01, A-05 | **Ready** | Verified via MCP 2026-11-02 (owner = Record Owner, Draft CQ-37) |
 | M-03 | Marwan | Stagnation + meetings/calls fields | M-01, A-04 | **Ready** | Verified via MCP 2026-11-04. Follow-up F9: manager email after Reporting Hierarchy (see M-03_midcheck Round 3) |
@@ -47,5 +47,5 @@ Only Eid sets **Ready**. Developers set In Progress / Review.
 | G-09 | Gad | Quotation Edits After Accept | G-06, M-13 | Not Started | |
 | G-10 | Gad | Service Agreements + Books recurring | G-04, A-07 | Not Started | |
 | G-11 | Gad | Renewals + On-demand balance | G-10 | Not Started | |
-| G-12 | Gad | Sales Targets + KPI data + Incentives | M-01 | Review | Built + G12-T1 PASS (7 steps, edit-only Year/Rep included); Incentives installed by Eid 2026-11-04, no plans (CQ-34) |
+| G-12 | Gad | Sales Targets + KPI data + Incentives | M-01 | **Ready** | Verified via MCP 2026-11-04 (ST-0001–0004). Incentives installed, plans wait for CQ-34 |
 | G-13 | Gad | SPIKE-01 cleanup (delete TEST_ items) | G-01 | **Ready** | Verified via MCP 2026-11-03; 6 Deals deleted by mistake, restored by Eid |
