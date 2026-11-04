@@ -1,5 +1,5 @@
 // Task: M-05 | Author: Marwan | Status: UNTESTED
-// Client Script: BoMs, layout Standard, Create + Edit page, event onBeforeSave.
+// Client Script: BoMs, layout Standard, Create page (bom_validate_items) + Edit page (bom_validate_items_edit), Page Event onSave.
 // Validation rules do not receive subform rows (M-05 Finding), so the item checks run here (UI only).
 // 1) Qty > 0 on every BoM Items line.  2) Edit: a collaborator (not owner, not Administrator) cannot change BoM Items.
 

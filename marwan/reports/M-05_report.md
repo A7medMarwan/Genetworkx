@@ -24,6 +24,9 @@ Developer: Marwan · Date: 2026-11-04 · Status: In Progress · Eid away 2026-11
 | LR BoMs TargetQuote | layout rule | `LR BoMs TargetQuote` | BoM Type is Supplementary → show Target Quote. Zoho refuses `_` in layout rule names → spaces. |
 | Profile permissions (BoMs) | profiles | — | Pre_Sales_Engineer, Sales_Representative, Sales_Manager: View/Create/Edit. Other 7 non-Admin profiles: View. Delete OFF for every non-Admin profile. |
 | Data sharing (BoMs) | org setting | — | Private. |
+| bom_validate_create | validation rule (function, on field Deal, Save Only) | `bom_validate_create` | Phase + creator role (Cfg_Opportunity_Types.BoM_Creator) on create. Code: `src/deluge/bom_validate_create.dg`. |
+| bom_validate_edit | validation rule (function, on field BoM Type, Save Only) | `bom_validate_edit` | Draft only; owner / Admin all; collaborators header unchanged; others blocked. Zoho: one validation rule per field → second rule on BoM Type. Code: `src/deluge/bom_validate_edit.dg`. |
+| bom_validate_items / bom_validate_items_edit | Client Script (BoMs, Standard, Create page / Edit page, Page Event onSave) | `bom_validate_items`, `bom_validate_items_edit` | Qty > 0 on every item line; on edit a collaborator (not owner / Admin) cannot change BoM Items (Line No, Product, Qty). UI only (does not run on API / import). Code: `marwan/client_scripts/bom_validate_items.js` (same code in both scripts). |
 | Vendor Quotes | subform | `Vendor_Quotes` | Primary field Vendors. Fields: `Line_No` (Number, req) · `Vendors` (Lookup Vendors, req) · `Unit_Price` (Currency, req) · `Vendor_Notes` (Single Line 255). |
 
 ## Deviations from the task
