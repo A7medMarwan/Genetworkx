@@ -3,7 +3,8 @@ void automation.bom_after_transition(Int bom_id)
 // Task: M-07 | Author: Marwan | Status: UNTESTED
 // Called by BP_BoMs_Status, After of every transition (Submit, Approve, Reject, Cancel).
 // Reads the new BoM_Status: Completed -> notify owner + log + (Supplementary) add lines to the Target Quote;
-// Draft (after Reject) -> notify owner with the reason + log; Pending Approval -> log; Cancelled -> log.
+// Draft (after Reject) -> notify owner with the reason + log; Cancelled -> log.
+// Pending Approval (after Submit) -> bom_calculate in submit mode (cheapest vendor + totals; the blocking checks ran in Client Script bom_submit_gate) + log.
 if(bom_id == null)
 {
 	return;
@@ -25,7 +26,8 @@ after_map = Map();
 after_map.put("BoM_Status",status);
 if(status == "Pending Approval")
 {
-	standalone.shr_gov_log_event("BoMs",bom_id.toString(),"BoM_Submit",bom_no + " submitted for approval",null,after_map);
+	calc_result = standalone.bom_calculate(bom_id.toString(),"submit");
+	standalone.shr_gov_log_event("BoMs",bom_id.toString(),"BoM_Submit",bom_no + " submitted for approval. " + calc_result,null,after_map);
 }
 else if(status == "Completed")
 {
