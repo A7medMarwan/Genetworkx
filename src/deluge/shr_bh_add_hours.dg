@@ -1,0 +1,107 @@
+string standalone.shr_bh_add_hours(string start, float hours)
+{
+	// Task: A-07 | Author: Ammar | Status: TESTED (A07-T1: Thu 2026-11-05 15:00 + 4h = Sun 2026-11-08 11:00; Execute in the function editor 2026-11-04. Holidays response shape + time zone still NOT VERIFIED)
+	// Contract (ammar/tasks/A-07.md): add working hours to start using the org business hours + holidays (read from the CRM org through conn_crm).
+	// Time outside working time rolls to the next working day at the opening time (09:00 in the A-01 setup).
+	// Business days + daily timing: GET /crm/v6/settings/business_hours (Observed 2026-11-04: 200, business_days list, daily_timing ["09:00","17:00"], same_as_everyday true).
+	// Holidays: GET /crm/v6/settings/holidays (Observed 2026-11-04: 204 = empty, as intended until the client sends the list).
+	//   NOT VERIFIED: the shape of a non-empty holidays response (assumed {"holidays":[{"date":"yyyy-MM-dd"}]}) - verify when the first holiday is entered.
+	// NOT VERIFIED: org time zone vs the datetime passed in (day name / hour are read from start.toString()).
+	// Zoho standalone functions return text only: start and the result are text "yyyy-MM-dd HH:mm:ss" (deviation from the contract type "datetime" - see report).
+	// Not supported (info + start returned unchanged): same_as_everyday = false (different hours per day).
+	remaining = (ifnull(hours,0) * 60).round(0).toLong();
+	if(remaining <= 0)
+	{
+		return start;
+	}
+	bh_resp = invokeurl
+	[
+		url :"https://www.zohoapis.com/crm/v6/settings/business_hours"
+		type :GET
+		connection:"conn_crm"
+	];
+	bh = null;
+	if(bh_resp != null && bh_resp.toString().trim().startsWith("{"))
+	{
+		bh = bh_resp.get("business_hours");
+	}
+	if(bh == null || bh.get("business_days") == null || bh.get("daily_timing") == null)
+	{
+		info "shr_bh_add_hours: business hours not readable from the org, start returned unchanged: " + ifnull(bh_resp,"").toString();
+		return start;
+	}
+	if(bh.get("same_as_everyday") == false)
+	{
+		info "shr_bh_add_hours: different hours per day are not supported, start returned unchanged";
+		return start;
+	}
+	business_days = bh.get("business_days");
+	open_parts = bh.get("daily_timing").get(0).toString().toList(":");
+	close_parts = bh.get("daily_timing").get(1).toString().toList(":");
+	open_min = open_parts.get(0).toLong() * 60 + open_parts.get(1).toLong();
+	close_min = close_parts.get(0).toLong() * 60 + close_parts.get(1).toLong();
+	// holidays (empty today, but always read)
+	holiday_dates = List();
+	hol_resp = invokeurl
+	[
+		url :"https://www.zohoapis.com/crm/v6/settings/holidays"
+		type :GET
+		connection:"conn_crm"
+	];
+	if(hol_resp != null && hol_resp.toString().trim().startsWith("{"))
+	{
+		hol_list = hol_resp.get("holidays");
+		if(hol_list != null)
+		{
+			for each  h in hol_list
+			{
+				h_date = ifnull(h.get("date"),"").toString().trim();
+				if(h_date != "")
+				{
+					holiday_dates.add(h_date.subString(0,10));
+				}
+			}
+		}
+	}
+	// walk forward; 200 passes is a technical cap (about 60 working days), not a business value
+	cursor = start.toDateTime("yyyy-MM-dd HH:mm:ss");
+	passes = ("x,").repeat(200).toList(",");
+	for each  p in passes
+	{
+		if(remaining > 0)
+		{
+			day_name = cursor.toString("EEEE");
+			day_date = cursor.toString("yyyy-MM-dd");
+			cur_min = cursor.toString("HH").toLong() * 60 + cursor.toString("mm").toLong();
+			is_work_day = business_days.contains(day_name) && !holiday_dates.contains(day_date);
+			if(is_work_day && cur_min >= open_min && cur_min < close_min)
+			{
+				avail = close_min - cur_min;
+				if(remaining <= avail)
+				{
+					cursor = cursor.addMinutes(remaining);
+					remaining = 0;
+				}
+				else
+				{
+					remaining = remaining - avail;
+					cursor = cursor.addMinutes(avail);
+				}
+			}
+			else if(is_work_day && cur_min < open_min)
+			{
+				cursor = cursor.addMinutes(open_min - cur_min);
+			}
+			else
+			{
+				// closed day, holiday or after closing: go to 00:00 of the next day
+				cursor = cursor.addMinutes(1440 - cur_min);
+			}
+		}
+	}
+	if(remaining > 0)
+	{
+		info "shr_bh_add_hours: pass cap reached, " + remaining + " minutes not added";
+	}
+	return cursor.toString("yyyy-MM-dd HH:mm:ss");
+}
