@@ -1,0 +1,30 @@
+string standalone.shr_e164(string phone, string default_country)
+{
+	// Task: A-07 | Author: Ammar | Status: TESTED (A07-T3 + spaced/dashed, "+" input, unknown format, empty; Execute in the function editor 2026-11-04)
+	// Contract (ammar/tasks/A-07.md clarifications): strip spaces/dashes; 01xxxxxxxxx -> default_country + 1xxxxxxxxx (e.g. +201xxxxxxxxx);
+	// already starts with "+" -> unchanged; anything else -> input returned unchanged + info. Never fails.
+	// default_country is passed by the caller (e.g. "+20"); empty -> input returned unchanged + info.
+	original = ifnull(phone,"").toString();
+	clean = original.trim().replaceAll(" ","").replaceAll("-","");
+	country = ifnull(default_country,"").trim();
+	result = original;
+	if(clean == "")
+	{
+		info "shr_e164: empty phone, returned unchanged";
+	}
+	else if(clean.startsWith("+"))
+	{
+		// already international: unchanged
+		result = original;
+	}
+	else if(clean.matches("01[0-9]{9}") && country != "")
+	{
+		// drop the leading 0, add the country code
+		result = country + clean.substring(1);
+	}
+	else
+	{
+		info "shr_e164: format not recognised, returned unchanged: " + original;
+	}
+	return result;
+}

@@ -9,8 +9,8 @@ Only Eid sets **Ready**. Developers set In Progress / Review.
 | A-03 | Ammar | Global picklists | Org access | **Ready** | Verified via MCP 2026-11-02 (8/8 sets exact) |
 | A-04 | Ammar | Config modules | A-02, A-03 | **Ready** | Verified via MCP 2026-11-03 (data sharing per report — no MCP tool) |
 | A-05 | Ammar | Governance_Log + shr_gov_log_event | A-02 | **Ready** | Verified via MCP 2026-11-02 (Actor via conn_crm, Related_Deal auto) |
-| A-06 | Ammar | Integration_Log + retry helpers | A-04 | In Progress | Built; retry workflow test running; open: shr_notify sender (stub), non-Admin test user (see report) |
-| A-07 | Ammar | Shared helpers: business hours, Books ID, E.164, notify | A-01, A-06 | Not Started | |
+| A-06 | Ammar | Integration_Log + retry helpers | A-04 | Review | Round 2 done 2026-11-04 (retry_function param, workflow Dead 19:18 PASS); open for Eid: shr_notify sender verification (stub), non-Admin test (A06-T1) |
+| A-07 | Ammar | Shared helpers: business hours, Books ID, E.164, notify | A-01, A-06 | Review | shr_e164 (T3) + shr_bh_add_hours (T1) PASS; shr_ensure_books_id written, T2 NOT RUN (needs {{CONN_BOOKS}} / {{BOOKS_ORG_ID}}); see report |
 | A-08 | Ammar | Accounts: fields, Prospect/Customer, validations, dedup | A-03, A-04, A-05 | Not Started | |
 | A-09 | Ammar | Account_Change_Requests (pattern P-003) | A-08, A-05 | Not Started | |
 | A-10 | Ammar | Contacts | A-07, A-08 | Not Started | |
