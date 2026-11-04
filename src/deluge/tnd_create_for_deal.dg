@@ -1,9 +1,9 @@
 string standalone.tnd_create_for_deal(String deal_id)
 {
-// Task: G-07 | Author: Gad | Status: TESTED 2026-11-03 (first run: Tender + 4 GoNoGo rows; second run to confirm)
+// Task: G-07 | Author: Gad | Status: TESTED 2026-11-04 (v2 Criterion lookup: TEST G07 Deal 5 + Deal 6)
 // Creates the Tender of a Tender-type Deal (used by A-13 conversion and by manual Tender-type deals).
 // Idempotent: if the Deal already has a Tender, returns its id and creates nothing.
-// GoNoGo subform rows are copied from Cfg_GoNoGo_Criteria (Criterion + Weight_Percent frozen at creation).
+// GoNoGo subform rows from Cfg_GoNoGo_Criteria: Criterion = lookup (criterion id, mid-check Q16), Weight_Percent frozen at creation.
 // API names confirmed from Setup > Developer Hub > API Names > Tenders (2026-11-03).
 tender_module = "Tenders";
 deal_lookup_field = "Deals";
@@ -37,7 +37,7 @@ gonogo_rows = List();
 for each  c in criteria
 {
 	row = Map();
-	row.put(gonogo_criterion,c.get("Name"));
+	row.put(gonogo_criterion,c.get("id").toString());
 	row.put(gonogo_weight,c.get("Weight_Percent"));
 	gonogo_rows.add(row);
 }
