@@ -1,10 +1,10 @@
 map validation_rule.tnd_validate_deadline(string crmAPIRequest)
 {
 // Validation Rule on Tenders.Technical_Submission_Deadline (Validate using Function). Argument crmAPIRequest = CRM-API-Request.
-// Task: G-07 | Author: Gad | Status: TESTED (G07-T1 create with past date blocked; edit path not yet verified)
-// Spec §9: Technical_Submission_Deadline must be after today.
+// Task: G-07 | Author: Gad | Status: TESTED 2026-11-04 (v2 Date/Time, G07-T1: today 07:30 AM refused)
+// FIELD_DICTIONARY §12 + G-07 mid-check (Q16): Technical_Submission_Deadline is Date/Time and must be > now.
 // Checked only on create or when the deadline itself changes, so an old Tender can still be edited after its deadline passed.
-// Not Verified: (1) record map has "id" on edit, (2) date arrives as yyyy-MM-dd -> see info lines in the execution log.
+// Not Verified: datetime arrives as yyyy-MM-ddTHH:mm:ss+offset in the org time zone -> see info line in the execution log.
 entityMap = crmAPIRequest.toMap().get("record");
 response = Map();
 response.put("status","success");
@@ -24,10 +24,10 @@ if(rec_id != "")
 		return response;
 	}
 }
-if(new_deadline.toDate("yyyy-MM-dd") <= zoho.currentdate)
+if(new_deadline.subString(0,19).toTime("yyyy-MM-dd'T'HH:mm:ss") <= zoho.currenttime)
 {
 	response.put("status","error");
-	response.put("message","Technical Submission Deadline must be after today.");
+	response.put("message","Technical Submission Deadline must be in the future.");
 }
 return response;
 }
