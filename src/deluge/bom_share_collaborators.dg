@@ -79,14 +79,18 @@ if(want_ids.sort().toString(",") == have_ids.sort().toString(","))
 {
 	return;
 }
-// Revoke every current share of this BoM (also covers removed collaborators)
-revoke_resp = invokeurl
-[
-	url :"https://www.zohoapis.com/crm/v6/BoMs/" + bom_id.toString() + "/actions/share"
-	type :DELETE
-	connection:"conn_crm"
-];
-info "bom_share_collaborators revoke: " + revoke_resp;
+// Revoke every current share of this BoM (also covers removed collaborators).
+// No share yet -> skip (DELETE answers 400 "No sharing through this record is available to revoke" — Observed)
+if(have_ids.size() > 0)
+{
+	revoke_resp = invokeurl
+	[
+		url :"https://www.zohoapis.com/crm/v6/BoMs/" + bom_id.toString() + "/actions/share"
+		type :DELETE
+		connection:"conn_crm"
+	];
+	info "bom_share_collaborators revoke: " + revoke_resp;
+}
 if(share_list.size() == 0)
 {
 	return;

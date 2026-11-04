@@ -1,5 +1,5 @@
 # Report — M-05 — BoMs module + subforms + permissions
-Developer: Marwan · Date: 2026-11-04 · Status: Review · Eid away 2026-11-04: questions collected here
+Developer: Marwan · Date: 2026-11-04 · Status: Review (answers applied, real share test waiting for Eid) · Eid away 2026-11-04: questions collected here
 
 ## Built
 | Item | Type (module/field/function/workflow/blueprint/button/config row) | Actual API name | Notes |
@@ -22,12 +22,12 @@ Developer: Marwan · Date: 2026-11-04 · Status: Review · Eid away 2026-11-04: 
 | Status Reason | Multi-line Small | `Status_Reason` | Notes section. |
 | BoM Items | subform | `BoM_Items` | Primary field Product. Fields: `Line_No` (Number, req) · `Product` (Lookup Products, req) · `Qty` (Decimal, req) · `Waste_Percent` (Percent, RO) · `Qty_incl_Waste` (Decimal, RO) · `Selected_Vendor` (Lookup Vendors, RO) · `Vendor_Unit_Price` (Currency, RO) · `Line_Cost` (Currency, RO). |
 | LR BoMs TargetQuote | layout rule | `LR BoMs TargetQuote` | BoM Type is Supplementary → show Target Quote. Zoho refuses `_` in layout rule names → spaces. |
-| Profile permissions (BoMs) | profiles | — | Pre_Sales_Engineer, Sales_Representative, Sales_Manager: View/Create/Edit. Other 7 non-Admin profiles: View. Delete OFF for every non-Admin profile. |
+| Profile permissions (BoMs) | profiles | — | Pre_Sales_Engineer, Sales_Representative, Sales_Manager: View/Create/Edit. **Procurement: View/Edit** (Eid answer Q5). Other 6 non-Admin profiles: View. Delete OFF for every non-Admin profile. |
 | Data sharing (BoMs) | org setting | — | Private. |
 | bom_validate_create | validation rule (function, on field Deal, Save Only) | `bom_validate_create` | Phase + creator role (Cfg_Opportunity_Types.BoM_Creator) on create. Code: `src/deluge/bom_validate_create.dg`. |
 | bom_validate_edit | validation rule (function, on field BoM Type, Save Only) | `bom_validate_edit` | Draft only; owner / Admin all; collaborators header unchanged; others blocked. Zoho: one validation rule per field → second rule on BoM Type. Code: `src/deluge/bom_validate_edit.dg`. |
-| bom_share_collaborators | function (automation, `Int bom_id`) | `bom_share_collaborators` | Reads Collaborators via API v6 (getRecordById returns null for Multi-User — Observed) and shares the BoM `read_write`, `type private`, `shared_with {id, type users}` with each collaborator except the owner (`POST /crm/v6/BoMs/{id}/actions/share`, conn_crm). Code: `src/deluge/bom_share_collaborators.dg`. |
-| WF_BoMs_CollaboratorsChange_Share | workflow (BoMs, Create or Edit, Collaborators modified) | `WF_BoMs_CollaboratorsChange_Share` | Function `bom_share_collaborators`, bom_id = BoMs - BoM Id. |
+| bom_share_collaborators | function (automation, `Int bom_id`) | `bom_share_collaborators` | Reads Collaborators via API v6 (getRecordById returns null for Multi-User — Observed) and shares the BoM `read_write`, `type private`, `shared_with {id, type users}` with each collaborator except the owner (`POST /crm/v6/BoMs/{id}/actions/share`, conn_crm). **Q4 revoke:** reads the current shares (`GET …/actions/share`); same set → does nothing; different → `DELETE …/actions/share` (revokes all shares of the BoM, also manual ones) then POST the current list. Code: `src/deluge/bom_share_collaborators.dg`. |
+| WF_BoMs_CollaboratorsChange_Share | workflow (BoMs, Create or Edit, all BoMs) | `WF_BoMs_CollaboratorsChange_Share` | Function `bom_share_collaborators`, bom_id = BoMs - BoM Id. Runs on every save: Zoho does not offer a Multi-User field in "Specific field(s) gets modified" (Observed) → the function skips when nothing changed. |
 | conn_crm scope | connection (owned by A-05/A-06) | `conn_crm` | Scope `ZohoCRM.share.ALL` added (task Clarification), connection re-authorized. Ammar informed. |
 | bom_validate_items / bom_validate_items_edit / bom_validate_items_clone | Client Script (BoMs, Standard, Create / Edit / Clone page, Page Event onSave) | `bom_validate_items`, `bom_validate_items_edit`, `bom_validate_items_clone` | Qty > 0 on every item line; on edit a collaborator (not owner / Admin) cannot change BoM Items (Line No, Product, Qty). UI only (does not run on API / import). Code: `marwan/client_scripts/bom_validate_items.js` (same code in all 3 scripts). |
 | Vendor Quotes | subform | `Vendor_Quotes` | Primary field Vendors. Fields: `Line_No` (Number, req) · `Vendors` (Lookup Vendors, req) · `Unit_Price` (Currency, req) · `Vendor_Notes` (Single Line 255). |
@@ -60,13 +60,20 @@ Developer: Marwan · Date: 2026-11-04 · Status: Review · Eid away 2026-11-04: 
 2. **Client Script — fetched record:** in `ZDK.Apps.CRM.BoMs.fetchById` the lookups are **getter methods** (`Product()`, `Owner()`), not values → the script now calls them. Before: the saved Product read as empty → every collaborator save was refused (T2 failed). Also wrapped in try/catch: a script error used to block the save with no message.
 3. **`bom_validate_edit` — request data:** the validation request sends `Collaborators` as `""` (text) and lookups as JSON text → "Mismatch of data type expression. Expected List but found String" (Functions → Failures). Now the Collaborators / items comparisons run only when a list is sent.
 
+| Share — revoke call (Q4) | PASS (call) / NOT RUN (real) | `BOM-0004` + Mohamed Gad (Admin) via Execute: GET shares → 204 (none); DELETE without shares → 400 "No sharing through this record is available to revoke" (now skipped when there is no share); POST → "cannot share to the user" (Admin). Real add / remove needs a non-Admin user. |
+
+## Answers applied (`marwan/reviews/M-05_answers.md`, Eid 2026-11-04)
+| # | Done |
+|---|---|
+| Q1, Q2 | Accepted as built. |
+| Q4 | `bom_share_collaborators` now revokes and re-shares when the collaborators differ from the current shares (see Built). |
+| Q5 | Procurement profile: Edit on BoMs. |
+| Q3 / Q6 | Real share test (a) not visible before, (b) visible + adds a Vendor Quote after being added, (c) not visible after removal — **waiting for Eid** to move a user outside the owner's reporting chain (e.g. Gad) to a non-Admin profile. |
+
 ## Questions / blockers
-1. **T1 enforced by Client Script (UI only, Eid away — decided with Marwan).** Validation rules do not receive subform rows (Finding). API / import edits are not covered; M-07 locks the BoM after Submit. OK, or also a workflow that restores items?
-2. **Qty > 0** enforced by the Client Script in the UI; M-06 `bom_calculate` also blocks Qty ≤ 0 (spec) for API / import data.
-3. **Real share still NOT RUN:** T1 / T2 ran with Ammar on a temporary non-Admin profile (he sees the BoM as owner's Reporting Manager). The manual share to a non-Admin collaborator who is outside the hierarchy is still not tested.
-4. **Removing a collaborator** does not remove the share (task only says share). Revoke too?
-5. **Collaborators from other profiles** (e.g. Procurement) have View only on BoMs → cannot edit Vendor Quotes. Give Edit to more profiles?
-6. **Check when a non-Admin user exists:** does a user in the Collaborators field see a Private BoM without the manual share? (Zoho normally gives access only to Owner, role hierarchy, sharing rules and manual share — Not Verified in this org.) If yes, the share function can be dropped.
+1. **Real share test (Q3 / Q6)** — needs Eid's temporary profile change for Gad (or another user outside the reporting chain).
+2. **Workflow on every save:** Zoho has no "field modified" trigger for Multi-User → `WF_BoMs_CollaboratorsChange_Share` runs on each BoM save; the function only reads the shares (1 GET + 1 GET) when nothing changed.
+3. **Revoke removes manual shares too:** a share the owner made by hand to a non-collaborator is removed on the next collaborator change. OK?
 
 ## Placeholders still open
 - (none)
