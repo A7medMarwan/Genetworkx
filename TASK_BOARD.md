@@ -1,6 +1,6 @@
 # TASK BOARD — GNETWORX CRM
-Update only your own rows, inside your PR. Statuses: Not Started → In Progress → Review → **Ready** (accepted by Eid/Claude) | Rework
-Only Eid sets **Ready**. Developers set In Progress / Review.
+Update only your own rows, inside your PR. Statuses: Not Started → In Progress → Review → **Verified** (Claude, after MCP check) → **Ready** (Eid) | Rework
+Developers set In Progress / Review. Claude sets **Verified**. Only Eid sets **Ready** (daily batch). You may build on **Verified** or **Ready** tasks.
 
 | Task | Owner | Title | Depends on | Status | Notes |
 |---|---|---|---|---|---|
@@ -9,7 +9,7 @@ Only Eid sets **Ready**. Developers set In Progress / Review.
 | A-03 | Ammar | Global picklists | Org access | **Ready** | Verified via MCP 2026-11-02 (8/8 sets exact) |
 | A-04 | Ammar | Config modules | A-02, A-03 | **Ready** | Verified via MCP 2026-11-03 (data sharing per report — no MCP tool) |
 | A-05 | Ammar | Governance_Log + shr_gov_log_event | A-02 | **Ready** | Verified via MCP 2026-11-02 (Actor via conn_crm, Related_Deal auto) |
-| A-06 | Ammar | Integration_Log + retry helpers | A-04 | **Ready** | Verified via MCP 2026-11-04. Follow-ups: shr_notify stub until Eid verifies gnetworx@outlook.com; A06-T1 non-Admin check (Eid changes Ammar's profile) |
+| A-06 | Ammar | Integration_Log + retry helpers | A-04 | **Ready** | Verified via MCP 2026-11-04. Follow-ups: shr_notify stub until Eid verifies gnetworx@outlook.com; A06-T1 non-Admin check PASS (with Eid, 2026-11-04) |
 | A-07 | Ammar | Shared helpers: business hours, Books ID, E.164, notify | A-01, A-06 | **Ready** | shr_bh_add_hours + shr_e164 verified 2026-11-04. shr_ensure_books_id UNTESTED → A07-T2 = first step of G-02 |
 | A-08 | Ammar | Accounts: fields, Prospect/Customer, validations, dedup | A-03, A-04, A-05 | Not Started | |
 | A-09 | Ammar | Account_Change_Requests (pattern P-003) | A-08, A-05 | Not Started | |
@@ -18,15 +18,15 @@ Only Eid sets **Ready**. Developers set In Progress / Review.
 | A-12 | Ammar | Lead round-robin + 4h SLA reclaim | A-11, A-07 | Not Started | |
 | A-13 | Ammar | Lead Blueprint + conversion | A-11, M-01, G-07 | Not Started | |
 | A-14 | Ammar | Lead channels | A-11 | Not Started | |
-| A-15 | Ammar | Reporting Hierarchy check + Pre-Sales sharing rule on Deals | A-02 | Not Started | Eid 2026-11-04 — do next |
-| A-16 | Ammar | shr_bp_transition (Blueprint API) | A-05, A-06 | Not Started | **High priority** — blocks G-07 sync + M-16 (Eid 2026-11-04) |
+| A-15 | Ammar | Reporting Hierarchy check + Pre-Sales sharing rule on Deals | A-02 | Review | Rule Deals_SalesBranch_to_PreSales built (Read Only, Deals still Private); A15-T1/T2/T3 NOT RUN — need Eid to change role/profile temporarily |
+| A-16 | Ammar | shr_bp_transition (Blueprint API) | A-05, A-06 | **Ready** | Verified via MCP 2026-11-04 (TEST_A16_1–4). Callers: check the return = "OK" — API accepts a missing During-mandatory field and does nothing; the function detects it. Unblocks G-07 B1 + M-16 |
 | M-01 | Marwan | Deals: fields + layouts | A-03 | **Ready** | Verified via MCP 2026-11-02 after 2 reworks |
 | M-02 | Marwan | Deal Blueprint + Mark as Lost | M-01, A-05 | **Ready** | Verified via MCP 2026-11-02 (owner = Record Owner, Draft CQ-37) |
 | M-03 | Marwan | Stagnation + meetings/calls fields | M-01, A-04 | **Ready** | Verified via MCP 2026-11-04. Follow-up F9: manager email after Reporting Hierarchy (see M-03_midcheck Round 3) |
 | M-04 | Marwan | ITSM Pre-Sales notify + Take | M-02, A-04 | **Ready** | Verified via MCP 2026-11-04. 2-user Take + email delivery NOT RUN until Pre-Sales users exist |
 | M-05 | Marwan | BoMs module + subforms + permissions | M-01, A-04 | Review | T1/T2/sharing need a non-Admin user; subform checks via Client Script |
-| M-06 | Marwan | bom_calculate (Calculate + Submit) | M-05 | Review | T1–T3 PASS; started while M-05 in Review — Eid away 2026-11-04 |
-| M-07 | Marwan | BoM Blueprint (GM approval) | M-06, A-05 | In Progress | Started while M-06 in Review — Eid away |
+| M-06 | Marwan | bom_calculate (Calculate + Submit) | M-05 | **Ready** | Verified via MCP 2026-11-04 (BOM-0003 / BOM-0004) |
+| M-07 | Marwan | BoM Blueprint (GM approval) | M-06, A-05 | In Progress | |
 | M-08 | Marwan | BoM Excel upload — SPIKE | M-05 | Not Started | |
 | M-09 | Marwan | Ready for Quotation / Back to BoM | M-07 | Not Started | |
 | M-10 | Marwan | Quote fields + line pricing | G-01, M-09 | Not Started | |
@@ -47,5 +47,5 @@ Only Eid sets **Ready**. Developers set In Progress / Review.
 | G-09 | Gad | Quotation Edits After Accept | G-06, M-13 | Not Started | |
 | G-10 | Gad | Service Agreements + Books recurring | G-04, A-07 | Not Started | |
 | G-11 | Gad | Renewals + On-demand balance | G-10 | Not Started | |
-| G-12 | Gad | Sales Targets + KPI data + Incentives | M-01 | Review | Built + G12-T1 PASS; Incentives not found in org (report Q1) |
+| G-12 | Gad | Sales Targets + KPI data + Incentives | M-01 | **Ready** | Verified via MCP 2026-11-04 (ST-0001–0004). Incentives installed, plans wait for CQ-34 |
 | G-13 | Gad | SPIKE-01 cleanup (delete TEST_ items) | G-01 | **Ready** | Verified via MCP 2026-11-03; 6 Deals deleted by mistake, restored by Eid |
