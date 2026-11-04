@@ -17,11 +17,11 @@ if(ifnull(old_rec.get("BoM_Status"),"") != "Draft")
 	response.put("message","Only a Draft BoM can be edited.");
 	return response;
 }
-// Qty > 0 on every item line
-items = rec.get("BoM_Items");
-if(items != null)
+// Qty > 0 on every item line (only when rows are sent — see M-05 Finding)
+qty_txt = ifnull(rec.get("BoM_Items"),"").toString().trim();
+if(qty_txt.startsWith("["))
 {
-	for each  line in items
+	for each  line in qty_txt.toJSONList()
 	{
 		if(line.get("Qty") == null || line.get("Qty").toDecimal() <= 0)
 		{
