@@ -1,6 +1,6 @@
 Map validation_rule.bom_validate_edit(String crmAPIRequest)
 {
-// Task: M-05 | Author: Marwan | Status: UNTESTED
+// Task: M-05 | Author: Marwan | Status: TESTED
 // Validation rule on BoMs (edit). Create is checked by bom_validate_create.
 // Draft only; owner (and Administrator) edits all; collaborators edit Vendor_Quotes only; others blocked. Qty > 0 always.
 response = Map();
