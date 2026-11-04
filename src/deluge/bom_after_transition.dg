@@ -1,0 +1,49 @@
+void automation.bom_after_transition(Int bom_id)
+{
+// Task: M-07 | Author: Marwan | Status: UNTESTED
+// Called by BP_BoMs_Status, After of every transition (Submit, Approve, Reject, Cancel).
+// Reads the new BoM_Status: Completed -> notify owner + log + (Supplementary) add lines to the Target Quote;
+// Draft (after Reject) -> notify owner with the reason + log; Pending Approval -> log; Cancelled -> log.
+if(bom_id == null)
+{
+	return;
+}
+bom_rec = zoho.crm.getRecordById("BoMs",bom_id.toLong());
+if(bom_rec == null || bom_rec.get("id") == null)
+{
+	return;
+}
+status = ifnull(bom_rec.get("BoM_Status"),"");
+bom_no = ifnull(bom_rec.get("Name"),"");
+reason = ifnull(bom_rec.get("Status_Reason"),"");
+owner_email = "";
+if(bom_rec.get("Owner") != null)
+{
+	owner_email = ifnull(bom_rec.get("Owner").get("email"),"");
+}
+after_map = Map();
+after_map.put("BoM_Status",status);
+if(status == "Pending Approval")
+{
+	standalone.shr_gov_log_event("BoMs",bom_id.toString(),"BoM_Submit",bom_no + " submitted for approval",null,after_map);
+}
+else if(status == "Completed")
+{
+	standalone.shr_notify(owner_email,"BoM approved: " + bom_no,"Your BoM " + bom_no + " was approved and is now Completed.","");
+	standalone.shr_gov_log_event("BoMs",bom_id.toString(),"BoM_Approve",bom_no + " approved",null,after_map);
+	// Supplementary BoM: its lines go to the Target Quote (function owned by M-13)
+	if(ifnull(bom_rec.get("BoM_Type"),"") == "Supplementary" && bom_rec.get("Target_Quote") != null)
+	{
+		standalone.qte_add_lines_from_bom(bom_rec.get("Target_Quote").get("id").toString(),bom_id.toString());
+	}
+}
+else if(status == "Draft")
+{
+	standalone.shr_notify(owner_email,"BoM rejected: " + bom_no,"Your BoM " + bom_no + " was rejected and is back in Draft.<br>Reason: " + reason,"");
+	standalone.shr_gov_log_event("BoMs",bom_id.toString(),"BoM_Reject",reason,null,after_map);
+}
+else if(status == "Cancelled")
+{
+	standalone.shr_gov_log_event("BoMs",bom_id.toString(),"BoM_Cancel",reason,null,after_map);
+}
+}
