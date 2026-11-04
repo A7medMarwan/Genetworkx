@@ -19,7 +19,7 @@ Only Eid sets **Ready**. Developers set In Progress / Review.
 | A-13 | Ammar | Lead Blueprint + conversion | A-11, M-01, G-07 | Not Started | |
 | A-14 | Ammar | Lead channels | A-11 | Not Started | |
 | A-15 | Ammar | Reporting Hierarchy check + Pre-Sales sharing rule on Deals | A-02 | Review | Rule Deals_SalesBranch_to_PreSales built (Read Only, Deals still Private); A15-T1/T2/T3 NOT RUN — need Eid to change role/profile temporarily |
-| A-16 | Ammar | shr_bp_transition (Blueprint API) | A-05, A-06 | Not Started | **High priority** — blocks G-07 sync + M-16 (Eid 2026-11-04) |
+| A-16 | Ammar | shr_bp_transition (Blueprint API) | A-05, A-06 | Review | **High priority** — A16-T1/T2/T3 PASS (2026-11-04). Callers: a missing During-mandatory field is NOT rejected by the API (success, nothing runs) — the function detects it and returns ERROR |
 | M-01 | Marwan | Deals: fields + layouts | A-03 | **Ready** | Verified via MCP 2026-11-02 after 2 reworks |
 | M-02 | Marwan | Deal Blueprint + Mark as Lost | M-01, A-05 | **Ready** | Verified via MCP 2026-11-02 (owner = Record Owner, Draft CQ-37) |
 | M-03 | Marwan | Stagnation + meetings/calls fields | M-01, A-04 | **Ready** | Verified via MCP 2026-11-04. Follow-up F9: manager email after Reporting Hierarchy (see M-03_midcheck Round 3) |

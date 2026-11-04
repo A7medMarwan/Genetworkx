@@ -1,0 +1,145 @@
+string standalone.shr_bp_transition(string module, string record_id, string transition_name, map data)
+{
+	// Task: A-16 | Author: Ammar | Status: TESTED 2026-11-04 (A16-T1 OK on TEST_A16_4 with the verification step; T2 ERROR did not run; T3 NOT_AVAILABLE x2; Execute in the function editor)
+	// Contract (ammar/tasks/A-16.md): run a NAMED Blueprint transition on a record through the CRM API (connection conn_crm), so no other function writes
+	// a Blueprint-controlled field directly (Observed 2026-11-04 by Gad: RECORD_IN_BLUEPRINT).
+	// Returns "OK", "NOT_AVAILABLE: <transition_name>", or the error text. Never throws (try/catch around the API calls).
+	// 1) GET /crm/v6/{module}/{record_id}/actions/blueprint -> transition whose name = transition_name.
+	// 2) PUT the same URL with {"blueprint":[{"transition_id":"<id>","data":<data>}]}.
+	// 3) Success -> shr_gov_log_event(module, record_id, "BP_Transition", transition_name, {}, data), return "OK".
+	// Observed 2026-11-04: GET returns blueprint.transitions[] with id and name (works); PUT success = flat {"code":"SUCCESS","status":"success"}.
+	// Observed 2026-11-04 (A16-T2): the PUT does NOT reject a missing During-mandatory field, it answers success and nothing happens -> step 3b verifies.
+	clean_module = ifnull(module,"").trim();
+	clean_id = ifnull(record_id,"").trim();
+	clean_name = ifnull(transition_name,"").trim();
+	if(clean_module == "" || clean_id == "" || clean_name == "")
+	{
+		info "shr_bp_transition: module, record_id and transition_name are required";
+		return "ERROR: module, record_id and transition_name are required";
+	}
+	bp_url = "https://www.zohoapis.com/crm/v6/" + clean_module + "/" + clean_id + "/actions/blueprint";
+
+	// 1) available transitions of the record in its current state
+	try
+	{
+		get_resp = invokeurl
+		[
+			url :bp_url
+			type :GET
+			connection:"conn_crm"
+		];
+	}
+	catch (e)
+	{
+		info "shr_bp_transition: GET failed: " + e;
+		return "ERROR: " + e;
+	}
+	bp = null;
+	if(get_resp != null && get_resp.toString().trim().startsWith("{"))
+	{
+		// Observed 2026-11-04 (A16-T3): a record outside any Blueprint process (e.g. Deal in Closed Lost) -> GET 400 RECORD_NOT_IN_PROCESS: no transition is available
+		if(ifnull(get_resp.get("code"),"") == "RECORD_NOT_IN_PROCESS")
+		{
+			info "shr_bp_transition: record is not in a Blueprint process, transition not available: " + clean_name;
+			return "NOT_AVAILABLE: " + clean_name;
+		}
+		bp = get_resp.get("blueprint");
+	}
+	if(bp == null || bp.get("transitions") == null)
+	{
+		info "shr_bp_transition: no blueprint transitions returned: " + ifnull(get_resp,"").toString();
+		return "ERROR: " + ifnull(get_resp,"").toString();
+	}
+	transition_id = "";
+	for each  t in bp.get("transitions")
+	{
+		if(ifnull(t.get("name"),"") == clean_name)
+		{
+			transition_id = t.get("id").toString();
+		}
+	}
+	if(transition_id == "")
+	{
+		info "shr_bp_transition: transition not available: " + clean_name;
+		return "NOT_AVAILABLE: " + clean_name;
+	}
+
+	// 2) run it
+	step = Map();
+	step.put("transition_id",transition_id);
+	step.put("data",ifnull(data,Map()));
+	steps = List();
+	steps.add(step);
+	body = Map();
+	body.put("blueprint",steps);
+	headers = Map();
+	headers.put("Content-Type","application/json");
+	try
+	{
+		put_resp = invokeurl
+		[
+			url :bp_url
+			type :PUT
+			parameters:body.toString()
+			headers:headers
+			connection:"conn_crm"
+		];
+	}
+	catch (e)
+	{
+		info "shr_bp_transition: PUT failed: " + e;
+		return "ERROR: " + e;
+	}
+
+	// 3) success check
+	// Observed 2026-11-04 (A16-T1 run): success = {"code":"SUCCESS","details":{},"message":"transition updated successfully","status":"success"}
+	ok = false;
+	if(put_resp != null && put_resp.toString().trim().startsWith("{") && ifnull(put_resp.get("status"),"") == "success")
+	{
+		ok = true;
+	}
+	if(!ok)
+	{
+		info "shr_bp_transition: transition refused: " + ifnull(put_resp,"").toString();
+		return "ERROR: " + ifnull(put_resp,"").toString();
+	}
+	// 3b) verify. Observed 2026-11-04 (A16-T2): the PUT answered 200 / status success although the transition did NOT run (Deal stayed in Discovery,
+	// the data was ignored, During-mandatory Loss_Competitor missing). So "success" alone is not trusted: the transition must have disappeared from
+	// the record's available transitions (or the record left the process). NOT VERIFIED: a transition that leads back to a state offering the same transition id.
+	try
+	{
+		verify_resp = invokeurl
+		[
+			url :bp_url
+			type :GET
+			connection:"conn_crm"
+		];
+	}
+	catch (e)
+	{
+		info "shr_bp_transition: verification GET failed: " + e;
+		return "ERROR: verification failed: " + e;
+	}
+	still_available = false;
+	if(verify_resp != null && verify_resp.toString().trim().startsWith("{") && ifnull(verify_resp.get("code"),"") != "RECORD_NOT_IN_PROCESS")
+	{
+		verify_bp = verify_resp.get("blueprint");
+		if(verify_bp != null && verify_bp.get("transitions") != null)
+		{
+			for each  vt in verify_bp.get("transitions")
+			{
+				if(ifnull(vt.get("id"),"").toString() == transition_id)
+				{
+					still_available = true;
+				}
+			}
+		}
+	}
+	if(still_available)
+	{
+		info "shr_bp_transition: API said success but the transition did not run (still available): " + clean_name;
+		return "ERROR: transition did not run (still available): " + clean_name + " - check the mandatory During fields in data";
+	}
+	standalone.shr_gov_log_event(clean_module,clean_id,"BP_Transition",clean_name,Map(),ifnull(data,Map()));
+	return "OK";
+}
