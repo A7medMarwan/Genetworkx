@@ -4,7 +4,7 @@ string standalone.tnd_sync_from_deal(String deal_id)
 // Called by dl_mark_as_lost (M-02): Deal Mark as Lost -> its Tender -> Tender_Phase = Lost.
 // Only updates the Tender, never the Deal -> cannot re-trigger dl_mark_as_lost (no loop).
 // A Tender already No-Go / Lost / Cancelled is left as it is (it closed the Deal itself via tnd_close_deal).
-// Not Verified: updating Tender_Phase by API while BP_Tenders_Phase controls the field.
+// Not Verified after BP_Tenders_Phase was published: the same RECORD_IN_BLUEPRINT refusal seen on Deals (2026-11-04) is expected here - test NOT RUN, waits for Eid / M-16.
 tenders = zoho.crm.searchRecords("Tenders","(Deals:equals:" + deal_id + ")");
 if(tenders == null || tenders.size() == 0)
 {

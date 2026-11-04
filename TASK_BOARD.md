@@ -9,8 +9,8 @@ Only Eid sets **Ready**. Developers set In Progress / Review.
 | A-03 | Ammar | Global picklists | Org access | **Ready** | Verified via MCP 2026-11-02 (8/8 sets exact) |
 | A-04 | Ammar | Config modules | A-02, A-03 | **Ready** | Verified via MCP 2026-11-03 (data sharing per report — no MCP tool) |
 | A-05 | Ammar | Governance_Log + shr_gov_log_event | A-02 | **Ready** | Verified via MCP 2026-11-02 (Actor via conn_crm, Related_Deal auto) |
-| A-06 | Ammar | Integration_Log + retry helpers | A-04 | In Progress | Built; retry workflow test running; open: shr_notify sender (stub), non-Admin test user (see report) |
-| A-07 | Ammar | Shared helpers: business hours, Books ID, E.164, notify | A-01, A-06 | Not Started | |
+| A-06 | Ammar | Integration_Log + retry helpers | A-04 | **Ready** | Verified via MCP 2026-11-04. Follow-ups: shr_notify stub until Eid verifies gnetworx@outlook.com; A06-T1 non-Admin check (Eid changes Ammar's profile) |
+| A-07 | Ammar | Shared helpers: business hours, Books ID, E.164, notify | A-01, A-06 | **Ready** | shr_bh_add_hours + shr_e164 verified 2026-11-04. shr_ensure_books_id UNTESTED → A07-T2 = first step of G-02 |
 | A-08 | Ammar | Accounts: fields, Prospect/Customer, validations, dedup | A-03, A-04, A-05 | Not Started | |
 | A-09 | Ammar | Account_Change_Requests (pattern P-003) | A-08, A-05 | Not Started | |
 | A-10 | Ammar | Contacts | A-07, A-08 | Not Started | |
@@ -18,10 +18,12 @@ Only Eid sets **Ready**. Developers set In Progress / Review.
 | A-12 | Ammar | Lead round-robin + 4h SLA reclaim | A-11, A-07 | Not Started | |
 | A-13 | Ammar | Lead Blueprint + conversion | A-11, M-01, G-07 | Not Started | |
 | A-14 | Ammar | Lead channels | A-11 | Not Started | |
+| A-15 | Ammar | Reporting Hierarchy check + Pre-Sales sharing rule on Deals | A-02 | Not Started | Eid 2026-11-04 — do next |
+| A-16 | Ammar | shr_bp_transition (Blueprint API) | A-05, A-06 | Not Started | **High priority** — blocks G-07 sync + M-16 (Eid 2026-11-04) |
 | M-01 | Marwan | Deals: fields + layouts | A-03 | **Ready** | Verified via MCP 2026-11-02 after 2 reworks |
 | M-02 | Marwan | Deal Blueprint + Mark as Lost | M-01, A-05 | **Ready** | Verified via MCP 2026-11-02 (owner = Record Owner, Draft CQ-37) |
-| M-03 | Marwan | Stagnation + meetings/calls fields | M-01, A-04 | Review | F1–F8 done; uses shr_get_setting (A-06 In Progress) |
-| M-04 | Marwan | ITSM Pre-Sales notify + Take | M-02, A-04 | Review | Uses shr_notify / shr_role_emails (A-06 In Progress); 2-user test pending users |
+| M-03 | Marwan | Stagnation + meetings/calls fields | M-01, A-04 | **Ready** | Verified via MCP 2026-11-04. Follow-up F9: manager email after Reporting Hierarchy (see M-03_midcheck Round 3) |
+| M-04 | Marwan | ITSM Pre-Sales notify + Take | M-02, A-04 | **Ready** | Verified via MCP 2026-11-04. 2-user Take + email delivery NOT RUN until Pre-Sales users exist |
 | M-05 | Marwan | BoMs module + subforms + permissions | M-01, A-04 | Review | T1/T2/sharing need a non-Admin user; subform checks via Client Script |
 | M-06 | Marwan | bom_calculate (Calculate + Submit) | M-05 | Not Started | |
 | M-07 | Marwan | BoM Blueprint (GM approval) | M-06, A-05 | Not Started | |
@@ -33,17 +35,17 @@ Only Eid sets **Ready**. Developers set In Progress / Review.
 | M-13 | Marwan | Negotiate clone + Supplementary BoM | M-12, M-07 | Not Started | |
 | M-14 | Marwan | Quote PDF (AR/EN) + Send with CC | M-12, G-01 | Not Started | |
 | M-15 | Marwan | Tender Additional Costs on Quote | M-10 | Not Started | |
-| M-16 | Marwan | Deal ↔ Tender hooks (dl_close_open_quotes + RFP gate) | M-02, G-07 | Not Started | From G-07 Q5/Q17 (Eid 2026-11-03) |
+| M-16 | Marwan | Deal ↔ Tender hooks (dl_close_open_quotes + RFP gate) | M-02, G-07, A-16 | Not Started | From G-07 Q5/Q17 (Eid 2026-11-03) |
 | G-01 | Gad | SPIKE-01: Quote price/tax/PDF, Kiosk, Wizard | Org access | **Ready** | Closed by Eid 2026-11-03; findings verified by Claude via MCP (see DECISION_LOG) |
 | G-02 | Gad | CRM–Books integration + Products/Vendors sync | A-07 | Not Started | |
 | G-03 | Gad | Accept + Create-SO gates | M-12, A-08 | Not Started | |
 | G-04 | Gad | ord_create_sales_order | G-03, G-02 | Not Started | |
 | G-05 | Gad | PO cycle + SO cycle | G-04, A-05 | Not Started | |
 | G-06 | Gad | SO Confirmed → Books + Closed Won | G-05, A-07 | Not Started | |
-| G-07 | Gad | Tenders module + sync | M-01, A-04 | In Progress | |
+| G-07 | Gad | Tenders module + sync | M-01, A-04, A-16 (sync part) | In Progress | Round 3: gad/reviews/G-07_round3.md |
 | G-08 | Gad | Tender ↔ Creator bank guarantees | G-07 | Not Started | |
 | G-09 | Gad | Quotation Edits After Accept | G-06, M-13 | Not Started | |
 | G-10 | Gad | Service Agreements + Books recurring | G-04, A-07 | Not Started | |
 | G-11 | Gad | Renewals + On-demand balance | G-10 | Not Started | |
-| G-12 | Gad | Sales Targets + KPI data + Incentives | M-01 | Not Started | |
+| G-12 | Gad | Sales Targets + KPI data + Incentives | M-01 | Review | Built + G12-T1 PASS; Incentives not found in org (report Q1) |
 | G-13 | Gad | SPIKE-01 cleanup (delete TEST_ items) | G-01 | **Ready** | Verified via MCP 2026-11-03; 6 Deals deleted by mistake, restored by Eid |

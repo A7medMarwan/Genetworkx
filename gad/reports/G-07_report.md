@@ -1,99 +1,101 @@
 # Report — G-07 — Tenders module + sync
-Developer: Gad · Date: 2026-11-03 · Status: Partial (module, subforms, deadline validation, Award layout rule done; permissions, blueprint and sync pending)
+Developer: Gad · Date: 2026-11-04 · Status: Partial (mid-check 2026-11-03 applied; Deal-closing tests stopped; phase checks fail through Blueprint — see Questions / blockers)
 
 ## Built
 | Item | Type (module/field/function/workflow/blueprint/button/config row) | Actual API name | Notes |
 |---|---|---|---|
-| Tenders | module | `Tenders` | Label "Tenders" (singular "Tender"). Layout "Standard". Settings URL shows `CustomModule11`; API name confirmed `Tenders` |
-| Tender Reference No | field (record name, single line) | `Name` | Section: Tender Info. Mandatory (Zoho record name) — see Q7 |
-| Deal | field (lookup → Deals) | `Deals` | Section: Tender Info. Mandatory. Label "Deal", API name kept as CRM generated it |
-| Issuing Authority | field (single line) | `Issuing_Authority` | Section: Tender Info |
-| Booklet Cost | field (currency) | `Booklet_Cost` (to confirm in API Names) | Section: Tender Info |
-| Estimated Value | field (currency) | `Estimated_Value` (to confirm in API Names) | Section: Tender Info |
-| Tender Phase | field (pick list) | `Tender_Phase` | RFP Study, Go Decision, Envelopes Submitted, Technically Qualified, Awarded, Lost, Cancelled. Section: Tender Info |
-| Technical Submission Deadline | field (date) | `Technical_Submission_Deadline` | Section: Dates (first) |
+| Tenders | module | `Tenders` | Label "Tenders" (singular "Tender"). Layout "Standard". Settings URL shows `CustomModule11` |
+| Tender Reference No | field (record name, single line) | `Name` | Section: Tender Info. Max 50, Do not allow duplicate values (D3). Deal Name at auto-create (Draft, Q7 OK); user changes it when the booklet arrives |
+| Deal | field (lookup → Deals) | `Deals` | Section: Tender Info. Mandatory. API name `Deals` kept (Eid, D2) |
+| Issuing Authority | field (single line) | `Issuing_Authority` | Section: Tender Info. Max 120 (D4). Not mandatory in layout (Q15); mandatory in the GM Go Decision During |
+| Booklet Cost | field (currency) | `Booklet_Cost` | Section: Tender Info |
+| Estimated Value | field (currency) | `Estimated_Value` | Section: Tender Info |
+| Tender Phase | field (pick list) | `Tender_Phase` | RFP Study, Go Decision, No-Go, Envelopes Submitted, Technically Qualified, Awarded, Lost, Cancelled. Section: Tender Info. Default RFP Study (Q12). Read Only on the 10 non-Administrator profiles |
+| Technical Submission Deadline | field (date/time) | `Technical_Submission_Deadline` | Section: Dates (first). Recreated as Date/Time 2026-11-04 (Q16); same API name |
 | Financial Opening Date | field (date) | `Financial_Opening_Date` | Section: Dates |
-| GoNoGo | subform | `GoNoGo` | Own section. Fields: Criterion → `Criterion` (single line), Weight Percent → `Weight_Percent` (percent), Criterion Score → `Criterion_Score` (number) |
-| GoNoGo Score | field (decimal) | `GoNoGo_Score` | Section: Go / No-Go |
-| GM Decision | field (pick list) | `GM_Decision` | Go, No-Go (Draft — Q2). Section: Go / No-Go |
-| Compliance Matrix | subform | `Compliance_Matrix` | Own section. Primary field = `Clause_No`. Fields: Clause No → `Clause_No` (single line), Required Spec → `Required_Spec` (multi-line small), Status → `Status` (pick list: Compliant / Non-Compliant / Alternative), Proposed Alternative → `Proposed_Alternative` (multi-line small), Datasheet → `Datasheet` (file upload) |
-| Award Letter | field (file upload) | `Award_Letter` | Section: Award |
-| Award Value | field (currency) | `Award_Value` | Section: Award |
-| Award Date | field (date) | `Award_Date` | Section: Award |
-| Award | layout rule | `Award` | When Tender Phase IS Technically Qualified, Awarded → Show Section Award (Q9 open: also after Lost/Cancelled?) |
-| Default Zoho section | layout | — | "Tenders Information" kept with system fields Created By, Tenders Owner, Currency, Modified By, Exchange Rate (Currency/Exchange Rate needed by the currency fields). Tenders Image turned off. Email, Secondary Email, Email Opt Out, Connected To moved to Unused (not deleted) |
-| Permissions on Tenders | profile permissions | n/a | Delete OFF on the 10 non-Administrator profiles; Export and Assignment Rules & Threshold checked off (Gad, 2026-11-03) |
-| Deadline validation | validation rule (Validate using Function, Validate On: Field Verify and Save) | on `Technical_Submission_Deadline` | Calls `tnd_validate_deadline` |
-| tnd_validate_deadline | function (validation rule) | `tnd_validate_deadline` | `src/deluge/tnd_validate_deadline.dg`. Argument `crmAPIRequest` = CRM-API-Request. Error when the deadline is today or earlier (spec §9: "> today"); empty deadline allowed (auto-created Tender); checked only on create or when the deadline changes |
-| tnd_close_deal | function (standalone) | `tnd_close_deal` | `src/deluge/tnd_close_deal.dg` — UNTESTED. Blueprint After-action on GM No-Go Decision / Mark as Lost / Cancel Tender: Deal Stage → Closed Lost, logs `Deal_Lost_From_Tender`. **DRAFT values** (Q3 open): Reason_For_Loss__s = Other, Loss_Competitor empty. Does not close open quotes (logic in M-02 `dl_mark_as_lost`) |
-| tnd_calc_gonogo_score | function (standalone) | `tnd_calc_gonogo_score` | `src/deluge/tnd_calc_gonogo_score.dg` — UNTESTED, not yet in the org. GoNoGo_Score = Σ(Weight_Percent × Criterion_Score) ÷ 100; writes only when the value changes. Called by workflow `WF_Tenders_CreateEdit_GoNoGoScore` |
-| tnd_sync_from_deal | function (standalone) | `tnd_sync_from_deal` | `src/deluge/tnd_sync_from_deal.dg` — TESTED (see Tests), saved in the org. Replaces the M-02 stub (same signature, called by `dl_mark_as_lost`): Deal Lost → Tender_Phase = Lost (skips if already Lost/Cancelled), logs `Tender_Lost_From_Deal`. Updates only the Tender → no loop |
-| tnd_validate_phase | function (validation rule on `Tender_Phase`) | `tnd_validate_phase` | `src/deluge/tnd_validate_phase.dg` — TESTED (G07-T3). Validation rule on Tender_Phase, Validate On = Save Only (needs the subform rows, which arrive on save). Blocks Envelopes Submitted when the Compliance Matrix has no rows or a row without Status / Datasheet (G07-T3). Sent-quote part not built (Q4) |
-| BP_Tenders_Phase | blueprint (Draft — not published) | `BP_Tenders_Phase` | Tenders / Standard / Tender_Phase. States: RFP Study, Go Decision, Envelopes Submitted, Technically Qualified, Awarded + Lost, Cancelled. Transitions: RFP Study → Go Decision `GM Go Decision` (Owner: role Managing Director/GM; During/After empty until Q1/Q2), Go Decision → Envelopes Submitted `Submit Envelopes`, Envelopes Submitted → Technically Qualified `Mark as Technically Qualified`, Technically Qualified → Awarded `Award Tender` (During: Award Value, Award Date mandatory — Award Letter not offered, see Deviations). Other owners: Record Owner (Draft, Q13). Saved as Draft. Also RFP Study → Lost `Mark as Lost` and RFP Study → Cancelled `Cancel Tender` (from RFP Study only so far — to become Common Transitions; After-action Deal Lost pending Q3). Pending: GM Go/No-Go During (Q1/Q2), No-Go (Q10) |
-| tnd_create_for_deal | function (standalone) | `tnd_create_for_deal` | `src/deluge/tnd_create_for_deal.dg` — UNTESTED. Creates the Tender of a Tender-type Deal; idempotent (returns the existing Tender); copies Criterion + Weight_Percent rows from `Cfg_GoNoGo_Criteria` into `GoNoGo` (no rows in config → no Tender + log line, no default in code); Tender_Phase = RFP Study; logs `Tender_Created` via `shr_gov_log_event` |
-
-Pending in this task:
-- `BP_Tenders_Phase` with GM decision, `tnd_sync_from_deal` (replaces Marwan's stub), Deal Lost on No-Go / Lost / Cancelled, Envelopes Submitted gate.
+| GoNoGo | subform | `GoNoGo` | Own section. Criterion → `Criterion` (Lookup → Cfg_GoNoGo_Criteria, recreated 2026-11-04, Q16; mandatory), Weight Percent → `Weight_Percent` (percent; Read Only on the 10 non-Administrator profiles), Criterion Score → `Criterion_Score` (number; mandatory, D9) |
+| GoNoGo Score | field (decimal) | `GoNoGo_Score` | Section: Go / No-Go. Read Only on the 10 non-Administrator profiles |
+| GM Decision | field (pick list) | `GM_Decision` | Go, No-Go. Section: Go / No-Go |
+| GM Exception Reason | field (multi-line small) | `GM_Exception_Reason` | Section: Go / No-Go. Shown (optional) in GM Go Decision; "Req when score < GoNoGo_Pass_Score" waits for A-06 |
+| Compliance Matrix | subform | `Compliance_Matrix` | Own section. Primary field = `Clause_No`. Clause No → `Clause_No` (max 20), Required Spec → `Required_Spec`, Compliance Status → `Status` (label changed, D10; Compliant / Non-Compliant / Alternative), Proposed Alternative → `Proposed_Alternative`, Datasheet → `Datasheet` (file upload). Clause No, Required Spec, Compliance Status, Datasheet mandatory (D10) |
+| Award Letter / Award Value / Award Date | fields (file upload / currency / date) | `Award_Letter`, `Award_Value`, `Award_Date` | Section: Award |
+| Award | layout rule | `Award` | Tender Phase IS Technically Qualified, Awarded → Show Section Award (Q9: as built) |
+| System Info | section (last) | — | Currency + Exchange Rate (D11). "Tenders Information": Created By, Tenders Owner, Modified By. Tenders Image off. Email, Secondary Email, Email Opt Out, Connected To → Unused (not deleted) |
+| Permissions on Tenders | profile permissions | n/a | Delete OFF on the 10 non-Administrator profiles; Export and Assignment Rules & Threshold off. Data Sharing: Tenders = Private (D12) |
+| Deadline validation | validation rule (function, Field Verify and Save) | on `Technical_Submission_Deadline` | Calls `tnd_validate_deadline`. Re-associated after the field was recreated |
+| Phase validation | validation rule (function, Save Only) | on `Tender_Phase` | Calls `tnd_validate_phase` (Save Only: needs the subform rows, which arrive on save) |
+| BP_Tenders_Phase | blueprint (published 2026-11-04) | `BP_Tenders_Phase` | Tenders / Standard / Tender_Phase. `GM Go Decision` RFP Study → Go Decision (owner role Managing Director/GM; During: Technical Submission Deadline + Issuing Authority mandatory (Q15), GM Exception Reason optional; After: GM Decision = Go) · `GM No-Go Decision` RFP Study → No-Go (owner GM; After: GM Decision = No-Go + `tnd_close_deal`) · `Submit Envelopes` Go Decision → Envelopes Submitted · `Mark as Technically Qualified` · `Award Tender` (During: Award Value, Award Date mandatory) · Common `Mark as Lost` → Lost and `Cancel Tender` → Cancelled (After: `tnd_close_deal`). Non-GM owners = Record Owner (Draft, Eid OK) |
+| WF_Deals_Create_Tender | workflow | `WF_Deals_Create_Tender` | Deals, on Create, Opportunity Type is Tender → `tnd_create_for_deal_wf` (Q8). Only workflow on Deals |
+| WF_Tenders_CreateEdit_GoNoGoScore | workflow | `WF_Tenders_CreateEdit_GoNoGoScore` | Tenders, Create or Edit (repeat on every edit), all Tenders → `tnd_calc_gonogo_score` (D6) |
+| tnd_create_for_deal | function (standalone) | `tnd_create_for_deal` | `src/deluge/tnd_create_for_deal.dg`. Creates the Tender of a Tender-type Deal; idempotent (returns the existing Tender); GoNoGo rows from `Cfg_GoNoGo_Criteria` (v2: Criterion = criterion id for the Lookup — TESTED); Tender_Phase = RFP Study; logs `Tender_Created` |
+| tnd_create_for_deal_wf | function (automation) | `tnd_create_for_deal_wf` | `src/deluge/tnd_create_for_deal_wf.dg` — TESTED. Argument deal_id = Deals › Deal Id. Only forwards to `tnd_create_for_deal` (workflows accept Automation functions only) |
+| tnd_validate_deadline | function (validation rule) | `tnd_validate_deadline` | `src/deluge/tnd_validate_deadline.dg`. v1 (Date) and v2 (Date/Time, > now with `zoho.currenttime`) TESTED. Checks only on create or when the deadline changes; empty allowed (auto-created Tender) |
+| tnd_validate_phase | function (validation rule) | `tnd_validate_phase` | `src/deluge/tnd_validate_phase.dg`. Envelopes Submitted needs ≥ 1 Compliance row, each with Compliance Status + Datasheet; Awarded needs `Award_Letter` (Q14 option a). Works on Edit; **does not stop Blueprint transitions** (see Tests / Questions). Sent-quote part (`Quote_Stage` = Sent) not built yet |
+| tnd_calc_gonogo_score | function (automation) | `tnd_calc_gonogo_score` | `src/deluge/tnd_calc_gonogo_score.dg` — TESTED. Made Automation (workflows accept Automation only). Argument tender_id = Tenders › Tender Id. GoNoGo_Score = Σ(Weight_Percent × Criterion_Score) ÷ 100; writes only when the value changes |
+| tnd_sync_from_deal | function (standalone) | `tnd_sync_from_deal` | `src/deluge/tnd_sync_from_deal.dg`. Replaces the M-02 stub (called by `dl_mark_as_lost`): Deal Lost → Tender_Phase = Lost (skips No-Go / Lost / Cancelled), logs `Tender_Lost_From_Deal`. TESTED before the blueprint was published; after publishing the same refusal as Deals is expected (not run) |
+| tnd_close_deal | function (automation) | `tnd_close_deal` | `src/deluge/tnd_close_deal.dg`. Argument tender_id (Int) = Tenders › Tender Id. First Standalone version (used nowhere) deleted by Gad, recreated as Automation. Tender No-Go / Lost / Cancelled → Deal Stage = Closed Lost with Draft reason (CQ-38): No-Go → Other, Lost → Competitor, Cancelled → Budget Cancelled; Loss_Competitor empty; `// TODO M-16` for `dl_close_open_quotes`. **Refused by Zoho** (see Questions / blockers) |
 
 ## Deviations from the task
-- **Subforms are separate sections.** Zoho does not allow a subform inside a normal section, so "Go / No-Go" = subform `GoNoGo` + normal section "Go / No-Go" holding `GoNoGo_Score` and `GM_Decision`. Same for "Compliance Matrix".
-- **`Score` → `Criterion_Score`.** Zoho refused the label "Score" in the GoNoGo subform: "This field label is a system keyword. Enter a different label." (Observed).
-- **Deadline check = validation function, not criteria.** For a Date field the validation-rule criteria offer only is / isn't / is empty / is not empty — no "before today" (Observed). So the rule uses "Validate using Function" → `tnd_validate_deadline`. It checks only on create or when the deadline changes, so a Tender can still be edited after its deadline has passed. Deadline = today is blocked (spec §9 "> today").
-- **Award Letter not mandatory in the Award Tender transition.** Blueprint "During" does not offer the File Upload field `Award_Letter` (Observed; Zoho note: "Notes and Attachments have been moved to +Add > Associated Items"). Only Award Value + Award Date are mandatory there — see Q14.
-- **Built before Q3 was answered (Gad decision, to keep moving):** `tnd_close_deal` writes Reason_For_Loss__s = "Other" and no Loss_Competitor — Draft, one line to change when Eid answers.
-- `tnd_sync_from_deal` now also skips a Tender in **No-Go** (it already closed its Deal), so a GM No-Go is not overwritten to Lost.
-- **Field types chosen by me** (the spec gives none): dates = Date, values/costs = Currency, GoNoGo_Score = Decimal, Criterion_Score = Number, Required Spec / Proposed Alternative = Multi Line (Small).
+- **Subforms are separate sections.** Zoho does not allow a subform inside a normal section, so "Go / No-Go" = subform `GoNoGo` + normal section "Go / No-Go". Same for "Compliance Matrix".
+- **`Score` → `Criterion_Score`.** Zoho refused the label "Score": "This field label is a system keyword. Enter a different label." (Observed). Dictionary allows the closest label.
+- **Deadline check = validation function.** Date criteria offer only is / isn't / is empty / is not empty (Observed) → `tnd_validate_deadline`.
+- **Award Letter not in the Award Tender transition.** Blueprint "During" does not offer File Upload fields (Observed) → checked in `tnd_validate_phase` instead (Q14 option a) — which does not run on transitions (see Questions).
+- **Blueprint actions need Automation functions.** Blueprint After (and workflows) list Automation functions only (Observed) → `tnd_close_deal` and `tnd_calc_gonogo_score` are Automation; `tnd_create_for_deal_wf` forwards the workflow call to the Standalone `tnd_create_for_deal` used by A-13.
+- **Field types chosen by me** where the spec had none: Booklet Cost / Estimated Value / Award Value = Currency, Award Date / Financial Opening Date = Date, Criterion Score = Number, Required Spec / Proposed Alternative = Multi Line (Small).
 
 ## Observed while building (for the team)
-- A subform cannot be saved without a primary field: "Layout cannot be saved: In order to save the layout, the subform primary field must be selected for - Compliance Matrix." Selecting `Clause_No` as primary worked after the subform fields were complete; layout saved.
-- File Upload field inside a subform (`Datasheet`) is accepted and the layout saves. Uploading a file in a record: not tested yet.
-- Max 2 subforms per module: Tenders uses both (`GoNoGo`, `Compliance_Matrix`).
+- A subform cannot be saved without a primary field ("the subform primary field must be selected for - Compliance Matrix").
+- File Upload inside a subform (`Datasheet`) works: layout saves, files upload, the validation reads it.
+- Max 2 subforms per module: Tenders uses both.
+- A returned validation error shows as status 200 / Success in the function logs; the Failures tab stays empty.
+- **A record inside a Blueprint refuses an API update of the blueprint field:** `zoho.crm.updateRecord("Deals", …, Stage = Closed Lost)` → `{"code":"RECORD_IN_BLUEPRINT","details":{"api_name":"Stage"},"message":"Stage cannot be updated as it is in blueprint"}` (Execute of `tnd_close_deal` on Tender `TEST G07 Deal 3`, 2026-11-04 10:46).
+- Functions run from Execute create records as GNetworkx (org owner).
+- **A function validation rule on `Tender_Phase` does not stop a Blueprint transition** (2026-11-04): `Submit Envelopes` with an empty Compliance Matrix and `Award Tender` without Award Letter both went through; the same rule refuses a normal Edit (G07-T3, 2026-11-03).
+- A mandatory subform field (`Criterion_Score`) is not enforced on API create: `tnd_create_for_deal` still creates the 4 rows without a score (`TEST G07 Deal 6`).
+- Record Locking Configuration has no option to lock one subform. It has "Fields allowed to be modified" (fields left editable on a locked record).
+- Read Only on a subform field (Weight Percent) is set from the field's Set Permission in the layout.
 
 ## Tests
 | Test ID | Result (PASS / FAIL / NOT RUN) | Note (optional: test record name) |
 |---|---|---|
-| G07-T1 | PASS | (a) New Tender with deadline before today → save refused with "Technical Submission Deadline must be after today." (b) Edit of `TEST G07 Tender 1` (Deal `test1`): deadline changed to Nov 2, 2026 → refused with the same message. Function logs: status 200 / Success; Failures tab empty (a returned validation error is not a function failure — Observed). Not yet checked: editing another field of a Tender whose deadline has already passed (must save) — possible from 2026-11-04 with a Tender whose deadline is 2026-11-04 |
-| G07-T2 | NOT RUN | Deal sync not built yet |
-| G07-T3 | PASS | Tender `TEST G07 Deal 2` (made by `tnd_create_for_deal` from Deal `TEST G07 Deal 2`), phase changed by Edit (blueprint not published): (1) empty Compliance Matrix → refused "Envelopes Submitted needs the Compliance Matrix filled." (2) row Clause 1 + Status, no Datasheet → refused "Compliance Matrix clause 1 needs a Status and a Datasheet." (3) Datasheet file uploaded → saved. (4) edit of another field while already Envelopes Submitted → saved. Re-test through the `Submit Envelopes` transition after the blueprint is published (Not Verified that validation rules fire on transitions) |
-| tnd_create_for_deal | PASS (first run) | `TEST G07 Deal 1` (Type = Tender) → Tender `TEST G07 Deal 1` (id 7668347000000859001), Tender Phase = RFP Study, 4 GoNoGo rows from config: Profit Margin, Competitive Landscape, Cash Flow Impact, Technical Feasibility — 25 each. Observed: Created By / Tenders Owner = GNetworkx (org owner) when run from Execute. Governance_Log: one `Tender_Created` row (05:40 PM). Second run (same id, no duplicate): to confirm |
-| tnd_sync_from_deal | PASS | `TEST G07 Deal 1` → Mark as Lost (Reason Competitor, Loss Competitor "TEST G07") → its Tender: Tender Phase RFP Study → **Lost**. Governance_Log: `Mark_as_Lost` (Deal) + `Tender_Lost_From_Deal` (Tender), both 05:47 PM. Observed: Tender_Phase can be changed by API (tested before BP_Tenders_Phase exists — re-test after the blueprint is published) |
+| G07-T1 | PASS | v1 (Date) 2026-11-03. v2 (Date/Time) 2026-11-04: `TEST G07 Tender 2` with today 07:30 AM → "Technical Submission Deadline must be in the future." |
+| G07-T2 | NOT RUN — blocked | `TEST G07 Deal 3` → GM No-Go Decision: Tender = No-Go, GM Decision = No-Go (OK), Deal stayed Discovery: Zoho refuses Stage by API (RECORD_IN_BLUEPRINT). Stopped and reported per mid-check Q3 |
+| G07-T3 | FAIL | By Edit (2026-11-03, before the blueprint): empty matrix refused; row without Datasheet refused; with Datasheet saved. Through the `Submit Envelopes` transition (2026-11-04): empty matrix **went through** — the rule does not stop Blueprint transitions |
+| Awarded needs Award Letter (Q14) | FAIL | `Award Tender` without Award Letter went through (same cause) |
+| Close-deal tests (4) | NOT RUN — blocked | (1) GM No-Go → Deal Closed Lost (= G07-T2) · (2) Deal Mark as Lost → Tender Lost after publishing · (3) Tender Mark as Lost → Deal Closed Lost · (4) Cancel Tender → Deal Closed Lost. Blocked by the RECORD_IN_BLUEPRINT refusal (Eid's decision needed) and by M-16 (`dl_close_open_quotes`, Marwan — Not Started) |
+| tnd_create_for_deal | PASS | v1: `TEST G07 Deal 1`. v2: `TEST G07 Deal 5` → 4 rows, Criterion = link to Cfg_GoNoGo_Criteria (Profit Margin, Competitive Landscape, Cash Flow Impact, Technical Feasibility), Weight 25. `TEST G07 Deal 6` → created after Criterion Score became mandatory |
+| WF_Deals_Create_Tender (Q8) | PASS | New Tender-type Deal created by hand → its Tender created automatically |
+| GoNoGo Score (D6) | PASS | Scores 80, 60, 70, 90 (weights 25) → GoNoGo_Score = 75 |
+| tnd_sync_from_deal | PASS (before publishing) | `TEST G07 Deal 1` Mark as Lost → Tender Lost, logs `Mark_as_Lost` + `Tender_Lost_From_Deal` |
 
-## FIELD_DICTIONARY §12 alignment (binding since 2026-11-03 — dictionary wins over the task)
-The module was built before FIELD_DICTIONARY was merged. Differences found and what is done about them:
-
-| # | Dictionary says | Built | Action |
-|---|---|---|---|
-| D1 | Tender Phase values include **No-Go** (after Go Decision); Req; RO | No-Go missing | Add value No-Go; Req; RO in Field Permissions |
-| D2 | Deal lookup API name `Deal`, unique (1:1) | `Deals` | Rename API name to `Deal` (+ update the 3 functions). 1:1 enforced by `tnd_create_for_deal` (returns the existing Tender) |
-| D3 | Tender Reference No: Single Line (50), unique, Req | no unique | Length 50 + "Do not allow duplicate values" |
-| D4 | Issuing Authority: Single Line (120), **Req** | optional | Req + length 120 — see Q15 |
-| D5 | Technical Submission Deadline: **Date/Time**, > now, Req | Date | Needs delete + recreate (type change) → Eid's permission (Q16) |
-| D6 | GoNoGo_Score RO = Σ(weight × score) ÷ 100 | no calc | `tnd_calc_gonogo_score` + workflow `WF_Tenders_CreateEdit_GoNoGoScore`; RO |
-| D7 | **GM Exception Reason** (`GM_Exception_Reason`, Multi-line Small), Req when Go with score < GoNoGo_Pass_Score | missing | Add field to Go / No-Go section; the check waits for `shr_get_setting` (A-06) |
-| D8 | GoNoGo.Criterion = **Lookup → Cfg_GoNoGo_Criteria**, Req | Single Line | Needs delete + recreate (type change) → Eid's permission (Q16) |
-| D9 | GoNoGo Weight % RO; Score Integer 0–100, Req | `Criterion_Score` Number | Label stays "Criterion Score" (Zoho refuses "Score" — dictionary allows closest label); Req; Weight RO |
-| D10 | Compliance_Matrix: Clause No (20, Req), Required Spec (Req), **Compliance Status** (Req), Datasheet (Req) | label "Status", not Req | Label → "Compliance Status"; Req flags |
-| D11 | Remove Zoho default fields not listed (Currency, Exchange Rate…) → Unused | Currency + Exchange Rate on layout | Move to Unused |
-| D12 | Data Sharing Private | not checked | Set / check Private |
+## Mid-check (2026-11-03) — what is applied
+| Item | Decision (Eid) | Status |
+|---|---|---|
+| D1 | No-Go value | Done in org |
+| D2 | Keep `Deals` | No change |
+| D3 | Name length 50, unique | Done in org |
+| D4 | Issuing Authority length 120, not mandatory in layout | Done in org |
+| D6 | Score calc + RO | Done: Automation function + workflow, TESTED (75) |
+| D7 | GM Exception Reason | Done in org; Req rule waits for A-06 |
+| D9 | Criterion Score Req, Weight RO | Done in org (API create still works, see Observed) |
+| D10 | "Compliance Status" label + Req flags | Done in org |
+| D11 | Currency + Exchange Rate → System Info section | Done in org |
+| D12 | Data Sharing Private | Done in org |
+| Q16 | Recreate deadline (Date/Time) + Criterion (Lookup), one at a time | Done: both recreated, same API names; v2 code TESTED |
+| Q15 | Deadline + Issuing Authority mandatory in During of RFP Study → Go Decision | Done in blueprint |
+| Q12 | Tender_Phase default = RFP Study | Done in org |
+| Q14 | Awarded needs Award_Letter | Code in org — **FAIL through Blueprint** (see Questions) |
+| Q11 | Record Locking Configuration from Envelopes Submitted | No single-subform lock (Observed); see Questions |
+| Q8 | `WF_Deals_Create_Tender` (Deals, Create, Opportunity_Type = Tender) | Done, TESTED |
+| Q3 | Draft reasons (CQ-38); test Stage by API | Applied in code; **API refused → stopped** |
+| Q17 / Q5 | Marwan M-16 | `// TODO M-16` in `tnd_close_deal` |
 
 ## Questions / blockers
-Answered by FIELD_DICTIONARY / Clarifications (2026-11-03): Q1 score = Σ(weight × score) ÷ 100, Score 0–100 · Q2 GM_Decision = Go / No-Go · Q4 quote status = standard `Quote_Stage` value **Sent** · Q6 bank-guarantee fields = G-08 · Q10 Tender_Phase has **No-Go** · Q13 Go/No-Go owner = role Managing_Director_GM.
-
-Still open:
-- **Q3 — Deal Lost from Tender:** when the Tender goes No-Go / Lost / Cancelled, which `Reason_For_Loss__s` and `Loss_Competitor` do we write? Observed: Mark as Lost refuses to save without Loss Competitor ("Loss Competitor cannot be empty.") even when there is no competitor (e.g. GM No-Go). Changing Deal `Stage` by API while BP_Deals_Stage controls it = Not Verified. **Blocks G07-T2.**
-- **Q17 — Open quotes when a Tender closes the Deal:** `dl_mark_as_lost` (M-02) closes open quotes only when Mark as Lost runs from the Deal blueprint. When `tnd_close_deal` sets Closed Lost by API, quotes are not closed. Call M-02 logic from G-07, or is it not needed (no quotes before Go)?
-- **Q5 — RFP Study blocks Deal → Solution Design:** this is a condition inside Marwan's BP_Deals_Stage (M-02). Who adds it?
-- **Q7 — Tender Reference No** is Req + unique, but when the Tender is auto-created the booklet reference is not known. `tnd_create_for_deal` puts the Deal Name for now (marked DRAFT in code). OK?
-- **Q8 — Manual Tender-type Deals:** calling `tnd_create_for_deal` needs a workflow on Deals (Marwan's module). Allowed?
-- **Q9 — Award section:** show only for Technically Qualified / Awarded, or also when Lost / Cancelled after Technically Qualified?
-- **Q11 — Compliance Matrix lock** after Envelopes Submitted is in spec §9 / DECISION_LOG but not in the G-07 build list. Build it in G-07?
-- **Q12 — Tender Phase default:** a manually created Tender shows `-None-`. Set the field default = RFP Study?
-- **Q14 — Award Letter on Awarded:** Blueprint cannot make the `Award_Letter` file field mandatory. Options: (a) extend `tnd_validate_phase` to block Awarded without Award_Letter, (b) Associated Items › Attachments, (c) leave it optional. Which one?
-- **Q15 — Required fields vs auto-create:** dictionary makes Issuing Authority and Technical Submission Deadline Req, but `tnd_create_for_deal` creates the Tender at Lead conversion / Deal create when these are not known. Zoho layout-mandatory fields may refuse the API insert (Not Verified). Make them Req only in the UI / blueprint, or fill them later?
-- **Q16 — Type changes (D5, D8):** Zoho does not change a field's type in place. OK to delete + recreate `Technical_Submission_Deadline` (Date → Date/Time) and `GoNoGo.Criterion` (Single Line → Lookup)? Only TEST records use them.
-- Other transition owners (Submit Envelopes, Technically Qualified, Award, Lost, Cancel) = Record Owner (Draft, same as Deals CQ-37) — not in dictionary §1. OK?
-- Interpretation: an empty Compliance Matrix (0 rows) also blocks Envelopes Submitted ("complete compliance matrix").
-- `shr_get_setting` (A-06) not Ready → GM exception check (score < GoNoGo_Pass_Score) waits for it (same as M-03 F7).
+- **BLOCKER — Deal Stage cannot be set by API while BP_Deals_Stage is active (Observed, RECORD_IN_BLUEPRINT).** Per mid-check Q3 the work on Tender → Deal closing is stopped here. The same refusal is expected for Deal → Tender (`tnd_sync_from_deal`) now that BP_Tenders_Phase is published. Possible way (needs Eid): run the other record's "Mark as Lost" transition through the Blueprint API (`PUT /{module}/{id}/actions/blueprint`) — needs a connection with module scopes (`conn_crm` has `ZohoCRM.users.READ` only) and a value for the mandatory Loss Competitor. Which way?
+- **QUESTION — phase checks do not run on Blueprint transitions (Q14 + G07-T3 FAIL).** `tnd_validate_phase` refuses Envelopes Submitted / Awarded on Edit, but not when the phase changes through `Submit Envelopes` / `Award Tender`. Blueprint During cannot show the file field (Award Letter). Which way for these two checks?
+- **QUESTION — Q11 record locking:** Zoho cannot lock one subform alone. It can lock the whole record (criteria Tender Phase = Envelopes Submitted) and leave chosen fields editable ("Fields allowed to be modified"). Lock the record and leave every field except the Compliance Matrix editable? Not Verified: whether a locked record still allows the next Blueprint transitions and the Award Letter upload. Automatic locking not saved yet.
+- **M-16 (Marwan, Not Started):** `dl_close_open_quotes` must be Ready before `tnd_close_deal` can close open quotes.
+- **A-06:** GM exception rule (score < `GoNoGo_Pass_Score` → GM Exception Reason required) waits for `shr_get_setting`.
 
 ## Placeholders still open
 - (none)

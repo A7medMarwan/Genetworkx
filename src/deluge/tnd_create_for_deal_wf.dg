@@ -1,0 +1,8 @@
+void automation.tnd_create_for_deal_wf(Int deal_id)
+{
+// Task: G-07 | Author: Gad | Status: TESTED 2026-11-04 (workflow WF_Deals_Create_Tender created the Tender of a new Tender-type Deal)
+// Automation entry for workflow WF_Deals_Create_Tender (Deals, on Create, Opportunity_Type = Tender) - G-07 mid-check Q8.
+// Workflows / Blueprints accept only Automation functions (Observed on BP_Tenders_Phase), so this only forwards to
+// the Standalone tnd_create_for_deal, which A-13 also calls. No logic here.
+standalone.tnd_create_for_deal(deal_id.toString());
+}

@@ -1,13 +1,14 @@
-string standalone.tnd_calc_gonogo_score(String tender_id)
+void automation.tnd_calc_gonogo_score(Int tender_id)
 {
-// Task: G-07 | Author: Gad | Status: UNTESTED
+// Task: G-07 | Author: Gad | Status: TESTED 2026-11-04 (scores 80/60/70/90, weights 25 -> GoNoGo_Score 75)
+// Automation function (workflows accept Automation functions only - Observed). Argument tender_id = Tenders > Tender Id.
 // Called by workflow WF_Tenders_CreateEdit_GoNoGoScore (Tenders, on create or edit).
 // FIELD_DICTIONARY §12: GoNoGo_Score = Σ(Weight_Percent × Criterion_Score) ÷ 100.
 // No loop: zoho.crm.updateRecord does not fire workflows by default, and the field is written only when the value changes.
 tender = zoho.crm.getRecordById("Tenders",tender_id.toLong());
 if(tender == null || tender.get("id") == null)
 {
-	return "";
+	return;
 }
 rows = tender.get("GoNoGo");
 total = 0.0;
@@ -24,7 +25,7 @@ new_score = (total / 100).round(2);
 old_score = ifnull(tender.get("GoNoGo_Score"),"").toString().trim();
 if(old_score != "" && old_score.toDecimal() == new_score)
 {
-	return new_score.toString();
+	return;
 }
 upd = Map();
 upd.put("GoNoGo_Score",new_score);
@@ -32,7 +33,5 @@ resp = zoho.crm.updateRecord("Tenders",tender_id.toLong(),upd);
 if(resp.get("id") == null)
 {
 	info "tnd_calc_gonogo_score: not updated: " + resp;
-	return "";
 }
-return new_score.toString();
 }

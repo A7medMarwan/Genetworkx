@@ -1,0 +1,94 @@
+string standalone.shr_ensure_books_id(string module, string record_id)
+{
+	// Task: A-07 | Author: Ammar | Status: UNTESTED (A07-T2 NOT RUN - waiting for {{CONN_BOOKS}} and {{BOOKS_ORG_ID}} from Eid)
+	// Contract (shared/SHARED_FUNCTIONS.md): Books_ID filled -> return it (no call, no log row).
+	// Else POST /crm/{account|item|vendor}/{crm_id}/import through {{CONN_BOOKS}} (Books returns the existing id if already imported - Observed by Eid),
+	// store the returned id in Books_ID, log it through shr_integration_log, return it. "" + info on any failure.
+	// Placeholders (never replace them here - Eid fills them in PLACEHOLDERS.md): {{CONN_BOOKS}}, {{BOOKS_ORG_ID}}.
+	// NOT VERIFIED: the Books host/path prefix (https://www.zohoapis.com/books/v3 assumed, same data centre as the CRM calls),
+	//   the shape of the import response (assumed contact.contact_id for accounts/vendors, item.item_id for items),
+	//   and a Books_ID field on Vendors (not listed in FIELD_DICTIONARY - only Accounts and Products are).
+	// Depends on A-06: shr_integration_log with its 9th parameter retry_function (passed empty here: no retry branch is part of A-07).
+	clean_module = ifnull(module,"").trim();
+	clean_id = ifnull(record_id,"").trim();
+	if(clean_id == "")
+	{
+		info "shr_ensure_books_id: empty record_id";
+		return "";
+	}
+	books_type = "";
+	id_key = "";
+	response_key = "";
+	if(clean_module == "Accounts")
+	{
+		books_type = "account";
+		response_key = "contact";
+		id_key = "contact_id";
+	}
+	else if(clean_module == "Products")
+	{
+		books_type = "item";
+		response_key = "item";
+		id_key = "item_id";
+	}
+	else if(clean_module == "Vendors")
+	{
+		books_type = "vendor";
+		response_key = "contact";
+		id_key = "contact_id";
+	}
+	else
+	{
+		info "shr_ensure_books_id: module not supported: " + clean_module;
+		return "";
+	}
+
+	// already imported: return the stored id
+	record = zoho.crm.getRecordById(clean_module,clean_id.toLong());
+	if(record == null || record.get("id") == null)
+	{
+		info "shr_ensure_books_id: record not found: " + clean_module + " " + clean_id;
+		return "";
+	}
+	stored_id = ifnull(record.get("Books_ID"),"").toString().trim();
+	if(stored_id != "")
+	{
+		return stored_id;
+	}
+
+	// import in Books
+	import_url = "https://www.zohoapis.com/books/v3/crm/" + books_type + "/" + clean_id + "/import?organization_id={{BOOKS_ORG_ID}}";
+	books_resp = invokeurl
+	[
+		url :import_url
+		type :POST
+		connection:"{{CONN_BOOKS}}"
+	];
+	books_id = "";
+	if(books_resp != null && books_resp.toString().trim().startsWith("{") && books_resp.get(response_key) != null)
+	{
+		books_id = ifnull(books_resp.get(response_key).get(id_key),"").toString().trim();
+	}
+	log_key = "BOOKS_IMPORT_" + clean_module + "_" + clean_id;
+	log_payload = Map();
+	log_payload.put("module",clean_module);
+	log_payload.put("record_id",clean_id);
+	log_payload.put("books_type",books_type);
+	log_response = Map();
+	log_response.put("response",ifnull(books_resp,"").toString());
+	if(books_id == "")
+	{
+		info "shr_ensure_books_id: no Books id returned: " + ifnull(books_resp,"").toString();
+		standalone.shr_integration_log("Books","Import_" + books_type,clean_module,clean_id,log_key,log_payload,log_response,"Failed","");
+		return "";
+	}
+	upd = Map();
+	upd.put("Books_ID",books_id);
+	updated = zoho.crm.updateRecord(clean_module,clean_id,upd);
+	if(updated.get("id") == null)
+	{
+		info "shr_ensure_books_id: Books_ID not saved: " + updated;
+	}
+	standalone.shr_integration_log("Books","Import_" + books_type,clean_module,clean_id,log_key,log_payload,log_response,"Success","");
+	return books_id;
+}

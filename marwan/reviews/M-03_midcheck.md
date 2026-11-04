@@ -41,3 +41,9 @@ Org checked via MCP 17:05–17:15. Good report: honest status, real test evidenc
 | Meetings | `dl_update_last_progress_Meetings` is not visible via MCP. Create a Meeting on a TEST Deal, check Last_Progress_At, and write the function ID in the report. |
 | Delete | Next deletion: write the ID first, delete one at a time (HOW_WE_WORK). |
 | Report | Before Review: remove the stale first-build rows (7/30, Sales Manager) and the answered questions 1–10. |
+
+## Round 3 (Eid, 2026-11-04 14:38) — manager recipient
+The org used **Role Hierarchy**, so "owner's manager / Reporting To" did not exist (Claude's mistake in the Clarification). Eid switched Hierarchy Preference to **Reporting Hierarchy**.
+| # | Do |
+|---|---|
+| F9 | After Eid sets Reporting To on the test users: re-select the recipient **Record owner's manager** in `WF_Deals_DateNoActivity_Alert` (if Zoho dropped it), then run M03-T1 again with Stagnation_Alert_At = now + 5 min on a TEST Deal whose owner has a Reporting To → both owner and manager get the email. Report. No code change. |
