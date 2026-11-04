@@ -1,23 +1,9 @@
 void automation.dl_update_last_progress_calls(Int deal_id)
 {
-// Task: M-03 | Author: Marwan | Status: TESTED (T2)
-// Called by WF_Calls_Create_Progress (Calls copy).
-// Same code in dl_update_last_progress_deals / _calls / _Meetings: Zoho links a function to workflows of one module only.
-// Sets Last_Progress_At = now and clears Is_Stagnant. Stagnation_Alert_At / Stagnant_At added after A-06 (F7).
-if(deal_id == null)
+// Task: M-03 | Author: Marwan | Status: UNTESTED
+// Called by WF_Calls_Create_Progress. Wrapper only: the logic is in standalone dl_update_last_progress.
+if(deal_id != null)
 {
-	return;
+	standalone.dl_update_last_progress(deal_id.toString());
 }
-// Calls / Meetings can be related to other modules: continue only if the id is a Deal
-deal_rec = zoho.crm.getRecordById("Deals",deal_id.toLong());
-if(deal_rec == null || deal_rec.get("id") == null)
-{
-	return;
-}
-upd = Map();
-upd.put("Last_Progress_At",zoho.currenttime.toString("yyyy-MM-dd'T'HH:mm:ss","UTC") + "Z");
-upd.put("Is_Stagnant",false);
-// trigger workflow: the date workflows re-schedule on the new dates.
-// No loop: the Deals workflows that call this fire on Create / Stage modified; this update does not change Stage.
-zoho.crm.updateRecord("Deals",deal_id.toLong(),upd,{"trigger":{"workflow"}});
 }

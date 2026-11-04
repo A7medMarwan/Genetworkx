@@ -1,0 +1,35 @@
+string standalone.dl_update_last_progress(string deal_id)
+{
+// Task: M-03 | Author: Marwan | Status: UNTESTED
+// Called by the automation wrappers dl_update_last_progress_deals / _calls / _Meetings (one per module — Zoho links a function to one module only).
+// Sets Last_Progress_At = now, Is_Stagnant = false, Stagnation_Alert_At / Stagnant_At = now + days from Cfg_Settings.
+if(ifnull(deal_id,"").trim() == "")
+{
+	return "";
+}
+// Calls / Meetings can be related to other modules: continue only if the id is a Deal
+deal_rec = zoho.crm.getRecordById("Deals",deal_id.toLong());
+if(deal_rec == null || deal_rec.get("id") == null)
+{
+	return "";
+}
+now_time = zoho.currenttime;
+upd = Map();
+upd.put("Last_Progress_At",now_time.toString("yyyy-MM-dd'T'HH:mm:ss","UTC") + "Z");
+upd.put("Is_Stagnant",false);
+// Missing / wrong setting -> shr_get_setting already logs it; that date is left unchanged (no default)
+alert_days = standalone.shr_get_setting("Stagnation_No_Activity_Days");
+if(alert_days != "" && alert_days.isNumber())
+{
+	upd.put("Stagnation_Alert_At",now_time.addDay(alert_days.toLong()).toString("yyyy-MM-dd'T'HH:mm:ss","UTC") + "Z");
+}
+stagnant_days = standalone.shr_get_setting("Stagnation_Days");
+if(stagnant_days != "" && stagnant_days.isNumber())
+{
+	upd.put("Stagnant_At",now_time.addDay(stagnant_days.toLong()).toString("yyyy-MM-dd'T'HH:mm:ss","UTC") + "Z");
+}
+// trigger workflow: the date workflows re-schedule on the new dates.
+// No loop: the Deals workflows that call this fire on Create / Stage modified; this update does not change Stage.
+zoho.crm.updateRecord("Deals",deal_id.toLong(),upd,{"trigger":{"workflow"}});
+return "OK";
+}
