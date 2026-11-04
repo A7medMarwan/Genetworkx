@@ -209,6 +209,8 @@ SO lines: List Price = quote line **Selling_Unit_Price**, Quantity = customer Qt
 | GM Decision | GM_Decision | Pick List | Go · No-Go | | Go / No-Go |
 | GM Exception Reason | GM_Exception_Reason | Multi-line Small | Req when Go with score < GoNoGo_Pass_Score | | Go / No-Go |
 | Award Letter | Award_Letter | File Upload | | | Award |
+| Compliance Complete | Compliance_Complete | Checkbox | RO — set by function (≥1 row, every row has Status + Datasheet); Before criteria of Submit Envelopes | | System Info |
+| Award Letter Uploaded | Award_Letter_Uploaded | Checkbox | RO — set by function; Before criteria of Award Tender | | System Info |
 | Award Value | Award_Value | Currency | | | Award |
 | Award Date | Award_Date | Date | | | Award |
 Subform **GoNoGo**: Criterion (Lookup → Cfg_GoNoGo_Criteria, Req) · Weight % (Percent, RO, from criterion) · Score (Integer 0–100, Req).
