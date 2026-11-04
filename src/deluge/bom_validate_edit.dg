@@ -1,6 +1,6 @@
 Map validation_rule.bom_validate_edit(String crmAPIRequest)
 {
-// Task: M-05 | Author: Marwan | Status: UNTESTED
+// Task: M-05 | Author: Marwan | Status: TESTED
 // Validation rule on BoMs (edit). Create is checked by bom_validate_create.
 // Draft only; owner (and Administrator) edits all; collaborators edit Vendor_Quotes only; others blocked. Qty > 0 always.
 response = Map();
@@ -17,11 +17,11 @@ if(ifnull(old_rec.get("BoM_Status"),"") != "Draft")
 	response.put("message","Only a Draft BoM can be edited.");
 	return response;
 }
-// Qty > 0 on every item line
-items = rec.get("BoM_Items");
-if(items != null)
+// Qty > 0 on every item line (only when rows are sent — see M-05 Finding)
+qty_txt = ifnull(rec.get("BoM_Items"),"").toString().trim();
+if(qty_txt.startsWith("["))
 {
-	for each  line in items
+	for each  line in qty_txt.toJSONList()
 	{
 		if(line.get("Qty") == null || line.get("Qty").toDecimal() <= 0)
 		{
@@ -114,12 +114,14 @@ for each  f in header_fields
 		}
 	}
 }
-// Collaborator: the collaborator list must not change
-if(rec.containsKey("Collaborators"))
+// Collaborator: the collaborator list must not change.
+// The validation request sends Collaborators as "" (text) when not edited (Observed) -> compare only when a list is sent.
+collab_txt = ifnull(rec.get("Collaborators"),"").toString().trim();
+if(collab_txt.startsWith("["))
 {
 	// New value can come as user ids, {"id"} or {"Collaborators": {"id"}} rows
 	new_ids = List();
-	for each  c in ifnull(rec.get("Collaborators"),List())
+	for each  c in collab_txt.toJSONList()
 	{
 		c_txt = c.toString();
 		if(c_txt.startsWith("{"))
@@ -143,11 +145,13 @@ if(rec.containsKey("Collaborators"))
 		return response;
 	}
 }
-// Collaborator: item lines must not change (Line No, Product, Qty)
-if(rec.containsKey("BoM_Items"))
+// Collaborator: item lines must not change (Line No, Product, Qty).
+// Zoho does not send subform rows to validation rules (M-05 Finding) -> kept for API data only; the UI check is the Client Script.
+items_txt = ifnull(rec.get("BoM_Items"),"").toString().trim();
+if(items_txt.startsWith("["))
 {
 	new_keys = List();
-	for each  line in ifnull(rec.get("BoM_Items"),List())
+	for each  line in items_txt.toJSONList()
 	{
 		p_id = "";
 		if(line.get("Product") != null)

@@ -1,0 +1,6 @@
+string button.bom_calculate_preview(String bom_id)
+{
+// Task: M-06 | Author: Marwan | Status: TESTED
+// Called by BTN_BoMs_Calculate (BoMs detail page). Wrapper only: the logic is in standalone bom_calculate (mode preview).
+return standalone.bom_calculate(bom_id,"preview");
+}

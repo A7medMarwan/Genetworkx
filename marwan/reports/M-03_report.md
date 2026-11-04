@@ -30,6 +30,7 @@ Developer: Marwan · Date: 2026-11-04 · Status: Review · Mid-check: `marwan/re
 | Test ID | Result (PASS / FAIL / NOT RUN) | Note (optional: test record name) |
 |---|---|---|
 | M03-T1 | PASS (owner) | `TEST M03 Deal 1`: Stagnation_Alert_At set by hand to Nov 4 11:30 → `WF_Deals_DateNoActivity_Alert` scheduled 11:30, email received. **Owner's manager: NOT RUN** — no other users yet, owner has no Reporting To. |
+| M03-T1 re-run (F9, Round 3) | PASS | 2026-11-04 after Eid switched to Reporting Hierarchy. Recipients in `WF_Deals_DateNoActivity_Alert` = Owner + Owner's Manager (checked). Owner Ahmed marwan → Reporting Manager Ammar Esmail. `TEST M03 Deal 1`: Stagnation_Alert_At = Nov 4 03:27 PM → email "Deal with no recent activity: TEST M03 Deal 1" scheduled 03:27, received by the owner (03:28) and by Ammar Esmail (seen). |
 | M03-T2 | PASS | `TEST M03 Deal 2`: Stagnant_At set by hand to Nov 4 11:30 → Is_Stagnant = true. Call 11:31 → via `dl_update_last_progress_calls`: Last_Progress_At 11:31, Is_Stagnant true → false, Stagnation_Alert_At Nov 11 11:31, Stagnant_At Dec 4 11:31. |
 | Standalone Execute | PASS | `dl_update_last_progress` run on `TEST M03 Deal 2` → "OK", Stagnation_Alert_At Nov 11 10:53, Stagnant_At Dec 4 10:53 (7 / 30 read from Cfg_Settings). |
 | Wrapper — Calls | PASS | `TEST M03 Deal 1` Call 11:05 → 3 dates set. |
@@ -42,7 +43,7 @@ Developer: Marwan · Date: 2026-11-04 · Status: Review · Mid-check: `marwan/re
 
 ## Questions / blockers
 1. **Deleted function copy (F6):** the copy of `dl_update_last_progress` not linked to any workflow was deleted before I knew the delete-by-ID rule needed its ID (UI shows no IDs). Please confirm via MCP it was one of 7668347000000803052 / …803068 / …803084.
-2. **Owner's manager** in the alert: not testable until a user with Reporting To exists.
+2. ~~Owner's manager~~ — closed by F9 (PASS above).
 3. `Big Deal Rule` (org sample, inactive): if activated, it also runs on every progress update (function uses trigger workflow).
 
 ## Test records (not deleted)

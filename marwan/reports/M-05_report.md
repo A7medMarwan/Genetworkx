@@ -42,8 +42,8 @@ Developer: Marwan · Date: 2026-11-04 · Status: Review · Eid away 2026-11-04: 
 ## Tests
 | Test ID | Result (PASS / FAIL / NOT RUN) | Note (optional: test record name) |
 |---|---|---|
-| M05-T1 | NOT RUN | Built in Client Script `bom_validate_items_edit` (validation rules cannot see subform rows — Finding). Needs a non-Admin collaborator to run; none in the org. |
-| M05-T2 | NOT RUN | Needs a non-Admin user who is collaborator (none in the org). |
+| M05-T1 | PASS | 2026-11-04, Ammar Esmail moved to a non-Admin profile for the test and added to Collaborators of `BOM-0001` (owner Ahmed marwan). Changed Qty → Save refused: "Collaborators can edit Vendor Quotes only." (Client Script `bom_validate_items_edit`). |
+| M05-T2 | PASS | Same user / BoM: added a Vendor Quotes row → saved. Needed 3 fixes first — see "Fixes after the collaborator test". |
 | M05-T3 | PASS | `TEST M05 Deal 1` (not BoM in Progress) → new Standard BoM refused: "A BoM can be created only when the Deal is in BoM in Progress." |
 | Create OK | PASS | `TEST M04 Deal 1` (BoM in Progress) → `BOM-0001` created (1 item `TEST M05 Product 1`, 1 vendor quote `TEST M05 Vendor 1`). |
 | Qty > 0 (validation rule) | FAIL (Zoho limit) | `BOM-0001` Qty changed to 0 → saved. Same Finding → moved to Client Script. |
@@ -55,10 +55,15 @@ Developer: Marwan · Date: 2026-11-04 · Status: Review · Eid away 2026-11-04: 
 - Debug message inside `bom_validate_edit` (removed after the test), on `BOM-0001` with only Qty changed: the rule **runs** on edit, `record` has the header fields and `id` (keys: Status_Reason, Owner, BoM_Status, BoMs_Notes, Deal, Name, Target_Quote, BoM_Type, Connected_To__s…) but **`BoM_Items` = null**. Reading `crmAPIRequest.body` gave no message at all (no data there).
 - So: Draft-only, owner/collaborator/others and the header checks work; **checks on subform rows (collaborator changes items, Qty > 0) cannot run in a validation rule.**
 
+### Fixes after the collaborator test (2026-11-04, all Observed with debug messages, removed after)
+1. **Client Script — field names on the page:** subform rows read `Line_No` / `Qty` directly; `JSON.stringify` prints them without underscores (`LineNo`) — misleading.
+2. **Client Script — fetched record:** in `ZDK.Apps.CRM.BoMs.fetchById` the lookups are **getter methods** (`Product()`, `Owner()`), not values → the script now calls them. Before: the saved Product read as empty → every collaborator save was refused (T2 failed). Also wrapped in try/catch: a script error used to block the save with no message.
+3. **`bom_validate_edit` — request data:** the validation request sends `Collaborators` as `""` (text) and lookups as JSON text → "Mismatch of data type expression. Expected List but found String" (Functions → Failures). Now the Collaborators / items comparisons run only when a list is sent.
+
 ## Questions / blockers
 1. **T1 enforced by Client Script (UI only, Eid away — decided with Marwan).** Validation rules do not receive subform rows (Finding). API / import edits are not covered; M-07 locks the BoM after Submit. OK, or also a workflow that restores items?
 2. **Qty > 0** enforced by the Client Script in the UI; M-06 `bom_calculate` also blocks Qty ≤ 0 (spec) for API / import data.
-3. **T1 / T2 / sharing need a non-Admin user** (none in the org; the Admin passes the permission checks). Allow a temporary profile change as in A-06, or wait for real users?
+3. **Real share still NOT RUN:** T1 / T2 ran with Ammar on a temporary non-Admin profile (he sees the BoM as owner's Reporting Manager). The manual share to a non-Admin collaborator who is outside the hierarchy is still not tested.
 4. **Removing a collaborator** does not remove the share (task only says share). Revoke too?
 5. **Collaborators from other profiles** (e.g. Procurement) have View only on BoMs → cannot edit Vendor Quotes. Give Edit to more profiles?
 6. **Check when a non-Admin user exists:** does a user in the Collaborators field see a Private BoM without the manual share? (Zoho normally gives access only to Owner, role hierarchy, sharing rules and manual share — Not Verified in this org.) If yes, the share function can be dropped.
