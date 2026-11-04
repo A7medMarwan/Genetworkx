@@ -26,7 +26,10 @@ Developer: Marwan · Date: 2026-11-04 · Status: In Progress · Eid away 2026-11
 | Data sharing (BoMs) | org setting | — | Private. |
 | bom_validate_create | validation rule (function, on field Deal, Save Only) | `bom_validate_create` | Phase + creator role (Cfg_Opportunity_Types.BoM_Creator) on create. Code: `src/deluge/bom_validate_create.dg`. |
 | bom_validate_edit | validation rule (function, on field BoM Type, Save Only) | `bom_validate_edit` | Draft only; owner / Admin all; collaborators header unchanged; others blocked. Zoho: one validation rule per field → second rule on BoM Type. Code: `src/deluge/bom_validate_edit.dg`. |
-| bom_validate_items / bom_validate_items_edit | Client Script (BoMs, Standard, Create page / Edit page, Page Event onSave) | `bom_validate_items`, `bom_validate_items_edit` | Qty > 0 on every item line; on edit a collaborator (not owner / Admin) cannot change BoM Items (Line No, Product, Qty). UI only (does not run on API / import). Code: `marwan/client_scripts/bom_validate_items.js` (same code in both scripts). |
+| bom_share_collaborators | function (automation, `Int bom_id`) | `bom_share_collaborators` | Reads Collaborators via API v6 (getRecordById returns null for Multi-User — Observed) and shares the BoM `read_write`, `type private`, `shared_with {id, type users}` with each collaborator except the owner (`POST /crm/v6/BoMs/{id}/actions/share`, conn_crm). Code: `src/deluge/bom_share_collaborators.dg`. |
+| WF_BoMs_CollaboratorsChange_Share | workflow (BoMs, Create or Edit, Collaborators modified) | `WF_BoMs_CollaboratorsChange_Share` | Function `bom_share_collaborators`, bom_id = BoMs - BoM Id. |
+| conn_crm scope | connection (owned by A-05/A-06) | `conn_crm` | Scope `ZohoCRM.share.ALL` added (task Clarification), connection re-authorized. Ammar informed. |
+| bom_validate_items / bom_validate_items_edit / bom_validate_items_clone | Client Script (BoMs, Standard, Create / Edit / Clone page, Page Event onSave) | `bom_validate_items`, `bom_validate_items_edit`, `bom_validate_items_clone` | Qty > 0 on every item line; on edit a collaborator (not owner / Admin) cannot change BoM Items (Line No, Product, Qty). UI only (does not run on API / import). Code: `marwan/client_scripts/bom_validate_items.js` (same code in all 3 scripts). |
 | Vendor Quotes | subform | `Vendor_Quotes` | Primary field Vendors. Fields: `Line_No` (Number, req) · `Vendors` (Lookup Vendors, req) · `Unit_Price` (Currency, req) · `Vendor_Notes` (Single Line 255). |
 
 ## Deviations from the task
@@ -44,7 +47,8 @@ Developer: Marwan · Date: 2026-11-04 · Status: In Progress · Eid away 2026-11
 | M05-T3 | PASS | `TEST M05 Deal 1` (not BoM in Progress) → new Standard BoM refused: "A BoM can be created only when the Deal is in BoM in Progress." |
 | Create OK | PASS | `TEST M04 Deal 1` (BoM in Progress) → `BOM-0001` created (1 item `TEST M05 Product 1`, 1 vendor quote `TEST M05 Vendor 1`). |
 | Qty > 0 (validation rule) | FAIL (Zoho limit) | `BOM-0001` Qty changed to 0 → saved. Same Finding → moved to Client Script. |
-| Qty > 0 (Client Script) | PASS | Create page and Edit page (`BOM-0001`): Qty 0 → "Qty must be greater than 0 on every item line.", not saved; Qty 2 → saved (Admin passes). Client Script does not run on Quick Create (Zoho FAQ) → full Create page only. |
+| Qty > 0 (Client Script) | PASS | Create page and Edit page (`BOM-0001`): Qty 0 → "Qty must be greater than 0 on every item line.", not saved; Qty 2 → saved (Admin passes). Client Script does not run on Quick Create (Zoho FAQ) → full Create page only. Clone page script added and checked in the preview (Qty 0 blocked). |
+| Share with collaborators | PASS (call) / NOT RUN (real share) | `BOM-0002` (collaborators Mohamed Gad, Ammar Esmail): workflow called the function (Timeline). Execute → API format accepted after 2 fixes (`type: private`, `shared_with`); final answer `INVALID_DATA — cannot share to the user` for both. Likely both users are Administrators (they see every record, nothing to share) — Not Verified. A real share needs a non-Admin user. |
 
 ### Finding — validation rules do not see subform data (Observed 2026-11-04)
 - Zoho allows one validation rule per field; a function rule must pick a field → `bom_validate_create` on Deal, `bom_validate_edit` on BoM Type, both "Save Only".
@@ -55,7 +59,8 @@ Developer: Marwan · Date: 2026-11-04 · Status: In Progress · Eid away 2026-11
 1. **T1 enforced by Client Script (UI only, Eid away — decided with Marwan).** Validation rules do not receive subform rows (Finding). API / import edits are not covered; M-07 locks the BoM after Submit. OK, or also a workflow that restores items?
 2. **Qty > 0** enforced by the Client Script in the UI; M-06 `bom_calculate` also blocks Qty ≤ 0 (spec) for API / import data.
 3. **T1 / T2 / sharing need a non-Admin user** (none in the org; the Admin passes the permission checks). Allow a temporary profile change as in A-06, or wait for real users?
-4. **Collaborators from other profiles** (e.g. Procurement) have View only on BoMs → cannot edit Vendor Quotes. Give Edit to more profiles?
+4. **Removing a collaborator** does not remove the share (task only says share). Revoke too?
+5. **Collaborators from other profiles** (e.g. Procurement) have View only on BoMs → cannot edit Vendor Quotes. Give Edit to more profiles?
 
 ## Placeholders still open
 - (none)
