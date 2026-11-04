@@ -7,11 +7,21 @@ if(bom_id == null)
 {
 	return;
 }
-bom_rec = zoho.crm.getRecordById("BoMs",bom_id.toLong());
-if(bom_rec == null || bom_rec.get("id") == null)
+// getRecordById returns the Multi-User field as null (Observed) -> read it through API v6
+// Each row: {"id": <link id>, "Collaborators": {"name", "id": <user id>}}
+bom_resp = invokeurl
+[
+	url :"https://www.zohoapis.com/crm/v6/BoMs/" + bom_id.toString() + "?fields=Collaborators,Owner"
+	type :GET
+	connection:"conn_crm"
+];
+bom_data = bom_resp.get("data");
+if(bom_data == null || bom_data.size() == 0)
 {
+	info "bom_share_collaborators: BoM not found: " + bom_resp;
 	return;
 }
+bom_rec = bom_data.get(0);
 owner_id = "";
 if(bom_rec.get("Owner") != null)
 {
@@ -20,16 +30,20 @@ if(bom_rec.get("Owner") != null)
 share_list = List();
 for each  c in ifnull(bom_rec.get("Collaborators"),List())
 {
-	c_id = c.get("id").toString();
-	if(c_id != owner_id)
+	c_user = c.get("Collaborators");
+	if(c_user != null)
 	{
-		user_map = Map();
-		user_map.put("id",c_id);
-		share_row = Map();
-		share_row.put("user",user_map);
-		share_row.put("permission","read_write");
-		share_row.put("share_related_records",false);
-		share_list.add(share_row);
+		c_id = c_user.get("id").toString();
+		if(c_id != owner_id)
+		{
+			user_map = Map();
+			user_map.put("id",c_id);
+			share_row = Map();
+			share_row.put("user",user_map);
+			share_row.put("permission","read_write");
+			share_row.put("share_related_records",false);
+			share_list.add(share_row);
+		}
 	}
 }
 if(share_list.size() == 0)

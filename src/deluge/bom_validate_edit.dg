@@ -56,18 +56,26 @@ if(old_rec.get("Owner") != null && old_rec.get("Owner").get("id").toString() == 
 {
 	return response;
 }
-is_collaborator = false;
-collabs = old_rec.get("Collaborators");
-if(collabs != null)
+// getRecordById returns the Multi-User field as null (Observed) -> read it through API v6
+// Each row: {"id": <link id>, "Collaborators": {"name", "id": <user id>}}
+collab_resp = invokeurl
+[
+	url :"https://www.zohoapis.com/crm/v6/BoMs/" + rec.get("id").toString() + "?fields=Collaborators"
+	type :GET
+	connection:"conn_crm"
+];
+old_ids = List();
+if(collab_resp.get("data") != null && collab_resp.get("data").size() > 0)
 {
-	for each  c in collabs
+	for each  c in ifnull(collab_resp.get("data").get(0).get("Collaborators"),List())
 	{
-		if(c.get("id").toString() == user_id)
+		if(c.get("Collaborators") != null)
 		{
-			is_collaborator = true;
+			old_ids.add(c.get("Collaborators").get("id").toString());
 		}
 	}
 }
+is_collaborator = old_ids.contains(user_id);
 if(!is_collaborator)
 {
 	response.put("status","error");
@@ -109,20 +117,24 @@ for each  f in header_fields
 // Collaborator: the collaborator list must not change
 if(rec.containsKey("Collaborators"))
 {
+	// New value can come as user ids, {"id"} or {"Collaborators": {"id"}} rows
 	new_ids = List();
 	for each  c in ifnull(rec.get("Collaborators"),List())
 	{
 		c_txt = c.toString();
 		if(c_txt.startsWith("{"))
 		{
-			c_txt = ifnull(c.toMap().get("id"),"").toString();
+			c_map = c.toMap();
+			if(c_map.get("Collaborators") != null)
+			{
+				c_txt = ifnull(c_map.get("Collaborators").get("id"),"").toString();
+			}
+			else
+			{
+				c_txt = ifnull(c_map.get("id"),"").toString();
+			}
 		}
 		new_ids.add(c_txt);
-	}
-	old_ids = List();
-	for each  c in ifnull(collabs,List())
-	{
-		old_ids.add(c.get("id").toString());
 	}
 	if(new_ids.sort().toString(",") != old_ids.sort().toString(","))
 	{
