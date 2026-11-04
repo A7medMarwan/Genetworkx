@@ -1,6 +1,6 @@
 string standalone.shr_gov_log_event(string module, string record_id, string event_type, string reason, map before, map after)
 {
-	// Task: A-05 | Author: Ammar | Status: UNTESTED (T1 button test pending Eid)
+	// Task: A-05 | Author: Ammar | Status: TESTED (A05-T1/T3 via Execute in the function editor; button test run by a non-owner user still NOT RUN, pending Eid)
 	// Contract (shared/SHARED_FUNCTIONS.md): creates ONE row in Governance_Log. Never edits or deletes.
 	// Actor = current user: user id looked up from zoho.loginuserid (email) through connection conn_crm.
 	// If the lookup fails the log is still written: Actor stays empty and the email goes at the start of Reason.

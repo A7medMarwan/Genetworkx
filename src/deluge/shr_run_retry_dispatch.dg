@@ -1,6 +1,6 @@
 void automation.shr_run_retry_dispatch(Int log_id)
 {
-	// Task: A-06 (extra Automation wrapper approved by Eid, 2026-11-03) | Author: Ammar | Status: UNTESTED
+	// Task: A-06 (extra Automation wrapper approved by Eid, 2026-11-03) | Author: Ammar | Status: TESTED (fired by WF_Integration_Log_DateRetry_Run on TEST_A06_KEY3, 2026-11-03 19:03 and 19:18)
 	// Why: the date workflow WF_Integration_Log_DateRetry_Run only lists Automation functions, shr_retry_dispatch is Standalone.
 	// Only job: pass the Integration_Log record id to standalone.shr_retry_dispatch. No logic here.
 	standalone.shr_retry_dispatch(log_id.toString());

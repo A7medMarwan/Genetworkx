@@ -1,6 +1,6 @@
 string standalone.shr_retry_dispatch(string log_id)
 {
-	// Task: A-06 | Author: Ammar | Status: UNTESTED
+	// Task: A-06 | Author: Ammar | Status: TESTED (fired by WF_Integration_Log_DateRetry_Run on TEST_A06_KEY3, 2026-11-03 19:03 and 19:18)
 	// Contract (ammar/reviews/A-06_review.md decision 5): called by the date workflow WF_Integration_Log_DateRetry_Run.
 	// Deluge cannot call a function by name, so Retry_Function is matched with an explicit if/else.
 	// Each real integration adds ONE branch here later. For now only the test branch exists.
