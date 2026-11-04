@@ -1,8 +1,9 @@
 void automation.bom_share_collaborators(Int bom_id)
 {
 // Task: M-05 | Author: Marwan | Status: UNTESTED
-// Called by WF_BoMs_CollaboratorsChange_Share (BoMs create / Collaborators modified).
-// BoMs are Private: shares the BoM Read/Write with every collaborator (not the owner) via the CRM record-sharing API (conn_crm).
+// Called by WF_BoMs_Create_Share (create) and WF_BoMs_CollaboratorsChange_Share (Collaborators modified).
+// BoMs are Private: the BoM is shared Read/Write with exactly the current collaborators (not the owner) via the CRM record-sharing API (conn_crm).
+// Removed collaborators lose access (Eid, M-05 answers Q4): all shares are revoked first, then the current list is shared again.
 if(bom_id == null)
 {
 	return;
@@ -49,6 +50,14 @@ for each  c in ifnull(bom_rec.get("Collaborators"),List())
 		}
 	}
 }
+// Revoke every current share of this BoM (also covers removed collaborators)
+revoke_resp = invokeurl
+[
+	url :"https://www.zohoapis.com/crm/v6/BoMs/" + bom_id.toString() + "/actions/share"
+	type :DELETE
+	connection:"conn_crm"
+];
+info "bom_share_collaborators revoke: " + revoke_resp;
 if(share_list.size() == 0)
 {
 	return;
