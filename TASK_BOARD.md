@@ -47,5 +47,5 @@ Only Eid sets **Ready**. Developers set In Progress / Review.
 | G-09 | Gad | Quotation Edits After Accept | G-06, M-13 | Not Started | |
 | G-10 | Gad | Service Agreements + Books recurring | G-04, A-07 | Not Started | |
 | G-11 | Gad | Renewals + On-demand balance | G-10 | Not Started | |
-| G-12 | Gad | Sales Targets + KPI data + Incentives | M-01 | Review | Built + G12-T1 PASS; Incentives not found in org (report Q1) |
+| G-12 | Gad | Sales Targets + KPI data + Incentives | M-01 | Review | Built + G12-T1 PASS (7 steps, edit-only Year/Rep included); Incentives installed by Eid 2026-11-04, no plans (CQ-34) |
 | G-13 | Gad | SPIKE-01 cleanup (delete TEST_ items) | G-01 | **Ready** | Verified via MCP 2026-11-03; 6 Deals deleted by mistake, restored by Eid |
