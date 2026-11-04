@@ -9,9 +9,22 @@ Developer: Marwan · Date: 2026-11-04 · Status: In Progress · Eid away 2026-11
 | Default Billing Type | field (Pick List) on Products | `Default_Billing_Type` | One-time · Recurring, default One-time. |
 | Business Line | field (Pick List, Global Set Business_Line) on Products | `Business_Line` | Global Set from A-03. |
 | Books ID | field (Single Line 30) on Products | `Books_ID` | RO non-Admin. Filled by Gad in G-02 (Products sync). |
+| BoMs | module (custom) | `BoMs` | Singular BoM. |
+| BoM No | primary field (Auto-Number BOM-0001) | `Name` | Hidden on create/edit (Zoho). |
+| Deal | Lookup → Deals | `Deal` | Mandatory. BoM Info. |
+| BoM Type | Pick List | `BoM_Type` | Standard (default) · Supplementary, mandatory. |
+| Target Quote | Lookup → Quotes | `Target_Quote` | |
+| BoM Status | Pick List | `BoM_Status` | Draft (default) · Pending Approval · Completed · Cancelled. RO non-Admin. **Not mandatory**: Zoho does not allow mandatory + read only together; default Draft fills it on create. |
+| Collaborators | Multi-User | `Collaborators` | |
+| BoM Owner | standard | `Owner` | Creator owns the BoM. |
+| Total Cost | Currency | `Total_Cost` | Totals, RO non-Admin. |
+| Notes | Multi-line Small | `BoMs_Notes` | Zoho refused the label "Notes" (system keyword — related list) → closest label used (FIELD_DICTIONARY header rule). |
+| Status Reason | Multi-line Small | `Status_Reason` | Notes section. |
 
 ## Deviations from the task
-- (none yet)
+- `BoM_Status` not mandatory (Zoho: mandatory and read only cannot be combined); default Draft.
+- Zoho default fields `Currency` and `Exchange_Rate` cannot be removed (multi-currency org + Currency field Total_Cost). Email / Secondary Email / Email Opt Out → Unused (not deleted).
+- Notes field API name `BoMs_Notes` (label "Notes" refused by Zoho).
 
 ## Tests
 | Test ID | Result (PASS / FAIL / NOT RUN) | Note (optional: test record name) |
