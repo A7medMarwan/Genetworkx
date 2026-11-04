@@ -1,0 +1,66 @@
+void automation.bom_share_collaborators(Int bom_id)
+{
+// Task: M-05 | Author: Marwan | Status: UNTESTED
+// Called by WF_BoMs_CollaboratorsChange_Share (BoMs create / Collaborators modified).
+// BoMs are Private: shares the BoM Read/Write with every collaborator (not the owner) via the CRM record-sharing API (conn_crm).
+if(bom_id == null)
+{
+	return;
+}
+// getRecordById returns the Multi-User field as null (Observed) -> read it through API v6
+// Each row: {"id": <link id>, "Collaborators": {"name", "id": <user id>}}
+bom_resp = invokeurl
+[
+	url :"https://www.zohoapis.com/crm/v6/BoMs/" + bom_id.toString() + "?fields=Collaborators,Owner"
+	type :GET
+	connection:"conn_crm"
+];
+bom_data = bom_resp.get("data");
+if(bom_data == null || bom_data.size() == 0)
+{
+	info "bom_share_collaborators: BoM not found: " + bom_resp;
+	return;
+}
+bom_rec = bom_data.get(0);
+owner_id = "";
+if(bom_rec.get("Owner") != null)
+{
+	owner_id = bom_rec.get("Owner").get("id").toString();
+}
+share_list = List();
+for each  c in ifnull(bom_rec.get("Collaborators"),List())
+{
+	c_user = c.get("Collaborators");
+	if(c_user != null)
+	{
+		c_id = c_user.get("id").toString();
+		if(c_id != owner_id)
+		{
+			shared_with = Map();
+			shared_with.put("id",c_id);
+			shared_with.put("type","users");
+			share_row = Map();
+			share_row.put("shared_with",shared_with);
+			share_row.put("permission","read_write");
+			share_row.put("share_related_records",false);
+			// private = share with this user only (public would share with the whole org)
+			share_row.put("type","private");
+			share_list.add(share_row);
+		}
+	}
+}
+if(share_list.size() == 0)
+{
+	return;
+}
+body = Map();
+body.put("share",share_list);
+resp = invokeurl
+[
+	url :"https://www.zohoapis.com/crm/v6/BoMs/" + bom_id.toString() + "/actions/share"
+	type :POST
+	parameters:body.toString()
+	connection:"conn_crm"
+];
+info "bom_share_collaborators: " + resp;
+}

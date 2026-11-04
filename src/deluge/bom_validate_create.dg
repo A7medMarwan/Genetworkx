@@ -1,0 +1,153 @@
+Map validation_rule.bom_validate_create(String crmAPIRequest)
+{
+// Task: M-05 | Author: Marwan | Status: TESTED
+// Validation rule on BoMs (create). Edit is checked by bom_validate_edit.
+// Standard: Deal Solution_Phase = BoM in Progress. Supplementary: Target_Quote with Quote_Stage = Draft.
+// Creator role from Cfg_Opportunity_Types.BoM_Creator: Pre-Sales = Pre_Sales_Engineer; Sales = Sales_Representative / Sales_Manager; Administrator always.
+response = Map();
+response.put("status","success");
+rec = crmAPIRequest.toMap().get("record");
+if(rec == null || ifnull(rec.get("id"),"").toString() != "")
+{
+	return response;
+}
+// Qty > 0 on every item line
+items = rec.get("BoM_Items");
+if(items != null)
+{
+	for each  line in items
+	{
+		if(line.get("Qty") == null || line.get("Qty").toDecimal() <= 0)
+		{
+			response.put("status","error");
+			response.put("message","Qty must be greater than 0 on every item line.");
+			return response;
+		}
+	}
+}
+// Deal (lookup can come as a map or as the id)
+deal_val = rec.get("Deal");
+deal_id = "";
+if(deal_val != null)
+{
+	deal_id = deal_val.toString();
+	if(deal_id.startsWith("{"))
+	{
+		deal_id = ifnull(deal_val.toMap().get("id"),"").toString();
+	}
+}
+if(deal_id == "")
+{
+	response.put("status","error");
+	response.put("message","Select a Deal.");
+	return response;
+}
+deal_rec = zoho.crm.getRecordById("Deals",deal_id.toLong());
+// Phase rule
+bom_type = ifnull(rec.get("BoM_Type"),"Standard").toString();
+if(bom_type == "Supplementary")
+{
+	tq_val = rec.get("Target_Quote");
+	tq_id = "";
+	if(tq_val != null)
+	{
+		tq_id = tq_val.toString();
+		if(tq_id.startsWith("{"))
+		{
+			tq_id = ifnull(tq_val.toMap().get("id"),"").toString();
+		}
+	}
+	if(tq_id == "")
+	{
+		response.put("status","error");
+		response.put("message","A Supplementary BoM needs a Target Quote.");
+		return response;
+	}
+	quote_rec = zoho.crm.getRecordById("Quotes",tq_id.toLong());
+	if(ifnull(quote_rec.get("Quote_Stage"),"") != "Draft")
+	{
+		response.put("status","error");
+		response.put("message","A Supplementary BoM can be created only for a Target Quote in Draft.");
+		return response;
+	}
+}
+else
+{
+	if(ifnull(deal_rec.get("Solution_Phase"),"") != "BoM in Progress")
+	{
+		response.put("status","error");
+		response.put("message","A BoM can be created only when the Deal is in BoM in Progress.");
+		return response;
+	}
+}
+// Current user: profile + role API name (zoho.loginuserid is the email)
+user_resp = invokeurl
+[
+	url :"https://www.zohoapis.com/crm/v6/users/search?email=" + encodeUrl(zoho.loginuserid)
+	type :GET
+	connection:"conn_crm"
+];
+user_list = user_resp.get("users");
+if(user_list == null || user_list.size() == 0)
+{
+	info "bom_validate_create: user lookup failed: " + user_resp;
+	response.put("status","error");
+	response.put("message","Your user was not found. Please contact the administrator.");
+	return response;
+}
+user_rec = user_list.get(0);
+if(user_rec.get("profile") != null && user_rec.get("profile").get("name") == "Administrator")
+{
+	return response;
+}
+user_role_id = "";
+if(user_rec.get("role") != null)
+{
+	user_role_id = user_rec.get("role").get("id").toString();
+}
+user_role_api = "";
+roles_resp = invokeurl
+[
+	url :"https://www.zohoapis.com/crm/v6/settings/roles"
+	type :GET
+	connection:"conn_crm"
+];
+role_list = roles_resp.get("roles");
+if(role_list != null)
+{
+	for each  r in role_list
+	{
+		if(r.get("id").toString() == user_role_id)
+		{
+			user_role_api = r.get("api_name");
+		}
+	}
+}
+// Allowed roles from config
+opp_type = ifnull(deal_rec.get("Opportunity_Type"),"").trim();
+cfg_rows = zoho.crm.searchRecords("Cfg_Opportunity_Types","(Name:equals:" + opp_type + ")");
+if(cfg_rows == null || cfg_rows.size() == 0)
+{
+	response.put("status","error");
+	response.put("message","No BoM creator is set for Opportunity Type " + opp_type + " (Cfg Opportunity Types).");
+	return response;
+}
+creator = ifnull(cfg_rows.get(0).get("BoM_Creator"),"");
+allowed = List();
+if(creator == "Pre-Sales")
+{
+	allowed.add("Pre_Sales_Engineer");
+}
+else if(creator == "Sales")
+{
+	allowed.add("Sales_Representative");
+	allowed.add("Sales_Manager");
+}
+if(!allowed.contains(user_role_api))
+{
+	response.put("status","error");
+	response.put("message","For " + opp_type + " Deals the BoM is created by " + creator + ".");
+	return response;
+}
+return response;
+}

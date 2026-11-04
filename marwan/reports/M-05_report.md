@@ -1,0 +1,67 @@
+# Report — M-05 — BoMs module + subforms + permissions
+Developer: Marwan · Date: 2026-11-04 · Status: Review · Eid away 2026-11-04: questions collected here
+
+## Built
+| Item | Type (module/field/function/workflow/blueprint/button/config row) | Actual API name | Notes |
+|---|---|---|---|
+| Waste % | field (Percent) on Products | `Waste_Percent` | Default 0. |
+| Item Type | field (Pick List) on Products | `Item_Type` | Goods · Service, mandatory. |
+| Default Billing Type | field (Pick List) on Products | `Default_Billing_Type` | One-time · Recurring, default One-time. |
+| Business Line | field (Pick List, Global Set Business_Line) on Products | `Business_Line` | Global Set from A-03. |
+| Books ID | field (Single Line 30) on Products | `Books_ID` | RO non-Admin. Filled by Gad in G-02 (Products sync). |
+| BoMs | module (custom) | `BoMs` | Singular BoM. |
+| BoM No | primary field (Auto-Number BOM-0001) | `Name` | Hidden on create/edit (Zoho). |
+| Deal | Lookup → Deals | `Deal` | Mandatory. BoM Info. |
+| BoM Type | Pick List | `BoM_Type` | Standard (default) · Supplementary, mandatory. |
+| Target Quote | Lookup → Quotes | `Target_Quote` | |
+| BoM Status | Pick List | `BoM_Status` | Draft (default) · Pending Approval · Completed · Cancelled. RO non-Admin. **Not mandatory**: Zoho does not allow mandatory + read only together; default Draft fills it on create. |
+| Collaborators | Multi-User | `Collaborators` | |
+| BoM Owner | standard | `Owner` | Creator owns the BoM. |
+| Total Cost | Currency | `Total_Cost` | Totals, RO non-Admin. |
+| Notes | Multi-line Small | `BoMs_Notes` | Zoho refused the label "Notes" (system keyword — related list) → closest label used (FIELD_DICTIONARY header rule). |
+| Status Reason | Multi-line Small | `Status_Reason` | Notes section. |
+| BoM Items | subform | `BoM_Items` | Primary field Product. Fields: `Line_No` (Number, req) · `Product` (Lookup Products, req) · `Qty` (Decimal, req) · `Waste_Percent` (Percent, RO) · `Qty_incl_Waste` (Decimal, RO) · `Selected_Vendor` (Lookup Vendors, RO) · `Vendor_Unit_Price` (Currency, RO) · `Line_Cost` (Currency, RO). |
+| LR BoMs TargetQuote | layout rule | `LR BoMs TargetQuote` | BoM Type is Supplementary → show Target Quote. Zoho refuses `_` in layout rule names → spaces. |
+| Profile permissions (BoMs) | profiles | — | Pre_Sales_Engineer, Sales_Representative, Sales_Manager: View/Create/Edit. Other 7 non-Admin profiles: View. Delete OFF for every non-Admin profile. |
+| Data sharing (BoMs) | org setting | — | Private. |
+| bom_validate_create | validation rule (function, on field Deal, Save Only) | `bom_validate_create` | Phase + creator role (Cfg_Opportunity_Types.BoM_Creator) on create. Code: `src/deluge/bom_validate_create.dg`. |
+| bom_validate_edit | validation rule (function, on field BoM Type, Save Only) | `bom_validate_edit` | Draft only; owner / Admin all; collaborators header unchanged; others blocked. Zoho: one validation rule per field → second rule on BoM Type. Code: `src/deluge/bom_validate_edit.dg`. |
+| bom_share_collaborators | function (automation, `Int bom_id`) | `bom_share_collaborators` | Reads Collaborators via API v6 (getRecordById returns null for Multi-User — Observed) and shares the BoM `read_write`, `type private`, `shared_with {id, type users}` with each collaborator except the owner (`POST /crm/v6/BoMs/{id}/actions/share`, conn_crm). Code: `src/deluge/bom_share_collaborators.dg`. |
+| WF_BoMs_CollaboratorsChange_Share | workflow (BoMs, Create or Edit, Collaborators modified) | `WF_BoMs_CollaboratorsChange_Share` | Function `bom_share_collaborators`, bom_id = BoMs - BoM Id. |
+| conn_crm scope | connection (owned by A-05/A-06) | `conn_crm` | Scope `ZohoCRM.share.ALL` added (task Clarification), connection re-authorized. Ammar informed. |
+| bom_validate_items / bom_validate_items_edit / bom_validate_items_clone | Client Script (BoMs, Standard, Create / Edit / Clone page, Page Event onSave) | `bom_validate_items`, `bom_validate_items_edit`, `bom_validate_items_clone` | Qty > 0 on every item line; on edit a collaborator (not owner / Admin) cannot change BoM Items (Line No, Product, Qty). UI only (does not run on API / import). Code: `marwan/client_scripts/bom_validate_items.js` (same code in all 3 scripts). |
+| Vendor Quotes | subform | `Vendor_Quotes` | Primary field Vendors. Fields: `Line_No` (Number, req) · `Vendors` (Lookup Vendors, req) · `Unit_Price` (Currency, req) · `Vendor_Notes` (Single Line 255). |
+
+## Deviations from the task
+- `BoM_Status` not mandatory (Zoho: mandatory and read only cannot be combined); default Draft.
+- Zoho default fields `Currency` and `Exchange_Rate` cannot be removed (multi-currency org + Currency field Total_Cost). Email / Secondary Email / Email Opt Out → Unused (not deleted).
+- Notes field API name `BoMs_Notes` (label "Notes" refused by Zoho).
+- Vendor_Quotes: `Vendors` instead of Vendor (name reserved by Zoho), `Vendor_Notes` instead of Notes.
+- Zoho requires a primary field per subform: Product (BoM Items), Vendors (Vendor Quotes).
+
+## Tests
+| Test ID | Result (PASS / FAIL / NOT RUN) | Note (optional: test record name) |
+|---|---|---|
+| M05-T1 | NOT RUN | Built in Client Script `bom_validate_items_edit` (validation rules cannot see subform rows — Finding). Needs a non-Admin collaborator to run; none in the org. |
+| M05-T2 | NOT RUN | Needs a non-Admin user who is collaborator (none in the org). |
+| M05-T3 | PASS | `TEST M05 Deal 1` (not BoM in Progress) → new Standard BoM refused: "A BoM can be created only when the Deal is in BoM in Progress." |
+| Create OK | PASS | `TEST M04 Deal 1` (BoM in Progress) → `BOM-0001` created (1 item `TEST M05 Product 1`, 1 vendor quote `TEST M05 Vendor 1`). |
+| Qty > 0 (validation rule) | FAIL (Zoho limit) | `BOM-0001` Qty changed to 0 → saved. Same Finding → moved to Client Script. |
+| Qty > 0 (Client Script) | PASS | Create page and Edit page (`BOM-0001`): Qty 0 → "Qty must be greater than 0 on every item line.", not saved; Qty 2 → saved (Admin passes). Client Script does not run on Quick Create (Zoho FAQ) → full Create page only. Clone page script added and checked in the preview (Qty 0 blocked). |
+| Share with collaborators | PASS (call) / NOT RUN (real share) | `BOM-0002` (collaborators Mohamed Gad, Ammar Esmail): workflow called the function (Timeline). Execute → API format accepted after 2 fixes (`type: private`, `shared_with`); final answer `INVALID_DATA — cannot share to the user` for both. Both users have the Administrator profile (checked) — Admins see every record, so Zoho refuses to share to them. A real share needs a non-Admin user. |
+
+### Finding — validation rules do not see subform data (Observed 2026-11-04)
+- Zoho allows one validation rule per field; a function rule must pick a field → `bom_validate_create` on Deal, `bom_validate_edit` on BoM Type, both "Save Only".
+- Debug message inside `bom_validate_edit` (removed after the test), on `BOM-0001` with only Qty changed: the rule **runs** on edit, `record` has the header fields and `id` (keys: Status_Reason, Owner, BoM_Status, BoMs_Notes, Deal, Name, Target_Quote, BoM_Type, Connected_To__s…) but **`BoM_Items` = null**. Reading `crmAPIRequest.body` gave no message at all (no data there).
+- So: Draft-only, owner/collaborator/others and the header checks work; **checks on subform rows (collaborator changes items, Qty > 0) cannot run in a validation rule.**
+
+## Questions / blockers
+1. **T1 enforced by Client Script (UI only, Eid away — decided with Marwan).** Validation rules do not receive subform rows (Finding). API / import edits are not covered; M-07 locks the BoM after Submit. OK, or also a workflow that restores items?
+2. **Qty > 0** enforced by the Client Script in the UI; M-06 `bom_calculate` also blocks Qty ≤ 0 (spec) for API / import data.
+3. **T1 / T2 / sharing need a non-Admin user** (none in the org; the Admin passes the permission checks). Allow a temporary profile change as in A-06, or wait for real users?
+4. **Removing a collaborator** does not remove the share (task only says share). Revoke too?
+5. **Collaborators from other profiles** (e.g. Procurement) have View only on BoMs → cannot edit Vendor Quotes. Give Edit to more profiles?
+6. **Check when a non-Admin user exists:** does a user in the Collaborators field see a Private BoM without the manual share? (Zoho normally gives access only to Owner, role hierarchy, sharing rules and manual share — Not Verified in this org.) If yes, the share function can be dropped.
+
+## Placeholders still open
+- (none)
