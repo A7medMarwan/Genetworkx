@@ -1,6 +1,6 @@
 string standalone.shr_integration_log(string target, string operation, string source_module, string source_id, string idempotency_key, map payload, map response, string status, string retry_function)
 {
-	// Task: A-06 | Author: Ammar | Status: TESTED 2026-11-04 (round 2: 9th parameter retry_function - create writes it, update with empty keeps it, Attempts 1 -> 2 on same key; non-Admin user check not run yet; earlier version: create, update by key and Success no-op OK; non-Admin user check not run yet)
+	// Task: A-06 | Author: Ammar | Status: TESTED 2026-11-04 (round 2: 9th parameter retry_function - create writes it, update with empty keeps it, Attempts 1 -> 2 on same key; non-Admin user check PASSED with Eid 2026-11-04; earlier version: create, update by key and Success no-op OK)
 	// Contract (shared/SHARED_FUNCTIONS.md + ammar/reviews/A-06_review.md decisions 3 and 4): writes ONE attempt into Integration_Log.
 	// Row with the same Idempotency_Key:
 	//   Status = Success -> nothing is changed, its id is returned.
