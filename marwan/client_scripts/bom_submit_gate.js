@@ -20,7 +20,8 @@ function lookupName(o, field) {
     if (typeof v === 'function') {
         v = v.call(o);
     }
-    return (v && typeof v === 'object') ? String(v.name || '') : '';
+    // The getter can return a record of the looked-up module (Products -> Product_Name), not {id, name}
+    return (v && typeof v === 'object') ? String(pick(v, ['name', 'Product_Name', '_Product_Name'])) : '';
 }
 
 try {
