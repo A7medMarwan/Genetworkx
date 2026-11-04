@@ -22,41 +22,48 @@ if (user.profile && user.profile.name === 'Administrator') {
     return true;
 }
 
-// ZDK objects do not always expose their fields as plain properties (LineNo, ProductLookupId, Owner read as undefined
-// although JSON.stringify shows them — Observed), so read them from a plain JSON copy.
-function plain(obj) {
-    return obj ? JSON.parse(JSON.stringify(obj)) : {};
-}
-// Lookup id: <Field>LookupId, or <Field>.id, or <Field> as text
-function lookupId(o, field) {
-    if (o[field + 'LookupId']) {
-        return String(o[field + 'LookupId']);
+// First value that is set among several property names (ZDK names vary: Line_No / LineNo / _Line_No)
+function pick(o, names) {
+    for (var n = 0; n < names.length; n++) {
+        if (o && o[names[n]] !== undefined && o[names[n]] !== null && o[names[n]] !== '') {
+            return o[names[n]];
+        }
     }
-    var v = o[field];
+    return '';
+}
+// Lookup id: the object {id, name} on the page, <Field>_Lookup_Id on a fetched record (ZDK)
+function lookupId(o, field) {
+    var v = pick(o, [field, '_' + field]);
     if (v && typeof v === 'object') {
         return String(v.id || '');
     }
-    return v ? String(v) : '';
+    if (v) {
+        return String(v);
+    }
+    return String(pick(o, [field + '_Lookup_Id', field + 'LookupId', '_' + field + '_Lookup_Id']));
 }
-
-var saved = plain(ZDK.Apps.CRM.BoMs.fetchById($Page.record_id));
-if (lookupId(saved, 'Owner') === String(user.id)) {
-    return true;
-}
-
 // Line No | Product id | Qty, sorted, so only real changes count
 function itemKeys(rows) {
     var keys = [];
-    (rows || []).forEach(function (row) {
-        var r = plain(row);
-        var lineNo = (r.LineNo !== undefined) ? r.LineNo : r.Line_No;
-        keys.push(String(lineNo) + '|' + lookupId(r, 'Product') + '|' + Number(r.Qty));
+    (rows || []).forEach(function (r) {
+        keys.push(String(pick(r, ['Line_No', 'LineNo', '_Line_No'])) + '|' + lookupId(r, 'Product') + '|' + Number(pick(r, ['Qty', '_Qty'])));
     });
     return keys.sort().join(',');
 }
-var savedItems = saved.BoMItems || saved.BoM_Items || [];
-if (itemKeys(items) !== itemKeys(savedItems)) {
-    ZDK.Client.showAlert('Collaborators can edit Vendor Quotes only.');
+
+try {
+    var saved = ZDK.Apps.CRM.BoMs.fetchById($Page.record_id);
+    if (lookupId(saved, 'Owner') === String(user.id)) {
+        return true;
+    }
+    var savedItems = pick(saved, ['BoM_Items', 'BoMItems', '_BoM_Items']) || [];
+    if (itemKeys(items) !== itemKeys(savedItems)) {
+        ZDK.Client.showAlert('Collaborators can edit Vendor Quotes only.');
+        return false;
+    }
+} catch (e) {
+    // Never block silently: show the reason
+    ZDK.Client.showAlert('BoM check failed: ' + e.message);
     return false;
 }
 return true;
