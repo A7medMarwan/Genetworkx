@@ -49,6 +49,7 @@ Developer: Marwan · Date: 2026-11-04 · Status: Review (answers applied, real s
 | Qty > 0 (validation rule) | FAIL (Zoho limit) | `BOM-0001` Qty changed to 0 → saved. Same Finding → moved to Client Script. |
 | Qty > 0 (Client Script) | PASS | Create page and Edit page (`BOM-0001`): Qty 0 → "Qty must be greater than 0 on every item line.", not saved; Qty 2 → saved (Admin passes). Client Script does not run on Quick Create (Zoho FAQ) → full Create page only. Clone page script added and checked in the preview (Qty 0 blocked). |
 | Share with collaborators | PASS (call) / NOT RUN (real share) | `BOM-0002` (collaborators Mohamed Gad, Ammar Esmail): workflow called the function (Timeline). Execute → API format accepted after 2 fixes (`type: private`, `shared_with`); final answer `INVALID_DATA — cannot share to the user` for both. Both users have the Administrator profile (checked) — Admins see every record, so Zoho refuses to share to them. A real share needs a non-Admin user. |
+| Share — revoke call (Q4) | PASS (call) / NOT RUN (real) | `BOM-0004` + Mohamed Gad (Admin) via Execute: GET shares → 204 (none); DELETE without shares → 400 "No sharing through this record is available to revoke" (now skipped when there is no share); POST → "cannot share to the user" (Admin). Real add / remove needs a non-Admin user. |
 
 ### Finding — validation rules do not see subform data (Observed 2026-11-04)
 - Zoho allows one validation rule per field; a function rule must pick a field → `bom_validate_create` on Deal, `bom_validate_edit` on BoM Type, both "Save Only".
@@ -60,7 +61,6 @@ Developer: Marwan · Date: 2026-11-04 · Status: Review (answers applied, real s
 2. **Client Script — fetched record:** in `ZDK.Apps.CRM.BoMs.fetchById` the lookups are **getter methods** (`Product()`, `Owner()`), not values → the script now calls them. Before: the saved Product read as empty → every collaborator save was refused (T2 failed). Also wrapped in try/catch: a script error used to block the save with no message.
 3. **`bom_validate_edit` — request data:** the validation request sends `Collaborators` as `""` (text) and lookups as JSON text → "Mismatch of data type expression. Expected List but found String" (Functions → Failures). Now the Collaborators / items comparisons run only when a list is sent.
 
-| Share — revoke call (Q4) | PASS (call) / NOT RUN (real) | `BOM-0004` + Mohamed Gad (Admin) via Execute: GET shares → 204 (none); DELETE without shares → 400 "No sharing through this record is available to revoke" (now skipped when there is no share); POST → "cannot share to the user" (Admin). Real add / remove needs a non-Admin user. |
 
 ## Answers applied (`marwan/reviews/M-05_answers.md`, Eid 2026-11-04)
 | # | Done |
