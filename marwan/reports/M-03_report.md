@@ -20,7 +20,7 @@ Developer: Marwan · Date: 2026-11-04 · Status: Review · Mid-check: `marwan/re
 | WF_Meetings_Create_Progress | workflow (Meetings, Create) | `WF_Meetings_Create_Progress` | deal_id = Meetings - Related To. |
 | WF_Emails_Outgoing_Progress | workflow (Emails, Outgoing, applied to Deals) | `WF_Emails_Outgoing_Progress` | deal_id = Deals - Deal Id. Incoming email not counted. |
 | WF_Deals_DateNoActivity_Alert | workflow (Deals, Date/Time on Stagnation_Alert_At, on the date, Once) | `WF_Deals_DateNoActivity_Alert` | Stage is Discovery / Solution Design. Email Notification → Record Owner + owner's manager (Reporting To). Subject "Deal with no recent activity: {Deal Name}". No day number in the rule. |
-| WF_Deals_DateStagnant_Flag | workflow (Deals, Date/Time on Stagnant_At, on the date, Once) | `WF_Deals_DateStagnant_Flag` | Same condition. Field Update `FU_Deals_Set_Is_Stagnan` (name as saved in Zoho) → Is_Stagnant = true. |
+| WF_Deals_DateStagnant_Flag | workflow (Deals, Date/Time on Stagnant_At, on the date, Once) | `WF_Deals_DateStagnant_Flag` | Same condition. Field Update `FU_Deals_Set_Is_Stagnant` (Timeline cuts the name to …Stagnan; full name checked in Field Update Details) → Is_Stagnant = true. |
 
 ## Deviations from the task
 - **3 automation wrappers + 1 Standalone** instead of one function: Zoho links a function to workflows of one module only (Observed). Logic is in one place (Eid Round 2 F6).
@@ -43,8 +43,7 @@ Developer: Marwan · Date: 2026-11-04 · Status: Review · Mid-check: `marwan/re
 ## Questions / blockers
 1. **Deleted function copy (F6):** the copy of `dl_update_last_progress` not linked to any workflow was deleted before I knew the delete-by-ID rule needed its ID (UI shows no IDs). Please confirm via MCP it was one of 7668347000000803052 / …803068 / …803084.
 2. **Owner's manager** in the alert: not testable until a user with Reporting To exists.
-3. Field Update name saved as `FU_Deals_Set_Is_Stagnan` (last letter missing) — rename, or keep?
-4. `Big Deal Rule` (org sample, inactive): if activated, it also runs on every progress update (function uses trigger workflow).
+3. `Big Deal Rule` (org sample, inactive): if activated, it also runs on every progress update (function uses trigger workflow).
 
 ## Test records (not deleted)
 `TEST M03 Deal 1`, `TEST M03 Deal 2`, `TEST M03 Deal 3`, `TEST M03 Meeting`.
