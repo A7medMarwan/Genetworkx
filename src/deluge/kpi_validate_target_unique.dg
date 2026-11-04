@@ -1,7 +1,7 @@
 map validation_rule.kpi_validate_target_unique(string crmAPIRequest)
 {
 // Validation Rule on Sales_Targets.Quarter (Validate using Function). Argument crmAPIRequest = CRM-API-Request.
-// Task: G-12 | Author: Gad | Status: TESTED 2026-11-04 (G12-T1: 5 steps PASS, ST-0001 / ST-0002)
+// Task: G-12 | Author: Gad | Status: TESTED 2026-11-04 (G12-T1: 7 steps PASS incl. edit of Year alone / Sales Rep alone; only rule on the module)
 // FIELD_DICTIONARY §14: one Sales_Targets row per Sales Rep + Year + Quarter (G12-T1).
 // Observed (execution log 2026-11-04): Sales_Rep arrives as JSON text {"full_name","name","id"}; on Edit the own record is
 // not matched (edit of ST-0001 saved). Fallback to the saved record is kept for requests that carry only changed fields.
