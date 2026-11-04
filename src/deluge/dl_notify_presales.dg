@@ -1,7 +1,7 @@
 void automation.dl_notify_presales(Int deal_id)
 {
 // Task: M-04 | Author: Marwan | Status: UNTESTED
-// Called by BP_Deals_Stage transition Move to Solution Design (after).
+// Called by WF_Deals_StageChange_NotifyPreSales (Stage modified to Solution Design — fires on the Blueprint transition too).
 // Emails every Pre-Sales Engineer when Cfg_Opportunity_Types.PreSales_Notify = true for the Deal's Opportunity_Type.
 if(deal_id == null)
 {
