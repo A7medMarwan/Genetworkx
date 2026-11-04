@@ -21,24 +21,41 @@ var user = $Crm.user;
 if (user.profile && user.profile.name === 'Administrator') {
     return true;
 }
-var saved = ZDK.Apps.CRM.BoMs.fetchById($Page.record_id);
-// fetchById can give lookups as <Field>LookupId with the object null (Observed on subform rows)
-var ownerId = saved.OwnerLookupId || (saved.Owner && saved.Owner.id) || '';
-if (String(ownerId) === String(user.id)) {
+
+// ZDK objects do not always expose their fields as plain properties (LineNo, ProductLookupId, Owner read as undefined
+// although JSON.stringify shows them — Observed), so read them from a plain JSON copy.
+function plain(obj) {
+    return obj ? JSON.parse(JSON.stringify(obj)) : {};
+}
+// Lookup id: <Field>LookupId, or <Field>.id, or <Field> as text
+function lookupId(o, field) {
+    if (o[field + 'LookupId']) {
+        return String(o[field + 'LookupId']);
+    }
+    var v = o[field];
+    if (v && typeof v === 'object') {
+        return String(v.id || '');
+    }
+    return v ? String(v) : '';
+}
+
+var saved = plain(ZDK.Apps.CRM.BoMs.fetchById($Page.record_id));
+if (lookupId(saved, 'Owner') === String(user.id)) {
     return true;
 }
 
-// Line No | Product id | Qty, sorted, so only real changes count.
-// ZDK subform keys have no underscores (LineNo); the page gives Product {id}, fetchById gives ProductLookupId (Observed).
+// Line No | Product id | Qty, sorted, so only real changes count
 function itemKeys(rows) {
     var keys = [];
-    (rows || []).forEach(function (r) {
-        var productId = r.ProductLookupId || (r.Product && r.Product.id) || '';
-        keys.push(String(r.LineNo) + '|' + String(productId) + '|' + Number(r.Qty));
+    (rows || []).forEach(function (row) {
+        var r = plain(row);
+        var lineNo = (r.LineNo !== undefined) ? r.LineNo : r.Line_No;
+        keys.push(String(lineNo) + '|' + lookupId(r, 'Product') + '|' + Number(r.Qty));
     });
     return keys.sort().join(',');
 }
-if (itemKeys(items) !== itemKeys(saved.BoM_Items)) {
+var savedItems = saved.BoMItems || saved.BoM_Items || [];
+if (itemKeys(items) !== itemKeys(savedItems)) {
     ZDK.Client.showAlert('Collaborators can edit Vendor Quotes only.');
     return false;
 }
