@@ -16,8 +16,8 @@ Developer: Marwan · Date: 2026-11-04 · Status: Review · Eid away 2026-11-04: 
 ## Tests
 | Test ID | Result (PASS / FAIL / NOT RUN) | Note (optional: test record name) |
 |---|---|---|
-| M04-T1 | PASS (one user) | ITSM test Deal: Take → "You are now the Primary Pre-Sales for this Deal.", Primary Pre-Sales blank → Ahmed marwan (via dl_take), Governance_Log row `PreSales_Take`. Second Take → "Already taken by Ahmed marwan.", no change. **Second user NOT RUN** — no other users / no Pre-Sales users in the org yet. |
-| Notify (Build line 1) | PASS (trigger) / NOT RUN (delivery) | Same ITSM Deal moved Discovery → Solution Design 12:07 → `dl_notify_presales` called via `WF_Deals_StageChange_NotifyPreSales` (together with `dl_on_solution_design` and `dl_update_last_progress_deals`). No user has role Pre_Sales_Engineer → `shr_role_emails` returns "" → nothing to send. Email delivery NOT RUN. |
+| M04-T1 | PASS (one user) | `TEST M04 Deal 1` (ITSM): Take → "You are now the Primary Pre-Sales for this Deal.", Primary Pre-Sales blank → Ahmed marwan (via dl_take), Governance_Log row `PreSales_Take`. Second Take → "Already taken by Ahmed marwan.", no change. **Second user NOT RUN** — no other users / no Pre-Sales users in the org yet. |
+| Notify (Build line 1) | PASS (trigger) / NOT RUN (delivery) | `TEST M04 Deal 1` moved Discovery → Solution Design 12:07 → `dl_notify_presales` called via `WF_Deals_StageChange_NotifyPreSales` (together with `dl_on_solution_design` and `dl_update_last_progress_deals`). No user has role Pre_Sales_Engineer → `shr_role_emails` returns "" → nothing to send. Email delivery NOT RUN. |
 | Notify — non-ITSM | NOT RUN | Trading / Tender (PreSales_Notify = false) should send nothing; not run separately. |
 
 ## Questions / blockers
@@ -27,7 +27,7 @@ Developer: Marwan · Date: 2026-11-04 · Status: Review · Eid away 2026-11-04: 
 4. **Two clicks at the same moment:** check-then-set is not locked; both could see "empty". Not Verified — acceptable for this team size?
 
 ## Test records (not deleted)
-- ITSM test Deal used above (Primary Pre-Sales = Ahmed marwan).
+- `TEST M04 Deal 1` (ITSM, Solution Design, Primary Pre-Sales = Ahmed marwan).
 
 ## Placeholders still open
 - (none)
