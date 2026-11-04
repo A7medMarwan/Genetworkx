@@ -8,7 +8,9 @@ try {
     if (tName !== 'Submit') {
         return true;
     }
-    var result = ZDK.Apps.CRM.Functions.execute('bom_calculate', { bom_id: String($Page.record_id), mode: 'submit' });
+    // Arguments go as one JSON text in "arguments" (plain keys arrived empty: "ERROR: no BoM id." — Observed)
+    var args = { bom_id: String($Page.record_id), mode: 'submit' };
+    var result = ZDK.Apps.CRM.Functions.execute('bom_calculate', { arguments: JSON.stringify(args) });
     // A failed call must stop the Submit too (fail closed)
     if (result && result.status === 'error') {
         ZDK.Client.showAlert('Submit check failed: ' + (result.message || result.code));
