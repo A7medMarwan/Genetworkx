@@ -42,6 +42,8 @@ for each  c in ifnull(bom_rec.get("Collaborators"),List())
 			share_row.put("user",user_map);
 			share_row.put("permission","read_write");
 			share_row.put("share_related_records",false);
+			// private = share with this user only (public would share with the whole org)
+			share_row.put("type","private");
 			share_list.add(share_row);
 		}
 	}
