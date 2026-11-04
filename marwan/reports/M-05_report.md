@@ -20,11 +20,15 @@ Developer: Marwan · Date: 2026-11-04 · Status: In Progress · Eid away 2026-11
 | Total Cost | Currency | `Total_Cost` | Totals, RO non-Admin. |
 | Notes | Multi-line Small | `BoMs_Notes` | Zoho refused the label "Notes" (system keyword — related list) → closest label used (FIELD_DICTIONARY header rule). |
 | Status Reason | Multi-line Small | `Status_Reason` | Notes section. |
+| BoM Items | subform | `BoM_Items` | Primary field Product. Fields: `Line_No` (Number, req) · `Product` (Lookup Products, req) · `Qty` (Decimal, req) · `Waste_Percent` (Percent, RO) · `Qty_incl_Waste` (Decimal, RO) · `Selected_Vendor` (Lookup Vendors, RO) · `Vendor_Unit_Price` (Currency, RO) · `Line_Cost` (Currency, RO). |
+| Vendor Quotes | subform | `Vendor_Quotes` | Primary field Vendors. Fields: `Line_No` (Number, req) · `Vendors` (Lookup Vendors, req) · `Unit_Price` (Currency, req) · `Vendor_Notes` (Single Line 255). |
 
 ## Deviations from the task
 - `BoM_Status` not mandatory (Zoho: mandatory and read only cannot be combined); default Draft.
 - Zoho default fields `Currency` and `Exchange_Rate` cannot be removed (multi-currency org + Currency field Total_Cost). Email / Secondary Email / Email Opt Out → Unused (not deleted).
 - Notes field API name `BoMs_Notes` (label "Notes" refused by Zoho).
+- Vendor_Quotes: `Vendors` instead of Vendor (name reserved by Zoho), `Vendor_Notes` instead of Notes.
+- Zoho requires a primary field per subform: Product (BoM Items), Vendors (Vendor Quotes).
 
 ## Tests
 | Test ID | Result (PASS / FAIL / NOT RUN) | Note (optional: test record name) |
