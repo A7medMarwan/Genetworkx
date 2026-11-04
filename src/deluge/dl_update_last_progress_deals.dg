@@ -1,6 +1,6 @@
 void automation.dl_update_last_progress_deals(Int deal_id)
 {
-// Task: M-03 | Author: Marwan | Status: UNTESTED
+// Task: M-03 | Author: Marwan | Status: TESTED
 // Called by WF_Deals_StageChange_Progress, WF_Deals_Create_Progress, WF_Emails_Outgoing_Progress. Wrapper only: the logic is in standalone dl_update_last_progress.
 if(deal_id != null)
 {

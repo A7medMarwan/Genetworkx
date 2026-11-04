@@ -1,6 +1,6 @@
 string standalone.dl_update_last_progress(string deal_id)
 {
-// Task: M-03 | Author: Marwan | Status: UNTESTED
+// Task: M-03 | Author: Marwan | Status: TESTED
 // Called by the automation wrappers dl_update_last_progress_deals / _calls / _Meetings (one per module — Zoho links a function to one module only).
 // Sets Last_Progress_At = now, Is_Stagnant = false, Stagnation_Alert_At / Stagnant_At = now + days from Cfg_Settings.
 if(ifnull(deal_id,"").trim() == "")
