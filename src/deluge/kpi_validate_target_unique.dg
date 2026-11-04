@@ -1,0 +1,68 @@
+map validation_rule.kpi_validate_target_unique(string crmAPIRequest)
+{
+// Validation Rule on Sales_Targets.Quarter (Validate using Function). Argument crmAPIRequest = CRM-API-Request.
+// Task: G-12 | Author: Gad | Status: TESTED 2026-11-04 (G12-T1: 5 steps PASS, ST-0001 / ST-0002)
+// FIELD_DICTIONARY §14: one Sales_Targets row per Sales Rep + Year + Quarter (G12-T1).
+// Observed (execution log 2026-11-04): Sales_Rep arrives as JSON text {"full_name","name","id"}; on Edit the own record is
+// not matched (edit of ST-0001 saved). Fallback to the saved record is kept for requests that carry only changed fields.
+entityMap = crmAPIRequest.toMap().get("record");
+response = Map();
+response.put("status","success");
+info "kpi_validate_target_unique: record=" + entityMap;
+rec_id = ifnull(entityMap.get("id"),"").toString().trim();
+rep_val = entityMap.get("Sales_Rep");
+year_val = ifnull(entityMap.get("Year"),"").toString().trim();
+quarter_val = ifnull(entityMap.get("Quarter"),"").toString().trim();
+// Edit: fill values not in the request from the saved record
+if(rec_id != "" && (rep_val == null || year_val == "" || quarter_val == ""))
+{
+	old_rec = zoho.crm.getRecordById("Sales_Targets",rec_id.toLong());
+	if(rep_val == null)
+	{
+		rep_val = old_rec.get("Sales_Rep");
+	}
+	if(year_val == "")
+	{
+		year_val = ifnull(old_rec.get("Year"),"").toString().trim();
+	}
+	if(quarter_val == "")
+	{
+		quarter_val = ifnull(old_rec.get("Quarter"),"").toString().trim();
+	}
+}
+rep_id = "";
+if(rep_val != null)
+{
+	if(rep_val.toString().startsWith("{"))
+	{
+		rep_id = ifnull(rep_val.toMap().get("id"),"").toString().trim();
+	}
+	else
+	{
+		rep_id = rep_val.toString().trim();
+	}
+}
+// The three fields are mandatory in the layout; nothing to compare if one is still empty
+if(rep_id == "" || year_val == "" || quarter_val == "")
+{
+	return response;
+}
+matches = zoho.crm.searchRecords("Sales_Targets","((Year:equals:" + year_val + ") and (Quarter:equals:" + quarter_val + "))");
+for each  row in matches
+{
+	row_id = ifnull(row.get("id"),"").toString();
+	row_rep = row.get("Sales_Rep");
+	row_rep_id = "";
+	if(row_rep != null)
+	{
+		row_rep_id = ifnull(row_rep.toMap().get("id"),"").toString();
+	}
+	if(row_id != rec_id && row_rep_id == rep_id)
+	{
+		response.put("status","error");
+		response.put("message","A target already exists for this Sales Rep in " + quarter_val + " " + year_val + ".");
+		return response;
+	}
+}
+return response;
+}
