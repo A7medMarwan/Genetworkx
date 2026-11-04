@@ -36,10 +36,11 @@ for each  c in ifnull(bom_rec.get("Collaborators"),List())
 		c_id = c_user.get("id").toString();
 		if(c_id != owner_id)
 		{
-			user_map = Map();
-			user_map.put("id",c_id);
+			shared_with = Map();
+			shared_with.put("id",c_id);
+			shared_with.put("type","users");
 			share_row = Map();
-			share_row.put("user",user_map);
+			share_row.put("shared_with",shared_with);
 			share_row.put("permission","read_write");
 			share_row.put("share_related_records",false);
 			// private = share with this user only (public would share with the whole org)
