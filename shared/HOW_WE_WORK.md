@@ -7,9 +7,9 @@
 6. Run every acceptance test. Record PASS / FAIL / NOT RUN (no screenshots — mention the test record name if you created one).
 7. Write `<your-folder>/reports/<TASK-ID>_report.md` from `shared/REPORT_TEMPLATE.md`. Set your row on `TASK_BOARD.md` to **Review**.
 8. Commit (`<TASK-ID>: <short message>`), push your branch, open **one Pull Request per task** from your branch to `main` (template fills in). After it is merged: `git pull origin main` before the next task.
-9. Eid + Claude review the PR + the org via MCP → **approve** (Eid merges, row → Ready) or **request changes** (row → Rework, fix list in the PR).
+9. Claude reviews the PR + the org via MCP → **Verified** (Claude merges the PR, row → Verified) or **Rework** (fix list in `<your-folder>/reviews/`). Questions that need a business decision go to Eid. Eid turns Verified → **Ready** once a day.
 10. **Blocked by a teammate's task? Talk to Eid, not the teammate.** Only Eid changes priorities or task order.
-11. **Never build on a task that is not Ready** on `TASK_BOARD.md` (not even partly). In a hurry → ask Eid. Only exception: a shared function not Ready yet → call a stub (step 4).
+11. **Build only on tasks that are Verified or Ready** on `TASK_BOARD.md`. Your own task in Review: you may continue on the next one of yours (Eid 2026-11-04) — if the review changes it, you redo the follow-up work. Another developer's task must be Verified. Shared function not ready yet → call a stub (step 4).
 12. Never push to `main`. Never edit another developer's folder or `project/`. Questions → in the PR / report, and tell Eid the same day.
 
 Definition of Done = built as specified + all tests PASS (verified via MCP) + code in `src/deluge/` + report + PR merged.
@@ -27,3 +27,18 @@ Each developer has **his own Zoho user** (Administrator). The org owner account 
 
 ## `main` is not technically protected (GitHub Free)
 Nothing stops a push to `main` — the rule is: **never push to `main`**, only PRs from your own branch. Eid + Claude check `main` history at every review.
+
+## Decisions and follow-up (Eid 2026-11-04)
+Eid checks in **twice a day: 13:00 and 17:00, Sunday–Thursday** (Friday + Saturday off). Claude sends him one message per check-in with every open decision (numbered, with a recommendation).
+
+Claude answers you directly (no wait for Eid) when:
+- the answer is already in the sources (FIELD_DICTIONARY, spec, task, DECISION_LOG);
+- a Zoho limit needs a workaround that gives **the same behaviour** (e.g. Client Script instead of a validation rule);
+- field types / labels / API names inside the dictionary; test steps.
+
+Goes to Eid (you keep working on the parts that do not depend on it):
+- any new business rule or value; scope added or removed;
+- deleting, permissions, profiles, roles, connections, org settings;
+- anything the client sees, or a client question; Ready; ratings.
+
+Every decision Claude takes alone is written in `project/DECISION_LOG.md` with **(Claude — delegated)** so Eid can review it.
