@@ -19,6 +19,7 @@ Only Eid sets **Ready**. Developers set In Progress / Review.
 | A-13 | Ammar | Lead Blueprint + conversion | A-11, M-01, G-07 | Not Started | |
 | A-14 | Ammar | Lead channels | A-11 | Not Started | |
 | A-15 | Ammar | Reporting Hierarchy check + Pre-Sales sharing rule on Deals | A-02 | Not Started | Eid 2026-11-04 — do next |
+| A-16 | Ammar | shr_bp_transition (Blueprint API) | A-05, A-06 | Not Started | **High priority** — blocks G-07 sync + M-16 (Eid 2026-11-04) |
 | M-01 | Marwan | Deals: fields + layouts | A-03 | **Ready** | Verified via MCP 2026-11-02 after 2 reworks |
 | M-02 | Marwan | Deal Blueprint + Mark as Lost | M-01, A-05 | **Ready** | Verified via MCP 2026-11-02 (owner = Record Owner, Draft CQ-37) |
 | M-03 | Marwan | Stagnation + meetings/calls fields | M-01, A-04 | **Ready** | Verified via MCP 2026-11-04. Follow-up F9: manager email after Reporting Hierarchy (see M-03_midcheck Round 3) |
@@ -34,14 +35,14 @@ Only Eid sets **Ready**. Developers set In Progress / Review.
 | M-13 | Marwan | Negotiate clone + Supplementary BoM | M-12, M-07 | Not Started | |
 | M-14 | Marwan | Quote PDF (AR/EN) + Send with CC | M-12, G-01 | Not Started | |
 | M-15 | Marwan | Tender Additional Costs on Quote | M-10 | Not Started | |
-| M-16 | Marwan | Deal ↔ Tender hooks (dl_close_open_quotes + RFP gate) | M-02, G-07 | Not Started | From G-07 Q5/Q17 (Eid 2026-11-03) |
+| M-16 | Marwan | Deal ↔ Tender hooks (dl_close_open_quotes + RFP gate) | M-02, G-07, A-16 | Not Started | From G-07 Q5/Q17 (Eid 2026-11-03) |
 | G-01 | Gad | SPIKE-01: Quote price/tax/PDF, Kiosk, Wizard | Org access | **Ready** | Closed by Eid 2026-11-03; findings verified by Claude via MCP (see DECISION_LOG) |
 | G-02 | Gad | CRM–Books integration + Products/Vendors sync | A-07 | Not Started | |
 | G-03 | Gad | Accept + Create-SO gates | M-12, A-08 | Not Started | |
 | G-04 | Gad | ord_create_sales_order | G-03, G-02 | Not Started | |
 | G-05 | Gad | PO cycle + SO cycle | G-04, A-05 | Not Started | |
 | G-06 | Gad | SO Confirmed → Books + Closed Won | G-05, A-07 | Not Started | |
-| G-07 | Gad | Tenders module + sync | M-01, A-04 | In Progress | |
+| G-07 | Gad | Tenders module + sync | M-01, A-04, A-16 (sync part) | In Progress | Round 3: gad/reviews/G-07_round3.md |
 | G-08 | Gad | Tender ↔ Creator bank guarantees | G-07 | Not Started | |
 | G-09 | Gad | Quotation Edits After Accept | G-06, M-13 | Not Started | |
 | G-10 | Gad | Service Agreements + Books recurring | G-04, A-07 | Not Started | |
