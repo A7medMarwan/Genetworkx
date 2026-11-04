@@ -31,9 +31,12 @@ function pick(o, names) {
     }
     return '';
 }
-// Lookup id: the object {id, name} on the page, <Field>_Lookup_Id on a fetched record (ZDK)
+// Lookup id: the object {id, name} on the page; on a fetched record the lookup is a getter method, e.g. Product() (Observed)
 function lookupId(o, field) {
     var v = pick(o, [field, '_' + field]);
+    if (typeof v === 'function') {
+        v = v.call(o);
+    }
     if (v && typeof v === 'object') {
         return String(v.id || '');
     }
