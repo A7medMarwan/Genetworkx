@@ -1,4 +1,4 @@
-// Task: M-07 | Author: Marwan | Status: UNTESTED
+// Task: M-07 | Author: Marwan | Status: TESTED
 // Client Script: BoMs, Detail Page (Standard), Blueprint Event beforeTransition (runs for every transition -> filter Submit here).
 // Blueprint has no Deluge validation before a transition (Zoho Kaizen #198/#204), and arguments sent with
 // ZDK.Apps.CRM.Functions.execute never reached the function (params and body empty — Observed), so the Submit

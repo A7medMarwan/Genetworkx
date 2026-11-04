@@ -26,7 +26,7 @@ Developers set In Progress / Review. Claude sets **Verified**. Only Eid sets **R
 | M-04 | Marwan | ITSM Pre-Sales notify + Take | M-02, A-04 | **Ready** | Verified via MCP 2026-11-04. 2-user Take + email delivery NOT RUN until Pre-Sales users exist |
 | M-05 | Marwan | BoMs module + subforms + permissions | M-01, A-04 | Review | T1/T2/sharing need a non-Admin user; subform checks via Client Script |
 | M-06 | Marwan | bom_calculate (Calculate + Submit) | M-05 | **Ready** | Verified via MCP 2026-11-04 (BOM-0003 / BOM-0004) |
-| M-07 | Marwan | BoM Blueprint (GM approval) | M-06, A-05 | In Progress | |
+| M-07 | Marwan | BoM Blueprint (GM approval) | M-06, A-05 | Review | T1/T2 PASS; owner emails not received (shr_notify sender); lock test by non-Admin pending |
 | M-08 | Marwan | BoM Excel upload — SPIKE | M-05 | Not Started | |
 | M-09 | Marwan | Ready for Quotation / Back to BoM | M-07 | Not Started | |
 | M-10 | Marwan | Quote fields + line pricing | G-01, M-09 | Not Started | |
