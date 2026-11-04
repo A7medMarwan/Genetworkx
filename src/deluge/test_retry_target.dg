@@ -1,6 +1,6 @@
 string standalone.test_retry_target(string log_id)
 {
-	// Task: A-06 (test only, TEST_ function) | Author: Ammar | Status: TESTED (run twice for A06-T2)
+	// Task: A-06 (test only, TEST_ function) | Author: Ammar | Status: TESTED 2026-11-04 (round 2: passes Retry_Function as the 9th parameter; row TEST_A06_KEY4 Attempts 3 -> Dead)
 	// Stands in for a real integration in A06-T2: it "calls the other system", the call FAILS, so it logs the failed attempt
 	// (shr_integration_log, same Idempotency_Key -> Attempts + 1) and schedules the next retry (shr_schedule_retry).
 	if(ifnull(log_id,"").trim() == "")
@@ -16,7 +16,7 @@ string standalone.test_retry_target(string log_id)
 	}
 	failure = Map();
 	failure.put("test","simulated failure from test_retry_target");
-	standalone.shr_integration_log(row.get("Target_System"),row.get("Operation"),row.get("Source_Module"),row.get("Source_Record_ID"),row.get("Idempotency_Key"),Map(),failure,"Failed");
+	standalone.shr_integration_log(row.get("Target_System"),row.get("Operation"),row.get("Source_Module"),row.get("Source_Record_ID"),row.get("Idempotency_Key"),Map(),failure,"Failed",ifnull(row.get("Retry_Function"),"").toString());
 	standalone.shr_schedule_retry(log_id);
 	return "";
 }

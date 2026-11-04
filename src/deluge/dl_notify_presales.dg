@@ -1,0 +1,41 @@
+void automation.dl_notify_presales(Int deal_id)
+{
+// Task: M-04 | Author: Marwan | Status: TESTED
+// Called by WF_Deals_StageChange_NotifyPreSales (Stage modified to Solution Design — fires on the Blueprint transition too).
+// Emails every Pre-Sales Engineer when Cfg_Opportunity_Types.PreSales_Notify = true for the Deal's Opportunity_Type.
+if(deal_id == null)
+{
+	return;
+}
+deal_rec = zoho.crm.getRecordById("Deals",deal_id.toLong());
+if(deal_rec == null || deal_rec.get("id") == null)
+{
+	return;
+}
+opp_type = ifnull(deal_rec.get("Opportunity_Type"),"").trim();
+if(opp_type == "")
+{
+	return;
+}
+// Config row by Type (primary field Name)
+cfg_rows = zoho.crm.searchRecords("Cfg_Opportunity_Types","(Name:equals:" + opp_type + ")");
+if(cfg_rows == null || cfg_rows.size() == 0)
+{
+	info "dl_notify_presales: no Cfg_Opportunity_Types row for " + opp_type;
+	return;
+}
+if(cfg_rows.get(0).get("PreSales_Notify") != true)
+{
+	return;
+}
+// Role API name from the task Clarifications (FIELD_DICTIONARY audit)
+emails = standalone.shr_role_emails("Pre_Sales_Engineer");
+owner_name = "";
+if(deal_rec.get("Owner") != null)
+{
+	owner_name = ifnull(deal_rec.get("Owner").get("name"),"");
+}
+subject = "New " + opp_type + " Deal in Solution Design: " + ifnull(deal_rec.get("Deal_Name"),"");
+body = "Deal: " + ifnull(deal_rec.get("Deal_Name"),"") + "<br>Owner: " + owner_name + "<br>Open the Deal and click Take to become the Primary Pre-Sales.";
+standalone.shr_notify(emails,subject,body,"");
+}

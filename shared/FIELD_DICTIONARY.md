@@ -164,6 +164,7 @@ Products (add, M-05): Waste % (Percent, default 0) · Item Type (Pick List Goods
 ## 9. Sales Orders / Purchase Orders (standard) — Gad G-03…G-06
 **SO `Status`** values: Waiting for POs · Draft · Pending Sales Manager · Pending Accountant · Confirmed · Cancelled - Edited. RO.
 **PO `Status`** values: Draft · Pending Approval · Approved · Cancelled - Edited. RO.
+Vendors (add, G-02): Books ID (`Books_ID`, Single Line 30, RO, System Info) — Eid 2026-11-04.
 SO custom: Source Quote (Lookup → Quotes, RO) · Books ID (Single Line 30, RO) · Books Sync Status (Pick List Pending · Synced · Partial · Failed, RO).
 PO custom: Related Sales Order (Lookup → Sales_Orders, RO) · Payment Terms (Lookup → Cfg_Payment_Terms, Req on Submit) · Books ID · Books Sync Status (same as SO). Delivery date = standard **Due Date** (Req on Submit).
 SO lines: List Price = quote line **Selling_Unit_Price**, Quantity = customer Qty (One-time lines only). PO lines: Quantity = Purchase_Qty, List Price = Vendor_Unit_Price.
@@ -208,6 +209,8 @@ SO lines: List Price = quote line **Selling_Unit_Price**, Quantity = customer Qt
 | GM Decision | GM_Decision | Pick List | Go · No-Go | | Go / No-Go |
 | GM Exception Reason | GM_Exception_Reason | Multi-line Small | Req when Go with score < GoNoGo_Pass_Score | | Go / No-Go |
 | Award Letter | Award_Letter | File Upload | | | Award |
+| Compliance Complete | Compliance_Complete | Checkbox | RO — set by function (≥1 row, every row has Status + Datasheet); Before criteria of Submit Envelopes | | System Info |
+| Award Letter Uploaded | Award_Letter_Uploaded | Checkbox | RO — set by function; Before criteria of Award Tender | | System Info |
 | Award Value | Award_Value | Currency | | | Award |
 | Award Date | Award_Date | Date | | | Award |
 Subform **GoNoGo**: Criterion (Lookup → Cfg_GoNoGo_Criteria, Req) · Weight % (Percent, RO, from criterion) · Score (Integer 0–100, Req).
