@@ -1,5 +1,5 @@
 # Report — M-05 — BoMs module + subforms + permissions
-Developer: Marwan · Date: 2026-11-04 · Status: In Progress · Eid away 2026-11-04: questions collected here
+Developer: Marwan · Date: 2026-11-04 · Status: Review · Eid away 2026-11-04: questions collected here
 
 ## Built
 | Item | Type (module/field/function/workflow/blueprint/button/config row) | Actual API name | Notes |
@@ -48,7 +48,7 @@ Developer: Marwan · Date: 2026-11-04 · Status: In Progress · Eid away 2026-11
 | Create OK | PASS | `TEST M04 Deal 1` (BoM in Progress) → `BOM-0001` created (1 item `TEST M05 Product 1`, 1 vendor quote `TEST M05 Vendor 1`). |
 | Qty > 0 (validation rule) | FAIL (Zoho limit) | `BOM-0001` Qty changed to 0 → saved. Same Finding → moved to Client Script. |
 | Qty > 0 (Client Script) | PASS | Create page and Edit page (`BOM-0001`): Qty 0 → "Qty must be greater than 0 on every item line.", not saved; Qty 2 → saved (Admin passes). Client Script does not run on Quick Create (Zoho FAQ) → full Create page only. Clone page script added and checked in the preview (Qty 0 blocked). |
-| Share with collaborators | PASS (call) / NOT RUN (real share) | `BOM-0002` (collaborators Mohamed Gad, Ammar Esmail): workflow called the function (Timeline). Execute → API format accepted after 2 fixes (`type: private`, `shared_with`); final answer `INVALID_DATA — cannot share to the user` for both. Likely both users are Administrators (they see every record, nothing to share) — Not Verified. A real share needs a non-Admin user. |
+| Share with collaborators | PASS (call) / NOT RUN (real share) | `BOM-0002` (collaborators Mohamed Gad, Ammar Esmail): workflow called the function (Timeline). Execute → API format accepted after 2 fixes (`type: private`, `shared_with`); final answer `INVALID_DATA — cannot share to the user` for both. Both users have the Administrator profile (checked) — Admins see every record, so Zoho refuses to share to them. A real share needs a non-Admin user. |
 
 ### Finding — validation rules do not see subform data (Observed 2026-11-04)
 - Zoho allows one validation rule per field; a function rule must pick a field → `bom_validate_create` on Deal, `bom_validate_edit` on BoM Type, both "Save Only".
@@ -61,6 +61,7 @@ Developer: Marwan · Date: 2026-11-04 · Status: In Progress · Eid away 2026-11
 3. **T1 / T2 / sharing need a non-Admin user** (none in the org; the Admin passes the permission checks). Allow a temporary profile change as in A-06, or wait for real users?
 4. **Removing a collaborator** does not remove the share (task only says share). Revoke too?
 5. **Collaborators from other profiles** (e.g. Procurement) have View only on BoMs → cannot edit Vendor Quotes. Give Edit to more profiles?
+6. **Check when a non-Admin user exists:** does a user in the Collaborators field see a Private BoM without the manual share? (Zoho normally gives access only to Owner, role hierarchy, sharing rules and manual share — Not Verified in this org.) If yes, the share function can be dropped.
 
 ## Placeholders still open
 - (none)

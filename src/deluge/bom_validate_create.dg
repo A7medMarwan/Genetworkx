@@ -1,6 +1,6 @@
 Map validation_rule.bom_validate_create(String crmAPIRequest)
 {
-// Task: M-05 | Author: Marwan | Status: UNTESTED
+// Task: M-05 | Author: Marwan | Status: TESTED
 // Validation rule on BoMs (create). Edit is checked by bom_validate_edit.
 // Standard: Deal Solution_Phase = BoM in Progress. Supplementary: Target_Quote with Quote_Stage = Draft.
 // Creator role from Cfg_Opportunity_Types.BoM_Creator: Pre-Sales = Pre_Sales_Engineer; Sales = Sales_Representative / Sales_Manager; Administrator always.
