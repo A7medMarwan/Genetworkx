@@ -1,7 +1,8 @@
 void automation.bom_share_collaborators(Int bom_id)
 {
 // Task: M-05 | Author: Marwan | Status: UNTESTED
-// Called by WF_BoMs_Create_Share (create) and WF_BoMs_CollaboratorsChange_Share (Collaborators modified).
+// Called by WF_BoMs_CollaboratorsChange_Share (Create or Edit — Zoho cannot trigger on a Multi-User field change, Observed),
+// so it first compares the collaborators with the current shares and does nothing when they are the same.
 // BoMs are Private: the BoM is shared Read/Write with exactly the current collaborators (not the owner) via the CRM record-sharing API (conn_crm).
 // Removed collaborators lose access (Eid, M-05 answers Q4): all shares are revoked first, then the current list is shared again.
 if(bom_id == null)
@@ -49,6 +50,34 @@ for each  c in ifnull(bom_rec.get("Collaborators"),List())
 			share_list.add(share_row);
 		}
 	}
+}
+// Current shares -> nothing to do when they already match the collaborators
+want_ids = List();
+for each  s in share_list
+{
+	want_ids.add(s.get("shared_with").get("id"));
+}
+shares_resp = invokeurl
+[
+	url :"https://www.zohoapis.com/crm/v6/BoMs/" + bom_id.toString() + "/actions/share"
+	type :GET
+	connection:"conn_crm"
+];
+have_ids = List();
+if(shares_resp != null && shares_resp.get("share") != null)
+{
+	for each  s in shares_resp.get("share")
+	{
+		s_user = ifnull(s.get("shared_with"),s.get("user"));
+		if(s_user != null && s_user.get("id") != null)
+		{
+			have_ids.add(s_user.get("id").toString());
+		}
+	}
+}
+if(want_ids.sort().toString(",") == have_ids.sort().toString(","))
+{
+	return;
 }
 // Revoke every current share of this BoM (also covers removed collaborators)
 revoke_resp = invokeurl
