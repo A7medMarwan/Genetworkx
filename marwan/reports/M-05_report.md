@@ -21,6 +21,9 @@ Developer: Marwan · Date: 2026-11-04 · Status: In Progress · Eid away 2026-11
 | Notes | Multi-line Small | `BoMs_Notes` | Zoho refused the label "Notes" (system keyword — related list) → closest label used (FIELD_DICTIONARY header rule). |
 | Status Reason | Multi-line Small | `Status_Reason` | Notes section. |
 | BoM Items | subform | `BoM_Items` | Primary field Product. Fields: `Line_No` (Number, req) · `Product` (Lookup Products, req) · `Qty` (Decimal, req) · `Waste_Percent` (Percent, RO) · `Qty_incl_Waste` (Decimal, RO) · `Selected_Vendor` (Lookup Vendors, RO) · `Vendor_Unit_Price` (Currency, RO) · `Line_Cost` (Currency, RO). |
+| LR BoMs TargetQuote | layout rule | `LR BoMs TargetQuote` | BoM Type is Supplementary → show Target Quote. Zoho refuses `_` in layout rule names → spaces. |
+| Profile permissions (BoMs) | profiles | — | Pre_Sales_Engineer, Sales_Representative, Sales_Manager: View/Create/Edit. Other 7 non-Admin profiles: View. Delete OFF for every non-Admin profile. |
+| Data sharing (BoMs) | org setting | — | Private. |
 | Vendor Quotes | subform | `Vendor_Quotes` | Primary field Vendors. Fields: `Line_No` (Number, req) · `Vendors` (Lookup Vendors, req) · `Unit_Price` (Currency, req) · `Vendor_Notes` (Single Line 255). |
 
 ## Deviations from the task

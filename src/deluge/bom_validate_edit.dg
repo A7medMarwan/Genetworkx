@@ -1,0 +1,169 @@
+Map validation_rule.bom_validate_edit(String crmAPIRequest)
+{
+// Task: M-05 | Author: Marwan | Status: UNTESTED
+// Validation rule on BoMs (edit). Create is checked by bom_validate_create.
+// Draft only; owner (and Administrator) edits all; collaborators edit Vendor_Quotes only; others blocked. Qty > 0 always.
+response = Map();
+response.put("status","success");
+rec = crmAPIRequest.toMap().get("record");
+if(rec == null || ifnull(rec.get("id"),"").toString() == "")
+{
+	return response;
+}
+old_rec = zoho.crm.getRecordById("BoMs",rec.get("id").toLong());
+if(ifnull(old_rec.get("BoM_Status"),"") != "Draft")
+{
+	response.put("status","error");
+	response.put("message","Only a Draft BoM can be edited.");
+	return response;
+}
+// Qty > 0 on every item line
+items = rec.get("BoM_Items");
+if(items != null)
+{
+	for each  line in items
+	{
+		if(line.get("Qty") == null || line.get("Qty").toDecimal() <= 0)
+		{
+			response.put("status","error");
+			response.put("message","Qty must be greater than 0 on every item line.");
+			return response;
+		}
+	}
+}
+// Current user (zoho.loginuserid is the email)
+user_resp = invokeurl
+[
+	url :"https://www.zohoapis.com/crm/v6/users/search?email=" + encodeUrl(zoho.loginuserid)
+	type :GET
+	connection:"conn_crm"
+];
+user_list = user_resp.get("users");
+if(user_list == null || user_list.size() == 0)
+{
+	info "bom_validate_edit: user lookup failed: " + user_resp;
+	response.put("status","error");
+	response.put("message","Your user was not found. Please contact the administrator.");
+	return response;
+}
+user_rec = user_list.get(0);
+user_id = user_rec.get("id").toString();
+if(user_rec.get("profile") != null && user_rec.get("profile").get("name") == "Administrator")
+{
+	return response;
+}
+if(old_rec.get("Owner") != null && old_rec.get("Owner").get("id").toString() == user_id)
+{
+	return response;
+}
+is_collaborator = false;
+collabs = old_rec.get("Collaborators");
+if(collabs != null)
+{
+	for each  c in collabs
+	{
+		if(c.get("id").toString() == user_id)
+		{
+			is_collaborator = true;
+		}
+	}
+}
+if(!is_collaborator)
+{
+	response.put("status","error");
+	response.put("message","Only the BoM owner or its collaborators can edit this BoM.");
+	return response;
+}
+// Collaborator: header fields must not change (lookups compared by id)
+header_fields = {"Deal","BoM_Type","Target_Quote","BoMs_Notes","Status_Reason"};
+for each  f in header_fields
+{
+	if(rec.containsKey(f))
+	{
+		new_txt = "";
+		if(rec.get(f) != null)
+		{
+			new_txt = rec.get(f).toString();
+			if(new_txt.startsWith("{"))
+			{
+				new_txt = ifnull(rec.get(f).toMap().get("id"),"").toString();
+			}
+		}
+		old_txt = "";
+		if(old_rec.get(f) != null)
+		{
+			old_txt = old_rec.get(f).toString();
+			if(old_txt.startsWith("{"))
+			{
+				old_txt = ifnull(old_rec.get(f).toMap().get("id"),"").toString();
+			}
+		}
+		if(new_txt != old_txt)
+		{
+			response.put("status","error");
+			response.put("message","Collaborators can edit Vendor Quotes only.");
+			return response;
+		}
+	}
+}
+// Collaborator: the collaborator list must not change
+if(rec.containsKey("Collaborators"))
+{
+	new_ids = List();
+	for each  c in ifnull(rec.get("Collaborators"),List())
+	{
+		c_txt = c.toString();
+		if(c_txt.startsWith("{"))
+		{
+			c_txt = ifnull(c.toMap().get("id"),"").toString();
+		}
+		new_ids.add(c_txt);
+	}
+	old_ids = List();
+	for each  c in ifnull(collabs,List())
+	{
+		old_ids.add(c.get("id").toString());
+	}
+	if(new_ids.sort().toString(",") != old_ids.sort().toString(","))
+	{
+		response.put("status","error");
+		response.put("message","Collaborators can edit Vendor Quotes only.");
+		return response;
+	}
+}
+// Collaborator: item lines must not change (Line No, Product, Qty)
+if(rec.containsKey("BoM_Items"))
+{
+	new_keys = List();
+	for each  line in ifnull(rec.get("BoM_Items"),List())
+	{
+		p_id = "";
+		if(line.get("Product") != null)
+		{
+			p_id = line.get("Product").toString();
+			if(p_id.startsWith("{"))
+			{
+				p_id = ifnull(line.get("Product").toMap().get("id"),"").toString();
+			}
+		}
+		new_keys.add(ifnull(line.get("Line_No"),"").toString() + "|" + p_id + "|" + ifnull(line.get("Qty"),0).toDecimal().toString());
+	}
+	old_keys = List();
+	for each  line in ifnull(old_rec.get("BoM_Items"),List())
+	{
+		p_id = "";
+		if(line.get("Product") != null)
+		{
+			p_id = line.get("Product").get("id").toString();
+		}
+		old_keys.add(ifnull(line.get("Line_No"),"").toString() + "|" + p_id + "|" + ifnull(line.get("Qty"),0).toDecimal().toString());
+	}
+	if(new_keys.sort().toString(",") != old_keys.sort().toString(","))
+	{
+		response.put("status","error");
+		response.put("message","Collaborators can edit Vendor Quotes only.");
+		return response;
+	}
+}
+return response;
+}
