@@ -1,0 +1,131 @@
+string standalone.bom_calculate(string bom_id, string mode)
+{
+// Task: M-06 | Author: Marwan | Status: UNTESTED
+// Called by bom_calculate_preview (BTN_BoMs_Calculate, mode preview) and later by the M-07 Submit transition (mode submit).
+// Per Line_No: cheapest Unit_Price in Vendor_Quotes (price only). Waste_Percent copied from the Product.
+// Qty_incl_Waste = Qty x (1 + Waste_Percent/100); Line_Cost = Qty_incl_Waste x Vendor_Unit_Price; Total_Cost = sum.
+// Qty <= 0 -> error. No price -> error in submit, warning in preview. Price 0 -> warning. Errors -> nothing saved, text starts with "ERROR".
+// Does not change BoM_Status.
+if(ifnull(bom_id,"").trim() == "")
+{
+	return "ERROR: no BoM id.";
+}
+is_submit = ifnull(mode,"preview") == "submit";
+bom_rec = zoho.crm.getRecordById("BoMs",bom_id.toLong());
+if(bom_rec == null || bom_rec.get("id") == null)
+{
+	return "ERROR: BoM not found.";
+}
+items = ifnull(bom_rec.get("BoM_Items"),List());
+quotes = ifnull(bom_rec.get("Vendor_Quotes"),List());
+if(items.size() == 0)
+{
+	return "ERROR: the BoM has no item lines.";
+}
+errors = List();
+warnings = List();
+// Cheapest vendor quote per Line No
+best_price = Map();
+best_vendor = Map();
+for each  q in quotes
+{
+	q_line = ifnull(q.get("Line_No"),"").toString();
+	if(q_line != "" && q.get("Unit_Price") != null && q.get("Vendors") != null)
+	{
+		q_price = q.get("Unit_Price").toDecimal();
+		if(q_price == 0)
+		{
+			warnings.add("Line " + q_line + ": vendor " + ifnull(q.get("Vendors").get("name"),"") + " has price 0.");
+		}
+		if(best_price.get(q_line) == null || q_price < best_price.get(q_line).toDecimal())
+		{
+			best_price.put(q_line,q_price);
+			best_vendor.put(q_line,q.get("Vendors").get("id").toString());
+		}
+	}
+}
+// Item lines
+waste_cache = Map();
+new_items = List();
+total_cost = 0.0;
+for each  line in items
+{
+	i_line = ifnull(line.get("Line_No"),"").toString();
+	product_name = "";
+	product_id = "";
+	if(line.get("Product") != null)
+	{
+		product_name = ifnull(line.get("Product").get("name"),"");
+		product_id = line.get("Product").get("id").toString();
+	}
+	line_label = "Line " + i_line + " (" + product_name + ")";
+	qty = 0.0;
+	if(line.get("Qty") != null)
+	{
+		qty = line.get("Qty").toDecimal();
+	}
+	if(qty <= 0)
+	{
+		errors.add(line_label + ": Qty must be greater than 0.");
+	}
+	// Waste % from the Product (read once per product)
+	if(product_id != "" && waste_cache.get(product_id) == null)
+	{
+		product_rec = zoho.crm.getRecordById("Products",product_id.toLong());
+		waste_cache.put(product_id,ifnull(product_rec.get("Waste_Percent"),0).toDecimal());
+	}
+	waste = 0.0;
+	if(product_id != "")
+	{
+		waste = waste_cache.get(product_id).toDecimal();
+	}
+	qty_incl = (qty * (1 + waste / 100)).round(2);
+	row = Map();
+	row.put("id",line.get("id"));
+	row.put("Waste_Percent",waste);
+	row.put("Qty_incl_Waste",qty_incl);
+	if(best_price.get(i_line) != null)
+	{
+		unit_price = best_price.get(i_line).toDecimal();
+		line_cost = (qty_incl * unit_price).round(2);
+		row.put("Selected_Vendor",best_vendor.get(i_line));
+		row.put("Vendor_Unit_Price",unit_price);
+		row.put("Line_Cost",line_cost);
+		total_cost = total_cost + line_cost;
+	}
+	else
+	{
+		if(is_submit)
+		{
+			errors.add(line_label + ": no vendor price.");
+		}
+		else
+		{
+			warnings.add(line_label + ": no vendor price.");
+		}
+		row.put("Selected_Vendor",null);
+		row.put("Vendor_Unit_Price",null);
+		row.put("Line_Cost",null);
+	}
+	new_items.add(row);
+}
+if(errors.size() > 0)
+{
+	return "ERROR: " + errors.toString(" | ");
+}
+upd = Map();
+upd.put("BoM_Items",new_items);
+upd.put("Total_Cost",total_cost.round(2));
+resp = zoho.crm.updateRecord("BoMs",bom_id.toLong(),upd);
+if(resp.get("id") == null)
+{
+	info "bom_calculate: update failed: " + resp;
+	return "ERROR: the BoM could not be saved. Please try again.";
+}
+result = "OK. Total Cost: " + total_cost.round(2);
+if(warnings.size() > 0)
+{
+	result = result + " | Warnings: " + warnings.toString(" | ");
+}
+return result;
+}
