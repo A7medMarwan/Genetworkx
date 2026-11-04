@@ -1,6 +1,6 @@
 string button.dl_take(String deal_id)
 {
-// Task: M-04 | Author: Marwan | Status: UNTESTED
+// Task: M-04 | Author: Marwan | Status: TESTED
 // Called by BTN_Deals_Take (Deals detail page, profile Pre_Sales_Engineer).
 // Empty Primary_Pre_Sales -> current user + Governance_Log row; already set -> message, nothing changed.
 if(ifnull(deal_id,"").trim() == "")
