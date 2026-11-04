@@ -39,11 +39,12 @@ Developer: Marwan · Date: 2026-11-04 · Status: In Progress · Eid away 2026-11
 ## Tests
 | Test ID | Result (PASS / FAIL / NOT RUN) | Note (optional: test record name) |
 |---|---|---|
-| M05-T1 | **FAIL (Zoho limit)** | Collaborator edits Qty → cannot be blocked by a validation rule: see Finding below. Also no non-Admin user exists to run it. |
+| M05-T1 | NOT RUN | Built in Client Script `bom_validate_items_edit` (validation rules cannot see subform rows — Finding). Needs a non-Admin collaborator to run; none in the org. |
 | M05-T2 | NOT RUN | Needs a non-Admin user who is collaborator (none in the org). |
 | M05-T3 | PASS | `TEST M05 Deal 1` (not BoM in Progress) → new Standard BoM refused: "A BoM can be created only when the Deal is in BoM in Progress." |
 | Create OK | PASS | `TEST M04 Deal 1` (BoM in Progress) → `BOM-0001` created (1 item `TEST M05 Product 1`, 1 vendor quote `TEST M05 Vendor 1`). |
-| Qty > 0 on edit | FAIL (Zoho limit) | `BOM-0001` Qty changed to 0 → saved. Same Finding. |
+| Qty > 0 (validation rule) | FAIL (Zoho limit) | `BOM-0001` Qty changed to 0 → saved. Same Finding → moved to Client Script. |
+| Qty > 0 (Client Script) | PASS | Create page and Edit page (`BOM-0001`): Qty 0 → "Qty must be greater than 0 on every item line.", not saved; Qty 2 → saved (Admin passes). Client Script does not run on Quick Create (Zoho FAQ) → full Create page only. |
 
 ### Finding — validation rules do not see subform data (Observed 2026-11-04)
 - Zoho allows one validation rule per field; a function rule must pick a field → `bom_validate_create` on Deal, `bom_validate_edit` on BoM Type, both "Save Only".
@@ -51,8 +52,8 @@ Developer: Marwan · Date: 2026-11-04 · Status: In Progress · Eid away 2026-11
 - So: Draft-only, owner/collaborator/others and the header checks work; **checks on subform rows (collaborator changes items, Qty > 0) cannot run in a validation rule.**
 
 ## Questions / blockers
-1. **T1 (collaborator must not change items) — how to enforce?** Validation rules do not receive subform rows (Finding). Options: (a) Client Script on the BoM edit page (UI only — rule 12: not the only guard); (b) workflow on BoMs edit that compares items with a saved snapshot and restores them; (c) accept: only the owner + collaborators can edit at all, and M-07 locks the BoM after Submit. Which one?
-2. **Qty > 0** cannot be enforced on save for the same reason → enforced in M-06 `bom_calculate` (spec: Qty ≤ 0 blocks Calculate/Submit). OK?
+1. **T1 enforced by Client Script (UI only, Eid away — decided with Marwan).** Validation rules do not receive subform rows (Finding). API / import edits are not covered; M-07 locks the BoM after Submit. OK, or also a workflow that restores items?
+2. **Qty > 0** enforced by the Client Script in the UI; M-06 `bom_calculate` also blocks Qty ≤ 0 (spec) for API / import data.
 3. **T1 / T2 / sharing need a non-Admin user** (none in the org; the Admin passes the permission checks). Allow a temporary profile change as in A-06, or wait for real users?
 4. **Collaborators from other profiles** (e.g. Procurement) have View only on BoMs → cannot edit Vendor Quotes. Give Edit to more profiles?
 
