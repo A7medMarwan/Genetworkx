@@ -6,10 +6,18 @@ string standalone.bom_submit_check(string crmAPIRequest)
 // so this wrapper reads bom_id from the request (params, or JSON body / "arguments") and calls bom_calculate in submit mode.
 req = crmAPIRequest.toMap();
 bom_id = "";
+// Zoho strips "_" from names on this path (file_content -> filecontent, bom_calculate -> bomcalculate — Observed) -> accept bomid too
 params = req.get("params");
-if(params != null && params.get("bom_id") != null)
+if(params != null)
 {
-	bom_id = params.get("bom_id").toString();
+	if(params.get("bom_id") != null)
+	{
+		bom_id = params.get("bom_id").toString();
+	}
+	else if(params.get("bomid") != null)
+	{
+		bom_id = params.get("bomid").toString();
+	}
 }
 if(bom_id == "")
 {
@@ -20,6 +28,10 @@ if(bom_id == "")
 		if(body_map.get("bom_id") != null)
 		{
 			bom_id = body_map.get("bom_id").toString();
+		}
+		else if(body_map.get("bomid") != null)
+		{
+			bom_id = body_map.get("bomid").toString();
 		}
 		else if(body_map.get("arguments") != null)
 		{
@@ -34,7 +46,7 @@ if(bom_id == "")
 if(bom_id == "")
 {
 	info "bom_submit_check: no bom_id in request: " + crmAPIRequest;
-	return "ERROR: no BoM id. REQUEST: " + crmAPIRequest.subString(0,min(crmAPIRequest.length(),300));
+	return "ERROR: no BoM id. PARAMS: " + ifnull(req.get("params"),"") + " | BODY: " + ifnull(req.get("body"),"");
 }
 return standalone.bom_calculate(bom_id,"submit");
 }
