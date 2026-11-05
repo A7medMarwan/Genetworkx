@@ -1,0 +1,8 @@
+void automation.qte_create_from_boms_kiosk(int deal_id, String bom_ids)
+{
+// Task: M-11 | Author: Marwan | Status: TESTED
+// Called by the Kiosk "Create Quote" (BTN_Deals_CreateQuote). Wrapper only: the logic is in standalone qte_create_from_boms.
+// bom_ids comes from Multi GetRecords (list or text — toString works for both; the standalone strips [ ] and quotes).
+result = standalone.qte_create_from_boms(deal_id.toString(),bom_ids.toString());
+info result;
+}

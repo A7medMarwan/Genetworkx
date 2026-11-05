@@ -1,0 +1,216 @@
+string standalone.qte_create_from_boms(string deal_id, string bom_ids)
+{
+// Task: M-11 | Author: Marwan | Status: TESTED
+// Called by the Kiosk of BTN_Deals_CreateQuote (selected Completed BoMs of the Deal).
+// bom_ids: the selected BoM ids — comma-separated text or a JSON list text (Kiosk format Not Verified).
+// One Quote (Draft) with the lines of every selected BoM. Naming: Quote_Base_No = QT-<year of the deal's first quote>-<Deal_No>,
+// Version_No = number of the deal's quotes made from BoMs (no Parent_Quote) + 1, Subject = <Quote_Base_No>-V<Version_No>.
+// Line: List Price = BoM Line_Cost / Qty (cost incl. waste), Markup % default from Cfg_Markup_Rules (Business Line + Opportunity Type).
+if(ifnull(deal_id,"").trim() == "")
+{
+	return "ERROR: no Deal.";
+}
+deal_rec = zoho.crm.getRecordById("Deals",deal_id.toLong());
+if(deal_rec == null || deal_rec.get("id") == null)
+{
+	return "ERROR: Deal not found.";
+}
+if(ifnull(deal_rec.get("Solution_Phase"),"") != "Quotation")
+{
+	return "ERROR: a quote can be created only when the Deal is in Quotation.";
+}
+// Selected BoM ids (text: "1,2" or ["1","2"])
+// The Kiosk sends a JSON list text ["id1","id2"] (Observed); Execute tests used "id1,id2"
+ids_txt = ifnull(bom_ids,"").trim();
+raw_ids = List();
+if(ids_txt.startsWith("["))
+{
+	raw_ids = ids_txt.toJSONList();
+}
+else
+{
+	raw_ids = ids_txt.toList(",");
+}
+id_list = List();
+for each  x_raw in raw_ids
+{
+	x = x_raw.toString();
+	// Same BoM twice -> once (its lines were copied twice in the first test)
+	if(x.trim() != "" && !id_list.contains(x.trim()))
+	{
+		id_list.add(x.trim());
+	}
+}
+if(id_list.size() == 0)
+{
+	return "ERROR: select at least one Completed BoM.";
+}
+// Default markup from config
+business_line = ifnull(deal_rec.get("Business_Line"),"");
+opp_type = ifnull(deal_rec.get("Opportunity_Type"),"");
+// Business Line values contain "&" -> read the (small) rule table and match here instead of a search criteria
+markup = null;
+for each  r in ifnull(zoho.crm.getRecords("Cfg_Markup_Rules",1,200),List())
+{
+	if(markup == null && ifnull(r.get("Business_Line"),"") == business_line && ifnull(r.get("Opportunity_Type"),"") == opp_type && r.get("Default_Markup_Percent") != null)
+	{
+		markup = r.get("Default_Markup_Percent").toDecimal();
+	}
+}
+if(markup == null)
+{
+	return "ERROR: no default markup in Cfg Markup Rules for " + business_line + " / " + opp_type + ".";
+}
+// Lines from the selected BoMs
+lines = List();
+errors = List();
+product_cache = Map();
+for each  b_id in id_list
+{
+	bom = zoho.crm.getRecordById("BoMs",b_id.toLong());
+	b_name = ifnull(bom.get("Name"),b_id);
+	b_deal = "";
+	if(bom.get("Deal") != null)
+	{
+		b_deal = bom.get("Deal").get("id").toString();
+	}
+	if(b_deal != deal_id)
+	{
+		errors.add(b_name + " is not a BoM of this Deal.");
+	}
+	else if(ifnull(bom.get("BoM_Status"),"") != "Completed" || ifnull(bom.get("BoM_Type"),"Standard") == "Supplementary")
+	{
+		errors.add(b_name + " is not a Completed Standard BoM.");
+	}
+	else
+	{
+		for each  item in ifnull(bom.get("BoM_Items"),List())
+		{
+			qty = ifnull(item.get("Qty"),0).toDecimal();
+			line_cost = item.get("Line_Cost");
+			if(qty <= 0 || line_cost == null)
+			{
+				errors.add(b_name + " line " + ifnull(item.get("Line_No"),"") + ": no Qty or Line Cost.");
+			}
+			else
+			{
+				p_id = item.get("Product").get("id").toString();
+				if(product_cache.get(p_id) == null)
+				{
+					product_cache.put(p_id,zoho.crm.getRecordById("Products",p_id.toLong()));
+				}
+				product = product_cache.get(p_id);
+				row = Map();
+				// Lookups as {"id": …} (API v6 body)
+				product_ref = Map();
+				product_ref.put("id",p_id);
+				row.put("Product_Name",product_ref);
+				row.put("Quantity",qty);
+				row.put("List_Price",(line_cost.toDecimal() / qty).round(2));
+				row.put("Markup_Percent",markup);
+				row.put("Waste_Percent",ifnull(item.get("Waste_Percent"),0));
+				row.put("Purchase_Qty",item.get("Qty_incl_Waste"));
+				if(item.get("Selected_Vendor") != null)
+				{
+					vendor_ref = Map();
+					vendor_ref.put("id",item.get("Selected_Vendor").get("id").toString());
+					row.put("Vendor",vendor_ref);
+				}
+				row.put("Vendor_Unit_Price",item.get("Vendor_Unit_Price"));
+				row.put("Item_Type",product.get("Item_Type"));
+				row.put("Billing_Type",ifnull(product.get("Default_Billing_Type"),"One-time"));
+				bom_ref = Map();
+				bom_ref.put("id",b_id);
+				row.put("Source_BoM",bom_ref);
+				lines.add(row);
+			}
+		}
+	}
+}
+if(errors.size() > 0)
+{
+	return "ERROR: " + errors.toString(" | ");
+}
+if(lines.size() == 0)
+{
+	return "ERROR: the selected BoMs have no lines.";
+}
+// Naming from the deal's existing quotes
+quotes = zoho.crm.searchRecords("Quotes","(Deal_Name:equals:" + deal_id + ")");
+base_no = "";
+from_bom_count = 0;
+for each  q in ifnull(quotes,List())
+{
+	if(base_no == "" && ifnull(q.get("Quote_Base_No"),"") != "")
+	{
+		base_no = q.get("Quote_Base_No");
+	}
+	if(q.get("Parent_Quote") == null)
+	{
+		from_bom_count = from_bom_count + 1;
+	}
+}
+if(base_no == "")
+{
+	base_no = "QT-" + zoho.currentdate.getYear() + "-" + ifnull(deal_rec.get("Deal_No"),"");
+}
+version = from_bom_count + 1;
+subject = base_no + "-V" + version;
+// Quote — created through API v6: zoho.crm.createRecord uses the old line key Product_Details and
+// custom Quoted Items fields need API 2.1+ (MANDATORY_NOT_FOUND Product_Details — Observed)
+quote = Map();
+quote.put("Subject",subject);
+deal_ref = Map();
+deal_ref.put("id",deal_id);
+quote.put("Deal_Name",deal_ref);
+if(deal_rec.get("Account_Name") != null)
+{
+	account_id = deal_rec.get("Account_Name").get("id").toString();
+	account_ref = Map();
+	account_ref.put("id",account_id);
+	quote.put("Account_Name",account_ref);
+	account_rec = zoho.crm.getRecordById("Accounts",account_id.toLong());
+	if(account_rec.get("Payment_Terms") != null)
+	{
+		terms_ref = Map();
+		terms_ref.put("id",account_rec.get("Payment_Terms").get("id").toString());
+		quote.put("Payment_Terms",terms_ref);
+	}
+}
+if(deal_rec.get("Contact_Name") != null)
+{
+	contact_ref = Map();
+	contact_ref.put("id",deal_rec.get("Contact_Name").get("id").toString());
+	quote.put("Contact_Name",contact_ref);
+}
+quote.put("Quote_Stage","Draft");
+quote.put("Quote_Base_No",base_no);
+quote.put("Version_No",version);
+quote.put("Quoted_Items",lines);
+data_list = List();
+data_list.add(quote);
+body = Map();
+body.put("data",data_list);
+create_resp = invokeurl
+[
+	url :"https://www.zohoapis.com/crm/v6/Quotes"
+	type :POST
+	parameters:body.toString()
+	connection:"conn_crm"
+];
+created_row = null;
+if(create_resp.get("data") != null && create_resp.get("data").size() > 0)
+{
+	created_row = create_resp.get("data").get(0);
+}
+if(created_row == null || created_row.get("status") != "success")
+{
+	info "qte_create_from_boms: create failed: " + create_resp;
+	return "ERROR: the quote could not be created: " + create_resp;
+}
+after_map = Map();
+after_map.put("Quote",subject);
+after_map.put("BoMs",id_list.toString(","));
+standalone.shr_gov_log_event("Deals",deal_id,"Quote_Created",subject + " from " + id_list.size() + " BoM(s), " + lines.size() + " lines",null,after_map);
+return "OK: " + subject + " created with " + lines.size() + " lines.";
+}

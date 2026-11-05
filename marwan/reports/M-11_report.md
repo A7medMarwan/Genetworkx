@@ -1,0 +1,37 @@
+# Report — M-11 — Create Quote from BoMs + naming
+Developer: Marwan · Date: 2026-11-05 · Status: Review
+
+## Built
+| Item | Type (module/field/function/workflow/blueprint/button/config row) | Actual API name | Notes |
+|---|---|---|---|
+| Deal No | field (Auto-Number, Deals, System Info) | `Deal_No` | No prefix, 4 digits (0001). Existing Deals numbered by Zoho. |
+| qte_create_from_boms | function (Standalone, `string deal_id, string bom_ids`) | `qte_create_from_boms` | Deal must be in Quotation; each BoM must belong to the Deal and be Completed + Standard. Line: Product, Quantity = BoM Qty, **List Price = Line Cost ÷ Qty** (cost incl. waste), Markup % from **Cfg_Markup_Rules** (Business Line + Opportunity Type; no rule → error, no default in code), Waste %, Purchase Qty = Qty incl. Waste, Vendor = Selected Vendor, Vendor Unit Price, Item Type + Billing Type (= Default Billing Type) from the Product, Source BoM. Naming: `Quote_Base_No` = existing one of the Deal, else `QT-<current year>-<Deal_No>`; `Version_No` = Deal quotes without Parent Quote + 1; Subject `<base>-V<n>`. Payment Terms copied from the Account when set. Quote_Stage Draft. Governance_Log `Quote_Created`. Quote created through **API v6** (`POST /crm/v6/Quotes`, conn_crm). BoM ids accepted as `id1,id2` or a JSON list; a repeated id is used once. Code: `src/deluge/qte_create_from_boms.dg`. |
+| qte_create_from_boms_kiosk | function (automation, `int deal_id, String bom_ids`) | `qte_create_from_boms_kiosk` | Kiosk wrapper → standalone; result written with `info`. Code: `src/deluge/qte_create_from_boms_kiosk.dg`. |
+| Kiosk "Create Quote" | Kiosk (Deals) | `Create Quote` | GetRecords 1: Child module BoMs of the current Deal, BoM Status = Completed AND BoM Type = Standard, multiple records, mandatory selection, selection limit 100 (Zoho UI limit, not a business value), fields BoM No / Total Cost / BoM Owner. Screen 1 → function `qte_create_from_boms_kiosk` (deal_id = Deals - Deal Id, bom_ids = Multi GetRecords 1). |
+| Create Quote button | Custom button (Deals, In Record, Details) → Kiosk | Button `Create Quote` — Description `BTN_Deals_CreateQuote` | Profiles: Administrator, Sales Representative, Sales Manager, Pre-Sales Engineer, Commercial Manager, Managing Director/GM. |
+
+## Deviations from the task
+- **Quote created with API v6 (invokeurl), not `zoho.crm.createRecord`:** createRecord uses the old line key `Product_Details` and does not support custom Quoted Items fields ("MANDATORY_NOT_FOUND Product_Details" — Observed).
+- **Markup rule read from the whole Cfg_Markup_Rules table and matched in code:** Business Line values contain "&", which is unsafe in a search criteria.
+- **Kiosk errors are not shown to the user:** Zoho made the Kiosk function `void` → an "ERROR: …" result only goes to the function log; the Kiosk closes without a quote. See Question 1.
+
+## Tests
+| Test ID | Result (PASS / FAIL / NOT RUN) | Note (optional: test record name) |
+|---|---|---|
+| M11-T1 | PASS | `TEST M04 Deal 1` (Quotation, Business Line set, ITSM): Execute with 2 Completed BoMs → "OK: … created with 2 lines". Line check on `QT-2026-0026-V1` (BOM-0006, Cable Qty 10, Waste 10 %, Vendor B 100): List Price 110 (1,100 ÷ 10), Markup 40 % (config), Selling 154, Amount 1,540, Purchase Qty 11, Item Type Goods, Billing One-time, Source BoM BOM-0006; Quote Base No QT-2026-0026, Version 1. (That first run had the same BoM id twice → 2 Cable lines; the function now ignores a repeated id.) |
+| M11-T2 | PASS | Second quote → `QT-2026-0026-V2`, lines from BOM-0006 + BOM-0007. |
+| M11-T3 | PASS | Kiosk list on the Deal shows only BOM-0006 / BOM-0007 (Completed, Standard); BOM-0002 / BOM-0005 (Cancelled) and BOM-0003 / BOM-0004 (Supplementary) not listed. |
+| Kiosk end to end | PASS | Button Create Quote → select BOM-0006 + BOM-0007 → Done → `QT-2026-0026-V3` (Draft). First try failed: the Kiosk sends `["id1","id2"]` (Observed) → now read with `toJSONList()`. |
+| Missing markup rule | PASS (guard) | Deal without Business Line → "ERROR: no default markup in Cfg Markup Rules for  / ITSM." |
+| Supplementary BoM | PASS (guard) | BOM-0003 (Completed, Supplementary) → "ERROR: BOM-0003 is not a Completed Standard BoM." |
+
+## Questions / blockers
+1. **Kiosk error message:** the Kiosk function is `void`, so a refused create (e.g. Deal not in Quotation, missing markup rule) is not shown to the user. Add a final Kiosk screen that reads a result, or a notification? (Not Verified what the Kiosk allows.)
+2. **Event type name** `Quote_Created` is not in any spec — OK?
+3. **Quote_Base_No year** = current year when the Deal has no quote yet (= year of the first quote).
+
+## Test records (not deleted)
+`QT-2026-0026-V1` (2 Cable lines — duplicate-id test), `QT-2026-0026-V2`, `QT-2026-0026-V3`; BoMs `BOM-0006`, `BOM-0007` (Completed).
+
+## Placeholders still open
+- (none)
