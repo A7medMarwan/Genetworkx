@@ -1,0 +1,35 @@
+void automation.acc_set_zone_team_leader(Int account_id)
+{
+	// Task: A-08 | Author: Ammar | Status: TESTED 2026-11-05 (TEST_A08_2 Zone = TEST_Zone_1 -> Zone_Team_Leader = Ahmed marwan; TEST_A08_3 without Zone stays empty)
+	// Called by workflow WF_Accounts_CreateEdit_ZoneTeamLeader (Create or Edit, Zone is not empty): copies Cfg_Zones.Zone_Team_Leader into Accounts.Zone_Team_Leader.
+	// Loop guard: the Account is updated ONLY when the leader differs, so the workflow's second run changes nothing.
+	// Zone_Team_Leader is Read Only for every profile except Administrator (A-08 field permissions); the function writes as Administrator.
+	// Zone cleared: nothing is done (the task only says "copy when Zone changes") - see the report, Questions.
+	acc = zoho.crm.getRecordById("Accounts",account_id.toLong());
+	if(acc == null || acc.get("id") == null)
+	{
+		info "acc_set_zone_team_leader: Account not found: " + account_id;
+		return;
+	}
+	zone = acc.get("Zone");
+	if(zone == null || zone.get("id") == null)
+	{
+		return;
+	}
+	zone_row = zoho.crm.getRecordById("Cfg_Zones",zone.get("id").toLong());
+	if(zone_row == null || zone_row.get("Zone_Team_Leader") == null)
+	{
+		info "acc_set_zone_team_leader: the zone has no Zone_Team_Leader, Account " + account_id + " not changed";
+		return;
+	}
+	leader_id = zone_row.get("Zone_Team_Leader").get("id").toString();
+	current_leader = acc.get("Zone_Team_Leader");
+	if(current_leader != null && current_leader.get("id").toString() == leader_id)
+	{
+		return;
+	}
+	upd = Map();
+	upd.put("Zone_Team_Leader",leader_id);
+	res = zoho.crm.updateRecord("Accounts",account_id.toLong(),upd);
+	info res;
+}

@@ -1,0 +1,54 @@
+map validation_rule.acc_validate_phone(string crmAPIRequest)
+{
+	// Task: A-08 | Author: Ammar | Status: TESTED 2026-11-05 (Customer + Phone empty blocked on inline edit; duplicate on Create "Exists: TEST_A08_4 (id)" for 01001234567 and +201001234567 after normalisation; new number saved)
+	// Rules for Phone (replaces the Criteria rule "Customer: Phone cannot be empty", because Zoho allows ONE validation rule per field):
+	//   1) Account_Type = Customer + Phone empty -> blocked "Phone cannot be empty for a Customer".
+	//   2) Create only (no record id): another Account with the same Phone -> blocked "Exists: <Account Name> (<id>)".
+	//      The new phone is compared in E.164 (shr_e164) and as typed, because phones saved before the normalising workflow are stored as typed.
+	// default_country "+20": given in the task text (shr_e164(phone, '+20')); there is NO Cfg_Settings key for it - see the report, Questions.
+	// Observed 2026-11-05: calling standalone.shr_e164 from a validation function works; searchRecords with "+" in the criteria works.
+	entityMap = crmAPIRequest.toMap().get("record");
+	response = Map();
+	account_id = ifnull(entityMap.get("id"),"").toString().trim();
+	phone_raw = ifnull(entityMap.get("Phone"),"").toString().trim();
+	// context: Account_Type (from the map, else from the record by id)
+	account_type = ifnull(entityMap.get("Account_Type"),"").toString();
+	if(account_id != "" && entityMap.get("Account_Type") == null)
+	{
+		current = zoho.crm.getRecordById("Accounts",account_id.toLong());
+		if(current != null)
+		{
+			account_type = ifnull(current.get("Account_Type"),"").toString();
+		}
+	}
+	if(entityMap.containKey("Phone") && phone_raw == "" && account_type == "Customer")
+	{
+		response.put("status","error");
+		response.put("message","Phone cannot be empty for a Customer");
+		return response;
+	}
+	// duplicate check on Create only
+	if(account_id == "" && phone_raw != "" && phone_raw.matches("[0-9+ -]+"))
+	{
+		phone_e164 = standalone.shr_e164(phone_raw,"+20");
+		criteria = "(Phone:equals:" + phone_raw + ")";
+		if(phone_e164 != phone_raw)
+		{
+			criteria = "((Phone:equals:" + phone_raw + ")or(Phone:equals:" + phone_e164 + "))";
+		}
+		found = zoho.crm.searchRecords("Accounts",criteria);
+		if(found != null && found.size() > 0)
+		{
+			existing_name = ifnull(found.get(0).get("Account_Name"),"").toString();
+			if(existing_name.length() > 60)
+			{
+				existing_name = existing_name.subString(0,60);
+			}
+			response.put("status","error");
+			response.put("message","Exists: " + existing_name + " (" + found.get(0).get("id") + ")");
+			return response;
+		}
+	}
+	response.put("status","success");
+	return response;
+}

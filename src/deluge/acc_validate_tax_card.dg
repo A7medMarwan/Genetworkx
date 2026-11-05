@@ -1,0 +1,62 @@
+map validation_rule.acc_validate_tax_card(string crmAPIRequest)
+{
+	// Task: A-08 | Author: Ammar | Status: TESTED 2026-11-05 (A08-T2 format, A08-T4 duplicate on Create, Customer + E-Invoice blocked on inline edit; Execute through the UI)
+	// Rules for Tax_Card_Number (FIELD_DICTIONARY section 4 + A-08 clarifications), one function because Zoho allows ONE validation rule per field:
+	//   1) filled -> exactly 9 digits.
+	//   2) empty + Account_Type = Customer + Requires_E_Invoice = true -> blocked (also catches an inline edit, where the E-Invoice rule on another field does not run).
+	//   3) Create only (no record id): another Account with the same Tax_Card_Number -> blocked with "Exists: <Account Name> (<id>)".
+	// Observed 2026-11-05 (probe test_a08_probe_request): the "record" map has NO id on Create (48 fields) and HAS the id on Edit (42) and on inline edit (43); method is null.
+	// Observed 2026-11-05: searchRecords works inside a validation function (Exists: TEST_A08_2 (id)). NOT VERIFIED: that the rule also runs on API / import writes.
+	entityMap = crmAPIRequest.toMap().get("record");
+	response = Map();
+	account_id = ifnull(entityMap.get("id"),"").toString().trim();
+	tax_card = ifnull(entityMap.get("Tax_Card_Number"),"").toString().trim();
+	if(tax_card != "" && !tax_card.matches("[0-9]{9}"))
+	{
+		response.put("status","error");
+		response.put("message","Tax Card Number must be exactly 9 digits");
+		return response;
+	}
+	// context for the Customer + E-Invoice rule
+	account_type = ifnull(entityMap.get("Account_Type"),"").toString();
+	e_invoice = ifnull(entityMap.get("Requires_E_Invoice"),"").toString();
+	if(account_id != "" && (entityMap.get("Account_Type") == null || entityMap.get("Requires_E_Invoice") == null))
+	{
+		current = zoho.crm.getRecordById("Accounts",account_id.toLong());
+		if(current != null)
+		{
+			if(entityMap.get("Account_Type") == null)
+			{
+				account_type = ifnull(current.get("Account_Type"),"").toString();
+			}
+			if(entityMap.get("Requires_E_Invoice") == null)
+			{
+				e_invoice = ifnull(current.get("Requires_E_Invoice"),"").toString();
+			}
+		}
+	}
+	if(entityMap.containKey("Tax_Card_Number") && tax_card == "" && account_type == "Customer" && e_invoice == "true")
+	{
+		response.put("status","error");
+		response.put("message","Tax Card Number is required for a Customer with E-Invoice");
+		return response;
+	}
+	// duplicate check on Create only
+	if(account_id == "" && tax_card != "")
+	{
+		found = zoho.crm.searchRecords("Accounts","(Tax_Card_Number:equals:" + tax_card + ")");
+		if(found != null && found.size() > 0)
+		{
+			existing_name = ifnull(found.get(0).get("Account_Name"),"").toString();
+			if(existing_name.length() > 60)
+			{
+				existing_name = existing_name.subString(0,60);
+			}
+			response.put("status","error");
+			response.put("message","Exists: " + existing_name + " (" + found.get(0).get("id") + ")");
+			return response;
+		}
+	}
+	response.put("status","success");
+	return response;
+}
