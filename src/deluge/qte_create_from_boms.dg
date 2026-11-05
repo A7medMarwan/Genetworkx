@@ -20,10 +20,21 @@ if(ifnull(deal_rec.get("Solution_Phase"),"") != "Quotation")
 	return "ERROR: a quote can be created only when the Deal is in Quotation.";
 }
 // Selected BoM ids (text: "1,2" or ["1","2"])
-ids_txt = ifnull(bom_ids,"").replaceAll("[\\[\\]\" ]","");
-id_list = List();
-for each  x in ids_txt.toList(",")
+// The Kiosk sends a JSON list text ["id1","id2"] (Observed); Execute tests used "id1,id2"
+ids_txt = ifnull(bom_ids,"").trim();
+raw_ids = List();
+if(ids_txt.startsWith("["))
 {
+	raw_ids = ids_txt.toJSONList();
+}
+else
+{
+	raw_ids = ids_txt.toList(",");
+}
+id_list = List();
+for each  x_raw in raw_ids
+{
+	x = x_raw.toString();
 	// Same BoM twice -> once (its lines were copied twice in the first test)
 	if(x.trim() != "" && !id_list.contains(x.trim()))
 	{
