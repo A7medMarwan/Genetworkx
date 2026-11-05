@@ -1,0 +1,47 @@
+string button.dl_back_to_bom(String deal_id)
+{
+// Task: M-09 | Author: Marwan | Status: UNTESTED
+// Called by BTN_Deals_BackToBoM (Deals detail page).
+// Solution_Phase Quotation -> BoM in Progress, only if no Quote of the Deal has Quote_Stage (label Quote Status) = Accepted. Logs Back_To_BoM.
+if(ifnull(deal_id,"").trim() == "")
+{
+	return "No Deal selected.";
+}
+deal_rec = zoho.crm.getRecordById("Deals",deal_id.toLong());
+if(deal_rec == null || deal_rec.get("id") == null)
+{
+	return "Deal not found.";
+}
+if(ifnull(deal_rec.get("Solution_Phase"),"") != "Quotation")
+{
+	return "The Deal is not in Quotation.";
+}
+// Quotes of this Deal (standard lookup Deal_Name)
+quotes = zoho.crm.searchRecords("Quotes","(Deal_Name:equals:" + deal_id + ")");
+accepted = List();
+for each  q in ifnull(quotes,List())
+{
+	if(ifnull(q.get("Quote_Stage"),"") == "Accepted")
+	{
+		accepted.add(ifnull(q.get("Subject"),""));
+	}
+}
+if(accepted.size() > 0)
+{
+	return "Back to BoM is not allowed: accepted quote " + accepted.toString(", ") + ".";
+}
+upd = Map();
+upd.put("Solution_Phase","BoM in Progress");
+resp = zoho.crm.updateRecord("Deals",deal_id.toLong(),upd);
+if(resp.get("id") == null)
+{
+	info "dl_back_to_bom: update failed: " + resp;
+	return "The Deal could not be updated. Please try again.";
+}
+before_map = Map();
+before_map.put("Solution_Phase","Quotation");
+after_map = Map();
+after_map.put("Solution_Phase","BoM in Progress");
+standalone.shr_gov_log_event("Deals",deal_id,"Back_To_BoM","",before_map,after_map);
+return "The Deal is back in BoM in Progress.";
+}

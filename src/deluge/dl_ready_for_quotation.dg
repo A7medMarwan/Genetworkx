@@ -1,0 +1,72 @@
+string button.dl_ready_for_quotation(String deal_id)
+{
+// Task: M-09 | Author: Marwan | Status: UNTESTED
+// Called by BTN_Deals_ReadyForQuotation (Deals detail page).
+// Solution_Phase BoM in Progress -> Quotation when: >= 1 Completed BoM, no Draft / Pending Approval BoM (Supplementary and Cancelled ignored),
+// Customer_Analysis and Competitor_Info filled. Logs Ready_For_Quotation.
+if(ifnull(deal_id,"").trim() == "")
+{
+	return "No Deal selected.";
+}
+deal_rec = zoho.crm.getRecordById("Deals",deal_id.toLong());
+if(deal_rec == null || deal_rec.get("id") == null)
+{
+	return "Deal not found.";
+}
+if(ifnull(deal_rec.get("Solution_Phase"),"") != "BoM in Progress")
+{
+	return "The Deal is not in BoM in Progress.";
+}
+problems = List();
+if(ifnull(deal_rec.get("Customer_Analysis"),"").trim() == "")
+{
+	problems.add("Customer Analysis is empty.");
+}
+if(ifnull(deal_rec.get("Competitor_Info"),"").trim() == "")
+{
+	problems.add("Competitor Info is empty.");
+}
+// BoMs of this Deal
+boms = zoho.crm.searchRecords("BoMs","(Deal:equals:" + deal_id + ")");
+completed = 0;
+open_names = List();
+for each  b in ifnull(boms,List())
+{
+	b_status = ifnull(b.get("BoM_Status"),"");
+	b_type = ifnull(b.get("BoM_Type"),"Standard");
+	if(b_status == "Completed")
+	{
+		completed = completed + 1;
+	}
+	else if((b_status == "Draft" || b_status == "Pending Approval") && b_type != "Supplementary")
+	{
+		open_names.add(ifnull(b.get("Name"),"") + " (" + b_status + ")");
+	}
+}
+if(completed == 0)
+{
+	problems.add("No Completed BoM.");
+}
+if(open_names.size() > 0)
+{
+	problems.add("BoMs still open: " + open_names.toString(", ") + ".");
+}
+if(problems.size() > 0)
+{
+	return "Not ready for quotation: " + problems.toString(" ");
+}
+upd = Map();
+upd.put("Solution_Phase","Quotation");
+resp = zoho.crm.updateRecord("Deals",deal_id.toLong(),upd);
+if(resp.get("id") == null)
+{
+	info "dl_ready_for_quotation: update failed: " + resp;
+	return "The Deal could not be updated. Please try again.";
+}
+before_map = Map();
+before_map.put("Solution_Phase","BoM in Progress");
+after_map = Map();
+after_map.put("Solution_Phase","Quotation");
+standalone.shr_gov_log_event("Deals",deal_id,"Ready_For_Quotation",completed + " Completed BoM(s)",before_map,after_map);
+return "The Deal is now in Quotation.";
+}
