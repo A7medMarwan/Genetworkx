@@ -1,0 +1,6 @@
+string standalone.qte_add_lines_from_bom(string quote_id, string bom_id)
+{
+// Task: M-07 | Author: Marwan | Status: STUB until M-13
+// Called by bom_after_transition when a Supplementary BoM is Completed. M-13 replaces this body (add the BoM lines to the Draft clone quote).
+return "STUB qte_add_lines_from_bom: quote " + quote_id + " bom " + bom_id;
+}

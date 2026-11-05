@@ -6,7 +6,7 @@
 5. Every Deluge function you create/change → save its code in `src/deluge/<function_name>.dg` (same code as in Zoho). Header comment: task ID, author, `// UNTESTED` until tests pass.
 6. Run every acceptance test. Record PASS / FAIL / NOT RUN (no screenshots — mention the test record name if you created one).
 7. Write `<your-folder>/reports/<TASK-ID>_report.md` from `shared/REPORT_TEMPLATE.md`. Set your row on `TASK_BOARD.md` to **Review**.
-8. Commit (`<TASK-ID>: <short message>`), push your branch, open **one Pull Request per task** from your branch to `main` (template fills in). After it is merged: `git pull origin main` before the next task.
+8. Commit (`<TASK-ID>: <short message>`), push your branch, open **one Pull Request per task** from your branch to `main` (template fills in). **Open the PR as soon as the task is in Review, before you start the next task** — you have one branch, so a PR can only be split this way. A fix after Rework = a new PR with that task only. After it is merged: `git pull origin main` before the next task.
 9. Claude reviews the PR + the org via MCP → **Verified** (Claude merges the PR, row → Verified) or **Rework** (fix list in `<your-folder>/reviews/`). Questions that need a business decision go to Eid. Eid turns Verified → **Ready** once a day.
 10. **Blocked by a teammate's task? Talk to Eid, not the teammate.** Only Eid changes priorities or task order.
 11. **Build only on tasks that are Verified or Ready** on `TASK_BOARD.md`. Your own task in Review: you may continue on the next one of yours (Eid 2026-11-04) — if the review changes it, you redo the follow-up work. Another developer's task must be Verified. Shared function not ready yet → call a stub (step 4).
@@ -29,7 +29,7 @@ Each developer has **his own Zoho user** (Administrator). The org owner account 
 Nothing stops a push to `main` — the rule is: **never push to `main`**, only PRs from your own branch. Eid + Claude check `main` history at every review.
 
 ## Decisions and follow-up (Eid 2026-11-04)
-Eid checks in **twice a day: 13:00 and 17:00, Sunday–Thursday** (Friday + Saturday off). Claude sends him one message per check-in with every open decision (numbered, with a recommendation).
+Claude reviews **every 2 hours from 9:00 to 19:00, Sunday–Thursday** (Friday + Saturday off): verified PRs are merged and set to Verified, Rework gets a fix list. Eid gets one short message per check-in, with only the critical decisions (numbered, with a recommendation).
 
 Claude answers you directly (no wait for Eid) when:
 - the answer is already in the sources (FIELD_DICTIONARY, spec, task, DECISION_LOG);
