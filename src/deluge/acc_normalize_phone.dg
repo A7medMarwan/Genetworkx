@@ -1,0 +1,26 @@
+void automation.acc_normalize_phone(Int account_id)
+{
+	// Task: A-08 | Author: Ammar | Status: TESTED 2026-11-05 (TEST_A08_7 01112223334 -> +201112223334, TEST_A08_8 01223334445 -> +201223334445; the workflow must repeat on every edit)
+	// Called by workflow WF_Accounts_CreateEdit_NormalizePhone (Create or Edit, Phone modified): saves Phone in E.164 through shr_e164.
+	// Loop guard: the update is made ONLY when the normalised value differs from the stored one, so the workflow's second run changes nothing.
+	// default_country "+20": given in the task text (shr_e164(phone, '+20')); no Cfg_Settings key exists - see the report, Questions.
+	acc = zoho.crm.getRecordById("Accounts",account_id.toLong());
+	if(acc == null || acc.get("id") == null)
+	{
+		info "acc_normalize_phone: Account not found: " + account_id;
+		return;
+	}
+	phone_now = ifnull(acc.get("Phone"),"").toString().trim();
+	if(phone_now == "")
+	{
+		return;
+	}
+	phone_e164 = standalone.shr_e164(phone_now,"+20");
+	if(phone_e164 != phone_now)
+	{
+		upd = Map();
+		upd.put("Phone",phone_e164);
+		res = zoho.crm.updateRecord("Accounts",account_id.toLong(),upd);
+		info res;
+	}
+}
