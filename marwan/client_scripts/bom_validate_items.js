@@ -3,7 +3,10 @@
 // Validation rules do not receive subform rows (M-05 Finding), so the item checks run here (UI only).
 // 1) Qty > 0 on every BoM Items line.  2) Edit: a collaborator (not owner, not Administrator) cannot change BoM Items.
 
-var items = ZDK.Page.getField('BoM_Items').getValue() || [];
+// Zoho shows one blank row on a new BoM; a fully empty row is not saved, so it is skipped (Observed: blank row blocked a BoM without items)
+var items = (ZDK.Page.getField('BoM_Items').getValue() || []).filter(function (r) {
+    return !(r.Product == null && (r.Qty == null || r.Qty === '') && (r.Line_No == null || r.Line_No === ''));
+});
 for (var i = 0; i < items.length; i++) {
     var qty = Number(items[i].Qty);
     if (!(qty > 0)) {
