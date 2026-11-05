@@ -1,10 +1,12 @@
 string standalone.tnd_create_for_deal(String deal_id)
 {
-// Task: G-07 | Author: Gad | Status: TESTED 2026-11-04 (v2 Criterion lookup: TEST G07 Deal 5 + Deal 6)
+// Task: G-07 | Author: Gad | Status: TESTED 2026-11-05 (v3 Below_Pass_Score = true on create: TEST G07 Deal 15 -> only GM Go Decision Exception; scores 80 -> GM Go Decision. v2 Criterion lookup TESTED 2026-11-04)
 // Creates the Tender of a Tender-type Deal (used by A-13 conversion and by manual Tender-type deals).
 // Idempotent: if the Deal already has a Tender, returns its id and creates nothing.
 // GoNoGo subform rows from Cfg_GoNoGo_Criteria: Criterion = lookup (criterion id, mid-check Q16), Weight_Percent frozen at creation.
 // API names confirmed from Setup > Developer Hub > API Names > Tenders (2026-11-03).
+// Below_Pass_Score = true on create (round 5 fix 2): the Tender is not scored yet (score 0 < GoNoGo_Pass_Score), so only "GM Go Decision Exception" shows;
+// tnd_calc_gonogo_score resets it on the first Edit with scores.
 tender_module = "Tenders";
 deal_lookup_field = "Deals";
 gonogo_subform = "GoNoGo";
@@ -47,6 +49,7 @@ tender = Map();
 tender.put("Name",deal_rec.get("Deal_Name"));
 tender.put(deal_lookup_field,deal_id);
 tender.put("Tender_Phase","RFP Study");
+tender.put("Below_Pass_Score",true);
 tender.put(gonogo_subform,gonogo_rows);
 created = zoho.crm.createRecord(tender_module,tender);
 if(created.get("id") == null)
