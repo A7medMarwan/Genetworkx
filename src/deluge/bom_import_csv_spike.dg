@@ -50,6 +50,11 @@ for each  page in {1,2,3,4,5,6,7,8,9,10}
 rows = List();
 errors = List();
 lines = csv_text.replaceAll("\r","").toList("\n");
+// SPIKE DEBUG — remove after the test (inside an if: a top-level return before more code is a save error)
+if(lines != null)
+{
+	return "DEBUG len=" + csv_text.length() + " lines=" + lines.size() + " first=" + csv_text.subString(0,min(csv_text.length(),80)) + " | products=" + product_ids.size();
+}
 row_no = 0;
 for each  ln in lines
 {
@@ -83,6 +88,11 @@ for each  ln in lines
 if(errors.size() > 0)
 {
 	return "ERROR: " + errors.size() + " bad rows: " + errors.toString(" | ");
+}
+// Nothing read -> never write an empty list (it would clear the current item lines)
+if(rows.size() == 0)
+{
+	return "ERROR: no item rows read from " + att_name + ".";
 }
 // 5) Write all rows (replaces the current item lines)
 upd = Map();
