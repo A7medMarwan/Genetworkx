@@ -1,0 +1,33 @@
+void automation.acr_on_reject(Int acr_id)
+{
+	// Task: A-09 | Author: Ammar | Status: TESTED 2026-11-05 for the log + Account unchanged (ACR-0003, ACR-0005); the email part is NOT RUN because shr_notify is still a stub (A-06)
+	// Called by Blueprint BP_Account_Change_Requests_Status, transition Reject, AFTER action (argument acr_id = Account Change Request Id).
+	// The Account is NOT changed. Logs the rejection (shr_gov_log_event) and notifies the requester = record owner (shr_notify).
+	// The rejection reason is the mandatory Note entered in the Reject transition (DURING); it is not read here.
+	acr = zoho.crm.getRecordById("Account_Change_Requests",acr_id.toLong());
+	if(acr == null || acr.get("id") == null)
+	{
+		info "acr_on_reject: request not found: " + acr_id;
+		return;
+	}
+	standalone.shr_gov_log_event("Account_Change_Requests",acr_id.toString(),"Account_Change_Rejected","Request type: " + ifnull(acr.get("Request_Type"),""),Map(),Map());
+	owner = acr.get("Owner");
+	owner_email = "";
+	if(owner != null && owner.get("email") != null)
+	{
+		owner_email = owner.get("email").toString();
+	}
+	if(owner_email.trim() == "")
+	{
+		info "acr_on_reject: owner email not found on request " + acr_id;
+		return;
+	}
+	acc_name = "";
+	if(acr.get("Account") != null && acr.get("Account").get("name") != null)
+	{
+		acc_name = acr.get("Account").get("name").toString();
+	}
+	subject = "Account change request " + ifnull(acr.get("Name"),"") + " was rejected";
+	body = "Your " + ifnull(acr.get("Request_Type"),"") + " change request " + ifnull(acr.get("Name"),"") + " for account " + acc_name + " was rejected. The reason is in the Notes of the request. The Account was not changed.";
+	standalone.shr_notify(owner_email,subject,body,"");
+}
