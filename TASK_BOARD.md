@@ -30,7 +30,7 @@ Developers set In Progress / Review. Claude sets **Verified**. Only Eid sets **R
 | M-08 | Marwan | BoM Excel upload — SPIKE | M-05 | Review | Option 1 (CSV) works for 100 rows; Eid to pick the option |
 | M-09 | Marwan | Ready for Quotation / Back to BoM | M-07 | Review | T1 PASS; T2 waits for Quote Status "Accepted" (M-12) |
 | M-10 | Marwan | Quote fields + line pricing | G-01, M-09 | Review | T1–T3 PASS; below-cost guard = Client Script (UI) |
-| M-11 | Marwan | Create Quote from BoMs + naming | M-10 | In Progress | Started while M-10 in Review |
+| M-11 | Marwan | Create Quote from BoMs + naming | M-10 | Review | T1–T3 PASS; Kiosk + button live |
 | M-12 | Marwan | Approval matrix + Quote Blueprint | M-11, A-04 | Not Started | |
 | M-13 | Marwan | Negotiate clone + Supplementary BoM | M-12, M-07 | Not Started | |
 | M-14 | Marwan | Quote PDF (AR/EN) + Send with CC | M-12, G-01 | Not Started | |
