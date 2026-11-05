@@ -18,10 +18,10 @@ Developer: Marwan · Date: 2026-11-05 · Status: Review
 | M09-T1 | PASS | `TEST M04 Deal 1` (BOM-0003 Completed, BOM-0002 / BOM-0005 Draft, BOM-0004 Draft Supplementary): "Not ready for quotation: Customer Analysis is empty. Competitor Info is empty. BoMs still open: BOM-0005 (Draft), BOM-0002 (Draft)." — BOM-0004 correctly ignored (Supplementary). |
 | Ready for Quotation OK | PASS | Same Deal after filling both fields and cancelling BOM-0002 / BOM-0005 → "The Deal is now in Quotation.", Solution_Phase = Quotation, Governance_Log `Ready_For_Quotation`. |
 | Back to BoM OK | PASS | Same Deal → "The Deal is back in BoM in Progress.", Solution_Phase = BoM in Progress, Governance_Log `Back_To_BoM`. |
-| M09-T2 | NOT RUN | Needs a Quote with Quote Status = Accepted. `Quote_Stage` values (Draft … Accepted …) are set up in M-10 / M-12 — not changed here. |
+| M09-T2 | PASS | 2026-11-05 (after M-12): `TEST M04 Deal 1` with `QT-2026-0026-V2` Accepted → Back to BoM refused: "Back to BoM is not allowed: accepted quote QT-2026-0026-V2." |
 
 ## Questions / blockers
-1. **M09-T2** to run once `Quote_Stage` has the value Accepted (M-12).
+1. ~~M09-T2~~ — done (PASS above).
 2. **Button profiles** are not in the task — chosen: Administrator, Sales Representative, Sales Manager, Pre-Sales Engineer, Commercial Manager, Managing Director/GM. OK?
 3. **Event type names** `Ready_For_Quotation`, `Back_To_BoM` are not in any spec — OK?
 

@@ -28,10 +28,10 @@ Developers set In Progress / Review. Claude sets **Verified**. Only Eid sets **R
 | M-06 | Marwan | bom_calculate (Calculate + Submit) | M-05 | **Ready** | Verified via MCP 2026-11-04 (BOM-0003 / BOM-0004) |
 | M-07 | Marwan | BoM Blueprint (GM approval) | M-06, A-05 | Review | T1/T2 PASS; owner emails not received (shr_notify sender); lock test by non-Admin pending |
 | M-08 | Marwan | BoM Excel upload — SPIKE | M-05 | Review | Option 1 (CSV) works for 100 rows; Eid to pick the option |
-| M-09 | Marwan | Ready for Quotation / Back to BoM | M-07 | Review | T1 PASS; T2 waits for Quote Status "Accepted" (M-12) |
+| M-09 | Marwan | Ready for Quotation / Back to BoM | M-07 | Review | T1 + T2 PASS |
 | M-10 | Marwan | Quote fields + line pricing | G-01, M-09 | Review | T1–T3 PASS; below-cost guard = Client Script (UI) |
 | M-11 | Marwan | Create Quote from BoMs + naming | M-10 | Review | T1–T3 PASS; Kiosk + button live |
-| M-12 | Marwan | Approval matrix + Quote Blueprint | M-11, A-04 | In Progress | Started while M-11 in Review |
+| M-12 | Marwan | Approval matrix + Quote Blueprint | M-11, A-04 | Review | T1–T3 PASS; criteria on Required_Approver_Role works |
 | M-13 | Marwan | Negotiate clone + Supplementary BoM | M-12, M-07 | Not Started | |
 | M-14 | Marwan | Quote PDF (AR/EN) + Send with CC | M-12, G-01 | Not Started | |
 | M-15 | Marwan | Tender Additional Costs on Quote | M-10 | Not Started | |

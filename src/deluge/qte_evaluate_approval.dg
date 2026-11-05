@@ -1,6 +1,6 @@
 void automation.qte_evaluate_approval(Int quote_id)
 {
-// Task: M-12 | Author: Marwan | Status: UNTESTED
+// Task: M-12 | Author: Marwan | Status: TESTED
 // Called by WF_Quotes_Save_EvaluateApproval (Quotes create / edit while Quote_Stage = Draft).
 // Writes Margin_Reduction_Percent, Effective_Margin_Percent and Required_Approver_Role (empty = no approval).
 // Quote_Stage is NOT written here (Blueprint field): the Draft transitions "Submit" (Required_Approver_Role is empty -> Approved)
