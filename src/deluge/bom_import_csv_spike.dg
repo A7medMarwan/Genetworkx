@@ -23,27 +23,28 @@ if(att_id == "")
 {
 	return "ERROR: no .csv attachment on this BoM.";
 }
-// 2) Download the file (Not Verified: getFileContent on the API answer)
-file_resp = invokeurl
+// 2) Download the file: GET /BoMs/{id}/Attachments/{att_id} + getFileContent (text files only)
+att_resp = invokeurl
 [
 	url :"https://www.zohoapis.com/crm/v6/BoMs/" + bom_id + "/Attachments/" + att_id
 	type :GET
 	connection:"conn_crm"
 ];
-csv_text = file_resp.getFileContent();
-// 3) Products by name, read once (up to 200 per page)
+csv_text = att_resp.getFileContent();
+// 3) Products by name, read once (200 per page). Deluge has no while loop -> fixed list of pages, stop when a page is not full
 product_ids = Map();
-page = 1;
 more = true;
-while(more && page <= 10)
+for each  page in {1,2,3,4,5,6,7,8,9,10}
 {
-	products = zoho.crm.getRecords("Products",page,200);
-	for each  p in ifnull(products,List())
+	if(more)
 	{
-		product_ids.put(ifnull(p.get("Product_Name"),"").trim().toLowerCase(),p.get("id").toString());
+		products = zoho.crm.getRecords("Products",page,200);
+		for each  p in ifnull(products,List())
+		{
+			product_ids.put(ifnull(p.get("Product_Name"),"").trim().toLowerCase(),p.get("id").toString());
+		}
+		more = products != null && products.size() == 200;
 	}
-	more = products != null && products.size() == 200;
-	page = page + 1;
 }
 // 4) Parse rows
 rows = List();
