@@ -49,12 +49,9 @@ for each  page in {1,2,3,4,5,6,7,8,9,10}
 // 4) Parse rows
 rows = List();
 errors = List();
-lines = csv_text.replaceAll("\r","").toList("\n");
-// SPIKE DEBUG — remove after the test (inside an if: a top-level return before more code is a save error)
-if(lines != null)
-{
-	return "DEBUG len=" + csv_text.length() + " lines=" + lines.size() + " first=" + csv_text.subString(0,min(csv_text.length(),80)) + " | products=" + product_ids.size();
-}
+// toList("\n") does not split on new lines (one element — Observed); replaceAll takes a regex, where \n is a new line,
+// so new lines are first turned into a marker, then split on the marker.
+lines = csv_text.replaceAll("\r","").replaceAll("\n","~NL~").toList("~NL~");
 row_no = 0;
 for each  ln in lines
 {
