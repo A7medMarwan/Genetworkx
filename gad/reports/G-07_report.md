@@ -1,5 +1,5 @@
 # Report — G-07 — Tenders module + sync
-Developer: Gad · Date: 2026-11-04 · Status: Partial (round 3 B1 + B2 done and tested; B3 locking stopped — hides Blueprint buttons; Sent-quote condition not built — see Questions / blockers)
+Developer: Gad · Date: 2026-11-05 · Status: Review (round 4 applied; fix 1 Compliance Matrix lock stopped — the phase rule does not run on a normal Edit; see Round 4 and Questions / blockers)
 
 ## Built
 | Item | Type (module/field/function/workflow/blueprint/button/config row) | Actual API name | Notes |
@@ -16,7 +16,8 @@ Developer: Gad · Date: 2026-11-04 · Status: Partial (round 3 B1 + B2 done and 
 | GoNoGo | subform | `GoNoGo` | Own section. Criterion → `Criterion` (Lookup → Cfg_GoNoGo_Criteria, recreated 2026-11-04, Q16; mandatory), Weight Percent → `Weight_Percent` (percent; Read Only on the 10 non-Administrator profiles), Criterion Score → `Criterion_Score` (number; mandatory, D9) |
 | GoNoGo Score | field (decimal) | `GoNoGo_Score` | Section: Go / No-Go. Read Only on the 10 non-Administrator profiles |
 | GM Decision | field (pick list) | `GM_Decision` | Go, No-Go. Section: Go / No-Go |
-| GM Exception Reason | field (multi-line small) | `GM_Exception_Reason` | Section: Go / No-Go. Shown (optional) in GM Go Decision; "Req when score < GoNoGo_Pass_Score" waits for A-06 |
+| GM Exception Reason | field (multi-line small) | `GM_Exception_Reason` | Section: Go / No-Go. Optional in `GM Go Decision`; **mandatory** in `GM Go Decision Exception` (round 4 fix 4) |
+| Below Pass Score | field (checkbox) | `Below_Pass_Score` | Section: System Info. Read Only on the 10 non-Administrator profiles. Set by `tnd_calc_gonogo_score` = GoNoGo_Score < `shr_get_setting("GoNoGo_Pass_Score")` (= 70 in Cfg_Settings) — round 4 fix 4 |
 | Compliance Matrix | subform | `Compliance_Matrix` | Own section. Primary field = `Clause_No`. Clause No → `Clause_No` (max 20), Required Spec → `Required_Spec`, Compliance Status → `Status` (label changed, D10; Compliant / Non-Compliant / Alternative), Proposed Alternative → `Proposed_Alternative`, Datasheet → `Datasheet` (file upload). Clause No, Required Spec, Compliance Status, Datasheet mandatory (D10) |
 | Award Letter / Award Value / Award Date | fields (file upload / currency / date) | `Award_Letter`, `Award_Value`, `Award_Date` | Section: Award |
 | Compliance Complete | field (checkbox) | `Compliance_Complete` | Section: System Info. Read Only on the 10 non-Administrator profiles. Set by `tnd_set_phase_flags`; Before criteria of Submit Envelopes (round 3 B2) |
@@ -26,17 +27,17 @@ Developer: Gad · Date: 2026-11-04 · Status: Partial (round 3 B1 + B2 done and 
 | Permissions on Tenders | profile permissions | n/a | Delete OFF on the 10 non-Administrator profiles; Export and Assignment Rules & Threshold off. Data Sharing: Tenders = Private (D12) |
 | Deadline validation | validation rule (function, Field Verify and Save) | on `Technical_Submission_Deadline` | Calls `tnd_validate_deadline`. Re-associated after the field was recreated |
 | Phase validation | validation rule (function, Save Only) | on `Tender_Phase` | Calls `tnd_validate_phase` (Save Only: needs the subform rows, which arrive on save) |
-| BP_Tenders_Phase | blueprint (published 2026-11-04) | `BP_Tenders_Phase` | Tenders / Standard / Tender_Phase. `GM Go Decision` RFP Study → Go Decision (owner role Managing Director/GM; During: Technical Submission Deadline + Issuing Authority mandatory (Q15), GM Exception Reason optional; After: field update `GMDecision` → GM Decision = Go — missing until 2026-11-04 round 3, added and TESTED on `TEST G07 Deal 8`) · `GM No-Go Decision` RFP Study → No-Go (owner GM; After: GM Decision = No-Go + `tnd_close_deal`) · `Submit Envelopes` Go Decision → Envelopes Submitted (Before criteria: Compliance Complete IS true — B2) · `Mark as Technically Qualified` · `Award Tender` (Before criteria: Award Letter Uploaded IS true — B2; During: Award Value, Award Date mandatory) · Common `Mark as Lost` → Lost and `Cancel Tender` → Cancelled from RFP Study, Go Decision, Envelopes Submitted, Technically Qualified (Go Decision onward added 2026-11-04 — before, only RFP Study; Awarded not included, see Questions) (After: `tnd_close_deal`). Non-GM owners = Record Owner (Draft, Eid OK) |
+| BP_Tenders_Phase | blueprint (published 2026-11-04) | `BP_Tenders_Phase` | Tenders / Standard / Tender_Phase. `GM Go Decision` RFP Study → Go Decision (owner role Managing Director/GM; During: Technical Submission Deadline + Issuing Authority mandatory (Q15), GM Exception Reason optional; After: field update `GMDecision` → GM Decision = Go — missing until 2026-11-04 round 3, added and TESTED on `TEST G07 Deal 8`) · Before criteria `Below Pass Score IS false` (round 4) · `GM Go Decision Exception` RFP Study → Go Decision (round 4 fix 4: owner GM role; Before criteria `Below Pass Score IS true`; During: Technical Submission Deadline, Issuing Authority, GM Exception Reason all mandatory; After: `GMDecision`) · `GM No-Go Decision` RFP Study → No-Go (owner GM; After: GM Decision = No-Go + `tnd_close_deal`) · `Submit Envelopes` Go Decision → Envelopes Submitted (Before criteria: Compliance Complete IS true — B2) · `Mark as Technically Qualified` · `Award Tender` (Before criteria: Award Letter Uploaded IS true — B2; During: Award Value, Award Date mandatory) · Common `Mark as Lost` → Lost and `Cancel Tender` → Cancelled from RFP Study, Go Decision, Envelopes Submitted, Technically Qualified (Go Decision onward added 2026-11-04 — before, only RFP Study; Awarded not included, see Questions) (After: `tnd_close_deal`). Non-GM owners = Record Owner (Draft, Eid OK) |
 | WF_Deals_Create_Tender | workflow | `WF_Deals_Create_Tender` | Deals, on Create, Opportunity Type is Tender → `tnd_create_for_deal_wf` (Q8). Only workflow on Deals |
 | WF_Tenders_CreateEdit_GoNoGoScore | workflow | `WF_Tenders_CreateEdit_GoNoGoScore` | Tenders, Create or Edit (repeat on every edit), all Tenders → `tnd_calc_gonogo_score` (D6) |
 | WF_Tenders_CreateEdit_PhaseFlags | workflow | `WF_Tenders_CreateEdit_PhaseFlags` | Tenders, Create or Edit (repeat on every edit), all Tenders → `tnd_set_phase_flags` (round 3 B2). Own workflow: Zoho greys out a 2nd Function action in `WF_Tenders_CreateEdit_GoNoGoScore` |
 | tnd_set_phase_flags | function (automation) | `tnd_set_phase_flags` | `src/deluge/tnd_set_phase_flags.dg` — TESTED. Argument tender_id = Tenders › Tender Id. Compliance_Complete = ≥ 1 row and every row has Compliance Status + Datasheet; Award_Letter_Uploaded = Award_Letter not empty; writes only when a flag changes |
-| Record locking | config (Record Locking Configuration) | rule `LockTendersFromEnvelopesSubmitted` | Tried 2026-11-04 (B3): Tender Phase IS Envelopes Submitted, Technically Qualified, Awarded; All Profiles; Restricted Edit; all 20 normal fields allowed. **Automatically turned OFF** — locked record hides all Blueprint buttons (see Questions). Manually stays Enabled (as before) |
+| Record locking | config (Record Locking Configuration) | rule `LockTendersFromEnvelopesSubmitted` | Tried 2026-11-04 (B3): Tender Phase IS Envelopes Submitted, Technically Qualified, Awarded; All Profiles; Restricted Edit; all 20 normal fields allowed. **Automatically turned OFF** — locked record hides all Blueprint buttons (see Questions). Round 4: Manually could not be turned OFF (Update greyed out) — stays Enabled; rule not deleted |
 | tnd_create_for_deal | function (standalone) | `tnd_create_for_deal` | `src/deluge/tnd_create_for_deal.dg`. Creates the Tender of a Tender-type Deal; idempotent (returns the existing Tender); GoNoGo rows from `Cfg_GoNoGo_Criteria` (v2: Criterion = criterion id for the Lookup — TESTED); Tender_Phase = RFP Study; logs `Tender_Created` |
 | tnd_create_for_deal_wf | function (automation) | `tnd_create_for_deal_wf` | `src/deluge/tnd_create_for_deal_wf.dg` — TESTED. Argument deal_id = Deals › Deal Id. Only forwards to `tnd_create_for_deal` (workflows accept Automation functions only) |
 | tnd_validate_deadline | function (validation rule) | `tnd_validate_deadline` | `src/deluge/tnd_validate_deadline.dg`. v1 (Date) and v2 (Date/Time, > now with `zoho.currenttime`) TESTED. Checks only on create or when the deadline changes; empty allowed (auto-created Tender) |
-| tnd_validate_phase | function (validation rule) | `tnd_validate_phase` | `src/deluge/tnd_validate_phase.dg`. Envelopes Submitted needs ≥ 1 Compliance row, each with Compliance Status + Datasheet; Awarded needs `Award_Letter` (Q14 option a). Works on Edit; does not run on Blueprint transitions — kept for normal Edit (round 3 B2), transitions use the flags. Sent-quote part (`Quote_Stage` = Sent) not built yet |
-| tnd_calc_gonogo_score | function (automation) | `tnd_calc_gonogo_score` | `src/deluge/tnd_calc_gonogo_score.dg` — TESTED. Made Automation (workflows accept Automation only). Argument tender_id = Tenders › Tender Id. GoNoGo_Score = Σ(Weight_Percent × Criterion_Score) ÷ 100; writes only when the value changes |
+| tnd_validate_phase | function (validation rule) | `tnd_validate_phase` | v3 (round 4 fix 1) adds the Compliance Matrix lock on normal Edit — **FAIL, rule does not run** (see Questions). `src/deluge/tnd_validate_phase.dg`. Envelopes Submitted needs ≥ 1 Compliance row, each with Compliance Status + Datasheet; Awarded needs `Award_Letter` (Q14 option a). Works on Edit; does not run on Blueprint transitions — kept for normal Edit (round 3 B2), transitions use the flags. Sent-quote part (`Quote_Stage` = Sent) not built yet |
+| tnd_calc_gonogo_score | function (automation) | `tnd_calc_gonogo_score` | `src/deluge/tnd_calc_gonogo_score.dg` — TESTED. Made Automation (workflows accept Automation only). Argument tender_id = Tenders › Tender Id. GoNoGo_Score = Σ(Weight_Percent × Criterion_Score) ÷ 100; v2 (round 4) also sets `Below_Pass_Score`; writes only when a value changes. TESTED |
 | tnd_sync_from_deal | function (standalone) | `tnd_sync_from_deal` | `src/deluge/tnd_sync_from_deal.dg` — TESTED (v2). Replaces the M-02 stub (called by `dl_mark_as_lost`, After-action of the Deal transition Mark as Lost): Deal Lost → `shr_bp_transition("Tenders", tender_id, "Mark as Lost", {})` (B1); skips a Tender already No-Go / Lost / Cancelled; checks the return = "OK"; logs `Tender_Lost_From_Deal` |
 | tnd_close_deal | function (automation) | `tnd_close_deal` | `src/deluge/tnd_close_deal.dg` — TESTED (v2). Argument tender_id (Int) = Tenders › Tender Id. First Standalone version (used nowhere) deleted by Gad in round 2, recreated as Automation. Tender No-Go / Lost / Cancelled → `shr_bp_transition("Deals", deal_id, "Mark as Lost", {Reason_For_Loss__s, Loss_Competitor: "N/A – Tender"})` (B1). Draft reasons (CQ-38): No-Go → Other, Lost → Competitor, Cancelled → Budget Cancelled. Skips a Deal already Closed Lost / Won; checks the return = "OK"; logs `Deal_Lost_From_Tender`. `// TODO M-16` kept (see Questions) |
 
@@ -81,6 +82,9 @@ Developer: Gad · Date: 2026-11-04 · Status: Partial (round 3 B1 + B2 done and 
 | WF_Deals_Create_Tender (Q8) | PASS | New Tender-type Deal created by hand → its Tender created automatically |
 | GoNoGo Score (D6) | PASS | Scores 80, 60, 70, 90 (weights 25) → GoNoGo_Score = 75 |
 | tnd_sync_from_deal | PASS | v1 (updateRecord, before the blueprint): `TEST G07 Deal 1`. v2 (shr_bp_transition): `TEST G07 Deal 12` |
+| Matrix lock (round 4 fix 1) | FAIL | `TEST G07 Deal 6`: Required Spec edit saved (a); Booklet Cost saved (b, OK); transitions shown (c, OK) |
+| GM Go Decision, score ≥ pass (round 4 fix 4) | PASS | `TEST G07 Deal 13`: scores 80 ×4 → only `GM Go Decision` shown; passed with GM Exception Reason empty → Go Decision |
+| GM Go Decision Exception, score < pass (round 4 fix 4) | PASS | `TEST G07 Deal 14`: scores 50 ×4 → GoNoGo_Score 50, only `GM Go Decision Exception` shown; empty reason → "GM Exception Reason cannot be empty."; with a reason → Go Decision, GM Decision = Go |
 
 ## Mid-check (2026-11-03) — what is applied
 | Item | Decision (Eid) | Status |
@@ -104,14 +108,28 @@ Developer: Gad · Date: 2026-11-04 · Status: Partial (round 3 B1 + B2 done and 
 | Q3 | Draft reasons (CQ-38); test Stage by API | API refused (round 2) → round 3 B1: via `shr_bp_transition`, TESTED (G07-T2 + 4 close-deal tests PASS) |
 | Q17 / Q5 | Marwan M-16 | `// TODO M-16` in `tnd_close_deal` |
 
+## Round 4 (review 2026-11-04 18:25) — what is applied
+
+| # | Fix | What I did | Result |
+|---|---|---|---|
+| 1 | B3: Compliance Matrix lock in `tnd_validate_phase` + untick Manually | v3 pasted in the org. Tests on `TEST G07 Deal 6` (Envelopes Submitted): (a) Required Spec changed → **saved** ✗; (b) Booklet Cost only → saved ✓; (c) Mark as Technically Qualified / Mark as Lost / Cancel Tender shown ✓. No function log since 2026-11-04 16:40. Manually: Update greyed out, stays Enabled | **FAIL — stopped and reported** (Questions) |
+| 2 | Admin can tick RO flags | No change | Accepted |
+| 3 | Open quotes | Comment in `tnd_close_deal` updated, `// TODO M-16` kept, no extra call | Done |
+| 4 | GM exception | Field `Below_Pass_Score` (Boolean, System Info, RO); `tnd_calc_gonogo_score` v2; `GM Go Decision` criteria Below Pass Score = false; new `GM Go Decision Exception` (criteria = true, GM Exception Reason mandatory, same After) | **PASS** (Tests) |
+| 5 | Org header of `tnd_close_deal` | Pasted the repo version (TESTED) in the org | Done |
+| 6 | Report + TASK_BOARD | This section; G-07 → Review | Done |
+| Q2 | Lost / Cancel from Awarded | Stay off (Draft, CQ-40) | No change |
+| Q5 | Sent-quote condition | Follow-up after M-12 | Follow-ups |
+
 ## Questions / blockers
 - **DONE — A-16 / B1.** Deal ↔ Tender closing now runs the "Mark as Lost" transition through `shr_bp_transition` (both directions TESTED). Correction kept: `conn_crm` has `ZohoCRM.modules.ALL` + `ZohoCRM.settings.ALL`, not `ZohoCRM.users.READ` only as I wrote in round 2.
-- **QUESTION — M-16 still needed in `tnd_close_deal`?** The Deal now goes through its own Mark as Lost transition, so its After-action `dl_mark_as_lost` (M-02) runs too. If that already closes the open quotes, the `// TODO M-16` call (`dl_close_open_quotes`) is not needed. Not tested (no TEST quote on these Deals).
-- **OPEN — Sent-quote condition for Envelopes Submitted** (task Build line; Q4) is still not built: Submit Envelopes checks only the Compliance Matrix.
-- **BLOCKER — B3 record locking stopped.** A locked Tender hides all Blueprint buttons, so it can never leave Envelopes Submitted. Automatically is OFF; Manually stays Enabled. Options: (a) lock only from Awarded (final phase); (b) no lock — the Compliance Matrix stays editable after Envelopes Submitted; (c) another way you choose. Which way?
-- **QUESTION — Mark as Lost / Cancel Tender from Awarded?** Both common transitions are now available from RFP Study, Go Decision, Envelopes Submitted, Technically Qualified (needed so `shr_bp_transition` can close the Tender from any open phase, B1). Should they also be available from Awarded?
-- **Note — Administrator can tick the RO flags by hand** (Read and Write) and so pass the Before criteria. OK as is?
-- **A-06:** GM exception rule (score < `GoNoGo_Pass_Score` → GM Exception Reason required) waits for `shr_get_setting`.
+- **BLOCKER — Round 4 fix 1 (Compliance Matrix lock) cannot be detected.** On `TEST G07 Deal 6` (Envelopes Submitted) a Required Spec change was saved; `tnd_validate_phase` logs show no run since 2026-11-04 16:40 although Booklet Cost and Required Spec were saved on 2026-11-05. The rule is on `Tender_Phase`, which is no longer edited on the form (Blueprint field), so it seems not to run (Not Verified why). Stopped as asked. Possible small test (needs your OK): the same function as a rule on a field that is on every Edit form.
+- **BLOCKER — Manually cannot be turned OFF.** With Automatically already OFF, unticking Manually greys out **Update** (Zoho does not save the configuration with both OFF). Manually stays Enabled; the rule was not deleted. A manual lock would hide the Blueprint buttons — do you want another way (e.g. delete the configuration)?
+- **Note — new Tender before scoring:** a Tender auto-created by `tnd_create_for_deal` has Below_Pass_Score empty (the score workflow runs on Edit), so the normal `GM Go Decision` shows until the first Edit with scores. Not tested separately.
+
+## Follow-ups
+- Sent-quote condition for Submit Envelopes — after M-12 is Verified (Eid Q5, 2026-11-04).
+- `// TODO M-16` kept in `tnd_close_deal` (round 4 fix 3: `dl_mark_as_lost` already closes open Quotes).
 
 ## Placeholders still open
 - (none)

@@ -57,8 +57,8 @@ if(result != "OK")
 	// NOT_AVAILABLE = the Deal is not in a state offering Mark as Lost (e.g. already closed) -> nothing to do; ERROR -> logged above
 	return;
 }
-// Open quotes: the Deal's Mark as Lost After-action (dl_mark_as_lost, M-02) runs here too. Not Verified whether it closes them.
-// TODO M-16: call standalone.dl_close_open_quotes(deal_id) here once M-16 is Ready, if still needed (do not copy the logic).
+// Open quotes: closed by dl_mark_as_lost, the After-action of the Deal Mark as Lost run above (Observed by Claude, G-07 round 4 fix 3) - no extra call now.
+// TODO M-16: keep this comment (round 4 fix 3); dl_close_open_quotes is not called now.
 before_map = Map();
 before_map.put("Stage",old_stage);
 after_map = Map();

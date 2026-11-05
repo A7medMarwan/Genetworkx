@@ -1,29 +1,60 @@
 map validation_rule.tnd_validate_phase(string crmAPIRequest)
 {
 // Validation Rule on Tenders.Tender_Phase (Validate using Function, Save Only). Argument crmAPIRequest = CRM-API-Request.
-// Task: G-07 | Author: Gad | Status: TESTED 2026-11-04 - FAIL through Blueprint: Submit Envelopes (empty matrix) and Award Tender (no Award Letter) both went through (rule passed G07-T3 by Edit 2026-11-03)
-// Envelopes Submitted needs a complete Compliance Matrix: at least 1 row, every row has Compliance Status + Datasheet (G07-T3).
-// Awarded needs Award_Letter (G-07 mid-check Q14 option a - Blueprint During cannot show a file field).
-// Sent-quote condition (Quote_Stage = Sent) NOT built yet (Q4 answered, not in this version).
-// Checked only when the phase changes to one of these values (old phase read from the saved record).
-// Observed 2026-11-04: the rule does NOT stop a Blueprint transition -> reported to Eid (see G-07 report).
+// Task: G-07 | Author: Gad | Status: TESTED 2026-11-05 - v3 lock part FAIL: a Required Spec edit on TEST G07 Deal 6 (Envelopes Submitted) was saved and the function shows no log since 2026-11-04 16:40 (rule on Tender_Phase not run on a normal Edit, Not Verified why). v2 Edit checks TESTED; not run on Blueprint transitions (Observed)
+// 1) Compliance Matrix lock (round 4 fix 1, replaces Record Locking - a locked record hides the Blueprint buttons, Observed):
+//    saved phase Envelopes Submitted / Technically Qualified / Awarded + the Compliance Matrix in the request differs from the saved one
+//    (row count, Required Spec / Compliance Status / Datasheet per row) -> error.
+//    Not Verified: whether a normal Edit request carries the subform, and whether the Datasheet text matches between request and saved record
+//    -> the info line below shows both signatures (round 4 tests a / b).
+// 2) Envelopes Submitted needs a complete Compliance Matrix; Awarded needs Award_Letter (normal Edit only - transitions use the RO flags, round 3 B2).
 entityMap = crmAPIRequest.toMap().get("record");
 response = Map();
 response.put("status","success");
+rec_id = ifnull(entityMap.get("id"),"").toString().trim();
+old_rec = null;
+saved_phase = "";
+if(rec_id != "")
+{
+	old_rec = zoho.crm.getRecordById("Tenders",rec_id.toLong());
+	saved_phase = ifnull(old_rec.get("Tender_Phase"),"").trim();
+}
+// 1) Compliance Matrix lock
+new_rows = entityMap.get("Compliance_Matrix");
+if((saved_phase == "Envelopes Submitted" || saved_phase == "Technically Qualified" || saved_phase == "Awarded") && new_rows != null)
+{
+	old_rows = old_rec.get("Compliance_Matrix");
+	old_sig = "0";
+	if(old_rows != null)
+	{
+		old_sig = old_rows.size().toString();
+		for each  o_row in old_rows
+		{
+			old_sig = old_sig + "|" + ifnull(o_row.get("Required_Spec"),"").toString().trim() + "~" + ifnull(o_row.get("Status"),"").toString().trim() + "~" + ifnull(o_row.get("Datasheet"),"").toString().trim();
+		}
+	}
+	new_sig = new_rows.size().toString();
+	for each  n_row in new_rows
+	{
+		new_sig = new_sig + "|" + ifnull(n_row.get("Required_Spec"),"").toString().trim() + "~" + ifnull(n_row.get("Status"),"").toString().trim() + "~" + ifnull(n_row.get("Datasheet"),"").toString().trim();
+	}
+	info "tnd_validate_phase lock: id=" + rec_id + " saved_phase=" + saved_phase + " old=" + old_sig + " new=" + new_sig;
+	if(old_sig != new_sig)
+	{
+		response.put("status","error");
+		response.put("message","Compliance Matrix is locked after Envelopes Submitted.");
+		return response;
+	}
+}
+// 2) phase checks (normal Edit)
 new_phase = ifnull(entityMap.get("Tender_Phase"),"").toString().trim();
 if(new_phase != "Envelopes Submitted" && new_phase != "Awarded")
 {
 	return response;
 }
-rec_id = ifnull(entityMap.get("id"),"").toString().trim();
-old_rec = null;
-if(rec_id != "")
+if(rec_id != "" && saved_phase == new_phase)
 {
-	old_rec = zoho.crm.getRecordById("Tenders",rec_id.toLong());
-	if(ifnull(old_rec.get("Tender_Phase"),"").trim() == new_phase)
-	{
-		return response;
-	}
+	return response;
 }
 if(new_phase == "Awarded")
 {
@@ -40,7 +71,7 @@ if(new_phase == "Awarded")
 	}
 	return response;
 }
-rows = entityMap.get("Compliance_Matrix");
+rows = new_rows;
 if(rows == null && old_rec != null)
 {
 	rows = old_rec.get("Compliance_Matrix");
