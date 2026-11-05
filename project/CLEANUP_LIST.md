@@ -11,3 +11,6 @@ IDs are read via MCP when the cleanup task is written. Nothing here is deleted b
 | LockTendersFromEnvelopesSubmitted | Record Locking config | Gad (G-07) | Manual config cannot be turned off |
 | bom_import_csv_spike + BOM-0005 | function + record | Marwan (M-08) | spike (keep until M-08 option is built) |
 | TEST_* / TEST … records (Deals, BoMs, Quotes, Tenders, Sales Targets, Integration_Log) | records | all | test data — list by ID at cleanup time |
+| ACR-0001 … ACR-0005 (TEST_A08_1 / TEST_A08_2) | records | Ammar (A-09) | A-09 test data |
+| QT-2026-0026-V1 (outside BP_Quotes_Status) + QT-2026-0026/0040 test quotes | records | Marwan (M-11 / M-12) | test data |
+| qte_check_quote_stage_values | function | Marwan (M-10) | check helper (keep until M-10 Verified) |

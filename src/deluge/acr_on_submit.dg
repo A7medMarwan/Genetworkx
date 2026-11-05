@@ -1,0 +1,56 @@
+void automation.acr_on_submit(Int acr_id)
+{
+	// Task: A-09 | Author: Ammar | Status: TESTED 2026-11-05 (A09-T1: ACR-0002 Old_Value 0; ACR-0003/0004 Old_Value 500000; ACR-0005 Tax Card Old_Value 123456789)
+	// Called by Blueprint BP_Account_Change_Requests_Status, transition Submit, AFTER action (argument acr_id = Account Change Request Id).
+	// Copies the CURRENT value of the Account field that this request wants to change into Old_Value (CLARIFICATIONS 2026-11-03).
+	// Request Type -> Account field: Credit Limit = Credit_Limit, Tax Card = Tax_Card_Number, Commercial Registration = Commercial_Registration_No.
+	// Loop guard: only Old_Value of this ACR is written; no workflow runs on Account_Change_Requests, so nothing re-triggers this function.
+	acr = zoho.crm.getRecordById("Account_Change_Requests",acr_id.toLong());
+	if(acr == null || acr.get("id") == null)
+	{
+		info "acr_on_submit: request not found: " + acr_id;
+		return;
+	}
+	acc_ref = acr.get("Account");
+	if(acc_ref == null || acc_ref.get("id") == null)
+	{
+		info "acr_on_submit: request " + acr_id + " has no Account";
+		return;
+	}
+	account_id = acc_ref.get("id").toString();
+	acc = zoho.crm.getRecordById("Accounts",account_id.toLong());
+	if(acc == null || acc.get("id") == null)
+	{
+		info "acr_on_submit: Account not found: " + account_id;
+		return;
+	}
+	req_type = ifnull(acr.get("Request_Type"),"");
+	account_field = "";
+	if(req_type == "Credit Limit")
+	{
+		account_field = "Credit_Limit";
+	}
+	else if(req_type == "Tax Card")
+	{
+		account_field = "Tax_Card_Number";
+	}
+	else if(req_type == "Commercial Registration")
+	{
+		account_field = "Commercial_Registration_No";
+	}
+	else
+	{
+		info "acr_on_submit: unknown Request_Type '" + req_type + "' on request " + acr_id;
+		return;
+	}
+	old_value = ifnull(acc.get(account_field),"").toString().trim();
+	// Credit_Limit has default 0 on the Account (FIELD_DICTIONARY): empty means 0
+	if(account_field == "Credit_Limit" && old_value == "")
+	{
+		old_value = "0";
+	}
+	upd = Map();
+	upd.put("Old_Value",old_value);
+	res = zoho.crm.updateRecord("Account_Change_Requests",acr_id.toLong(),upd);
+	info res;
+}

@@ -1,0 +1,33 @@
+string standalone.qte_check_quote_stage_values()
+{
+// Task: M-10 | Author: Marwan | Status: TESTED
+// Check only (review 2026-11-05): lists the Quote_Stage picklist as "label = stored value" from the fields API, so the report
+// can show that every stored value equals its label. Run with Execute; changes nothing.
+resp = invokeurl
+[
+	url :"https://www.zohoapis.com/crm/v6/settings/fields?module=Quotes"
+	type :GET
+	connection:"conn_crm"
+];
+out = List();
+for each  f in ifnull(resp.get("fields"),List())
+{
+	if(f.get("api_name") == "Quote_Stage")
+	{
+		for each  v in ifnull(f.get("pick_list_values"),List())
+		{
+			mark = "";
+			if(v.get("display_value") != v.get("actual_value"))
+			{
+				mark = "  <-- DIFFERENT";
+			}
+			out.add(v.get("display_value") + " = " + v.get("actual_value") + " [" + ifnull(v.get("type"),"") + "]" + mark);
+		}
+	}
+}
+if(out.size() == 0)
+{
+	return "Quote_Stage not found: " + resp;
+}
+return out.toString(" | ");
+}
