@@ -45,7 +45,7 @@ Developers set In Progress / Review. Claude sets **Verified**. Only Eid sets **R
 | G-07 | Gad | Tenders module + sync | M-01, A-04, A-16 (sync part) | **Ready** | Eid 2026-11-05 (rating 4). Follow-up: Sent-quote gate — gad/reviews/G-07_followup-2026-11-05.md |
 | G-08 | Gad | Tender ↔ Creator bank guarantees | G-07 | Not Started | |
 | G-09 | Gad | Quotation Edits After Accept | G-06, M-13 | Not Started | |
-| G-10 | Gad | Service Agreements + Books recurring | G-04, A-07 | In Progress | Phase A checked via MCP 2026-11-05 (OK + 2 fixes: Penalty_Percent, Approval_Status RO). Phase B unblocked; Phase C waits Books + G-04. Q4 profiles → Eid — gad/reviews/G-10_review-2026-11-05.md |
+| G-10 | Gad | Service Agreements + Books recurring | G-04, A-07 | In Progress | Phase A checked via MCP 2026-11-05 (OK + 2 fixes: Penalty_Percent, Approval_Status RO). Phase B unblocked; Phase C waits Books + G-04. Q4: Eid approved Create/Edit for Commercial_Manager + Sales, rest View — gad/reviews/G-10_review-2026-11-05.md |
 | G-11 | Gad | Renewals + On-demand balance | G-10 | Not Started | |
 | G-12 | Gad | Sales Targets + KPI data + Incentives | M-01 | **Ready** | Verified via MCP 2026-11-04 (ST-0001–0004). Incentives installed, plans wait for CQ-34 |
 | G-13 | Gad | SPIKE-01 cleanup (delete TEST_ items) | G-01 | **Ready** | Verified via MCP 2026-11-03; 6 Deals deleted by mistake, restored by Eid |
