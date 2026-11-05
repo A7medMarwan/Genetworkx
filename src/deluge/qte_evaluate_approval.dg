@@ -111,8 +111,8 @@ upd = Map();
 upd.put("Margin_Reduction_Percent",reduction);
 upd.put("Effective_Margin_Percent",effective);
 upd.put("Required_Approver_Role",required_role);
-// trigger blueprint only: the Draft transition criteria are re-checked with the new role
-// (without it they kept the value of the previous save — Observed). No "workflow" trigger -> this workflow does not run again (no loop).
-zoho.crm.updateRecord("Quotes",quote_id.toLong(),upd,{"trigger":{"blueprint"}});
+// updateRecord without trigger -> this workflow does not run again (no loop).
+// The Blueprint buttons use the new role after a page refresh (Observed: before the refresh the page showed the previous transition).
+zoho.crm.updateRecord("Quotes",quote_id.toLong(),upd);
 info "qte_evaluate_approval: reduction " + reduction + " effective " + effective + " role " + required_role;
 }
