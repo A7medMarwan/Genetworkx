@@ -24,7 +24,8 @@ ids_txt = ifnull(bom_ids,"").replaceAll("[\\[\\]\" ]","");
 id_list = List();
 for each  x in ids_txt.toList(",")
 {
-	if(x.trim() != "")
+	// Same BoM twice -> once (its lines were copied twice in the first test)
+	if(x.trim() != "" && !id_list.contains(x.trim()))
 	{
 		id_list.add(x.trim());
 	}
