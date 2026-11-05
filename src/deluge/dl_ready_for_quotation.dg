@@ -1,6 +1,6 @@
 string button.dl_ready_for_quotation(String deal_id)
 {
-// Task: M-09 | Author: Marwan | Status: UNTESTED
+// Task: M-09 | Author: Marwan | Status: TESTED
 // Called by BTN_Deals_ReadyForQuotation (Deals detail page).
 // Solution_Phase BoM in Progress -> Quotation when: >= 1 Completed Standard BoM, no Draft / Pending Approval BoM (Supplementary and Cancelled ignored),
 // Customer_Analysis and Competitor_Info filled. Logs Ready_For_Quotation.
