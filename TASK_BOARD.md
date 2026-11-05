@@ -11,7 +11,7 @@ Developers set In Progress / Review. Claude sets **Verified**. Only Eid sets **R
 | A-05 | Ammar | Governance_Log + shr_gov_log_event | A-02 | **Ready** | Verified via MCP 2026-11-02 (Actor via conn_crm, Related_Deal auto) |
 | A-06 | Ammar | Integration_Log + retry helpers | A-04 | **Ready** | Verified via MCP 2026-11-04. Follow-ups: shr_notify stub until Eid verifies gnetworx@outlook.com; A06-T1 non-Admin check PASS (with Eid, 2026-11-04) |
 | A-07 | Ammar | Shared helpers: business hours, Books ID, E.164, notify | A-01, A-06 | **Ready** | shr_bh_add_hours + shr_e164 verified 2026-11-04. shr_ensure_books_id UNTESTED → A07-T2 = first step of G-02 |
-| A-08 | Ammar | Accounts: fields, Prospect/Customer, validations, dedup | A-03, A-04, A-05 | Not Started | |
+| A-08 | Ammar | Accounts: fields, Prospect/Customer, validations, dedup | A-03, A-04, A-05 | **Ready** | Eid 2026-11-05 (rating 4). Follow-ups: ammar/reviews/A-08_review-2026-11-05.md + Q4 Billing Street only |
 | A-09 | Ammar | Account_Change_Requests (pattern P-003) | A-08, A-05 | Not Started | |
 | A-10 | Ammar | Contacts | A-07, A-08 | Not Started | |
 | A-11 | Ammar | Leads: fields, statuses, questionnaire, dedup | A-03, A-04, A-07 | Not Started | |
@@ -24,14 +24,14 @@ Developers set In Progress / Review. Claude sets **Verified**. Only Eid sets **R
 | M-02 | Marwan | Deal Blueprint + Mark as Lost | M-01, A-05 | **Ready** | Verified via MCP 2026-11-02 (owner = Record Owner, Draft CQ-37) |
 | M-03 | Marwan | Stagnation + meetings/calls fields | M-01, A-04 | **Ready** | Verified via MCP 2026-11-04. Follow-up F9: manager email after Reporting Hierarchy (see M-03_midcheck Round 3) |
 | M-04 | Marwan | ITSM Pre-Sales notify + Take | M-02, A-04 | **Ready** | Verified via MCP 2026-11-04. 2-user Take + email delivery NOT RUN until Pre-Sales users exist |
-| M-05 | Marwan | BoMs module + subforms + permissions | M-01, A-04 | Review | T1/T2 PASS; answers Q4 + Q5 applied (PR #64); real share test waiting for Eid (non-Admin user outside the reporting chain) |
+| M-05 | Marwan | BoMs module + subforms + permissions | M-01, A-04 | Review | Rework 2026-11-05 done (Export + Import OFF on BoMs, 10 non-Admin profiles); real share test waits for the temporary role change (approved by Eid) |
 | M-06 | Marwan | bom_calculate (Calculate + Submit) | M-05 | **Ready** | Verified via MCP 2026-11-04 (BOM-0003 / BOM-0004) |
-| M-07 | Marwan | BoM Blueprint (GM approval) | M-06, A-05 | Review | T1/T2 PASS; owner emails not received (shr_notify sender); lock test by non-Admin pending |
-| M-08 | Marwan | BoM Excel upload — SPIKE | M-05 | Review | Option 1 (CSV) works for 100 rows; Eid to pick the option |
-| M-09 | Marwan | Ready for Quotation / Back to BoM | M-07 | Review | T1 + T2 PASS |
-| M-10 | Marwan | Quote fields + line pricing | G-01, M-09 | Review | T1–T3 PASS; below-cost guard = Client Script (UI) |
-| M-11 | Marwan | Create Quote from BoMs + naming | M-10 | Review | T1–T3 PASS; Kiosk + button live |
-| M-12 | Marwan | Approval matrix + Quote Blueprint | M-11, A-04 | Review | T1–T3 PASS; criteria on Required_Approver_Role works |
+| M-07 | Marwan | BoM Blueprint (GM approval) | M-06, A-05 | **Ready** | Eid 2026-11-05 (rating 5). Owner email + GM / non-Admin tests when users exist |
+| M-08 | Marwan | BoM Excel upload — SPIKE | M-05 | In Progress | Spike accepted; build Option 1 (CSV + button, Product Code, replace, max 200 rows) — marwan/reviews/M-08_decision-2026-11-05.md |
+| M-09 | Marwan | Ready for Quotation / Back to BoM | M-07 | Review | Rework 2026-11-05 done: Standard Completed BoMs only; T1 + T2 re-run PASS |
+| M-10 | Marwan | Quote fields + line pricing | G-01, M-09 | Review | Rework 2026-11-05 done: Quote_Stage stored = label (Blueprint re-linked, Replace Values), Delivery Time, text lengths |
+| M-11 | Marwan | Create Quote from BoMs + naming | M-10 | Review | Rework 2026-11-05 done: T2 + Kiosk v2 end to end PASS (QT-2026-0026-V4); Kiosk cannot show function errors (Question 1) |
+| M-12 | Marwan | Approval matrix + Quote Blueprint | M-11, A-04 | Review | T1–T3 PASS, re-run after M-10 rework (QT-2026-0040-V1/V2) |
 | M-13 | Marwan | Negotiate clone + Supplementary BoM | M-12, M-07 | Not Started | |
 | M-14 | Marwan | Quote PDF (AR/EN) + Send with CC | M-12, G-01 | Not Started | |
 | M-15 | Marwan | Tender Additional Costs on Quote | M-10 | Not Started | |
@@ -42,7 +42,7 @@ Developers set In Progress / Review. Claude sets **Verified**. Only Eid sets **R
 | G-04 | Gad | ord_create_sales_order | G-03, G-02 | Not Started | |
 | G-05 | Gad | PO cycle + SO cycle | G-04, A-05 | Not Started | |
 | G-06 | Gad | SO Confirmed → Books + Closed Won | G-05, A-07 | Not Started | |
-| G-07 | Gad | Tenders module + sync | M-01, A-04, A-16 (sync part) | Rework | Round 3 B1+B2 verified via MCP 2026-11-04; B3 + GM exception: gad/reviews/G-07_review-2026-11-04.md |
+| G-07 | Gad | Tenders module + sync | M-01, A-04, A-16 (sync part) | Rework | Round 4: GM exception PASS via MCP (Deal 13/14). Round 5: matrix lock via Client Script + Below_Pass_Score on auto-create — gad/reviews/G-07_review-2026-11-05.md |
 | G-08 | Gad | Tender ↔ Creator bank guarantees | G-07 | Not Started | |
 | G-09 | Gad | Quotation Edits After Accept | G-06, M-13 | Not Started | |
 | G-10 | Gad | Service Agreements + Books recurring | G-04, A-07 | Not Started | |

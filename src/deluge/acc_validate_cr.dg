@@ -1,0 +1,59 @@
+map validation_rule.acc_validate_cr(string crmAPIRequest)
+{
+	// Task: A-08 | Author: Ammar | Status: TESTED 2026-11-05 (format, duplicate on Create "Exists: TEST_A08_1 (id)"; Execute through the UI). Zoho API name of this function: acc_validate_cr1 (an unused template acc_validate_cr also exists)
+	// Rules for Commercial_Registration_No, same pattern as acc_validate_tax_card (one function because Zoho allows ONE validation rule per field):
+	//   1) filled -> exactly 10 digits.
+	//   2) empty + Account_Type = Customer + Requires_E_Invoice = true -> blocked (also catches an inline edit).
+	//   3) Create only (no record id): another Account with the same Commercial_Registration_No -> blocked with "Exists: <Account Name> (<id>)".
+	// See acc_validate_tax_card: searchRecords works inside a validation function (Observed 2026-11-05). NOT VERIFIED: API / import writes.
+	entityMap = crmAPIRequest.toMap().get("record");
+	response = Map();
+	account_id = ifnull(entityMap.get("id"),"").toString().trim();
+	cr_number = ifnull(entityMap.get("Commercial_Registration_No"),"").toString().trim();
+	if(cr_number != "" && !cr_number.matches("[0-9]{10}"))
+	{
+		response.put("status","error");
+		response.put("message","Commercial Registration No must be exactly 10 digits");
+		return response;
+	}
+	account_type = ifnull(entityMap.get("Account_Type"),"").toString();
+	e_invoice = ifnull(entityMap.get("Requires_E_Invoice"),"").toString();
+	if(account_id != "" && (entityMap.get("Account_Type") == null || entityMap.get("Requires_E_Invoice") == null))
+	{
+		current = zoho.crm.getRecordById("Accounts",account_id.toLong());
+		if(current != null)
+		{
+			if(entityMap.get("Account_Type") == null)
+			{
+				account_type = ifnull(current.get("Account_Type"),"").toString();
+			}
+			if(entityMap.get("Requires_E_Invoice") == null)
+			{
+				e_invoice = ifnull(current.get("Requires_E_Invoice"),"").toString();
+			}
+		}
+	}
+	if(entityMap.containKey("Commercial_Registration_No") && cr_number == "" && account_type == "Customer" && e_invoice == "true")
+	{
+		response.put("status","error");
+		response.put("message","Commercial Registration No is required for a Customer with E-Invoice");
+		return response;
+	}
+	if(account_id == "" && cr_number != "")
+	{
+		found = zoho.crm.searchRecords("Accounts","(Commercial_Registration_No:equals:" + cr_number + ")");
+		if(found != null && found.size() > 0)
+		{
+			existing_name = ifnull(found.get(0).get("Account_Name"),"").toString();
+			if(existing_name.length() > 60)
+			{
+				existing_name = existing_name.subString(0,60);
+			}
+			response.put("status","error");
+			response.put("message","Exists: " + existing_name + " (" + found.get(0).get("id") + ")");
+			return response;
+		}
+	}
+	response.put("status","success");
+	return response;
+}

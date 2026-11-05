@@ -1,12 +1,13 @@
 void automation.tnd_close_deal(Int tender_id)
 {
-// Task: G-07 | Author: Gad | Status: TESTED 2026-11-04 - refused by Zoho (RECORD_IN_BLUEPRINT), stopped per G-07 mid-check Q3
+// Task: G-07 | Author: Gad | Status: TESTED 2026-11-04 (v2 B1 shr_bp_transition: GM No-Go / Mark as Lost / Cancel Tender -> Deal Closed Lost, TEST G07 Deal 9-11)
 // Automation function (Blueprint After-actions accept only Automation functions, not Standalone - Observed).
 // Called by BP_Tenders_Phase (After) on: GM No-Go Decision, Mark as Lost, Cancel Tender. Argument tender_id = Tenders > Tender Id.
-// Tender No-Go / Lost / Cancelled -> its Deal Stage = Closed Lost (G07-T2).
-// Loss reason = Draft until the client answers CQ-38 (Eid, G-07 mid-check Q3); Loss_Competitor empty.
-// Observed 2026-11-04: Deal Stage update by API is refused while BP_Deals_Stage is active
-// ("RECORD_IN_BLUEPRINT ... Stage cannot be updated as it is in blueprint") -> reported to Eid, G07-T2 NOT RUN.
+// Tender No-Go / Lost / Cancelled -> its Deal goes through the Deal Blueprint transition "Mark as Lost" (G07-T2, G-07 round 3 B1).
+// A Blueprint field is never changed with updateRecord (DECISION_LOG 2026-11-04) -> standalone.shr_bp_transition (A-16).
+// Loss reason + Loss_Competitor "N/A – Tender" = Draft until the client answers CQ-38 (Eid, mid-check Q3 + round 3 B1-Draft).
+// Both During fields of "Mark as Lost" are sent: the API does not refuse a missing one, shr_bp_transition returns ERROR (A-16 report).
+// No loop: the Deal's After-action dl_mark_as_lost -> tnd_sync_from_deal finds this Tender already No-Go / Lost / Cancelled -> skips.
 tender_text = tender_id.toString();
 tender = zoho.crm.getRecordById("Tenders",tender_id.toLong());
 if(tender == null || tender.get("id") == null)
@@ -46,20 +47,23 @@ if(old_stage == "Closed Lost" || old_stage == "Closed Won")
 {
 	return;
 }
-upd = Map();
-upd.put("Stage","Closed Lost");
-upd.put("Reason_For_Loss__s",loss_reason);
-resp = zoho.crm.updateRecord("Deals",deal_id.toLong(),upd);
-if(resp.get("id") == null)
+bp_data = Map();
+bp_data.put("Reason_For_Loss__s",loss_reason);
+bp_data.put("Loss_Competitor","N/A – Tender");
+result = standalone.shr_bp_transition("Deals",deal_id,"Mark as Lost",bp_data);
+info "tnd_close_deal: Tender " + tender_text + " phase " + tender_phase + " -> Deal " + deal_id + " Mark as Lost: " + result;
+if(result != "OK")
 {
-	info "tnd_close_deal: Deal not updated: " + resp;
+	// NOT_AVAILABLE = the Deal is not in a state offering Mark as Lost (e.g. already closed) -> nothing to do; ERROR -> logged above
 	return;
 }
-// TODO M-16: call standalone.dl_close_open_quotes(deal_id) here once M-16 is Ready (do not copy the logic).
+// Open quotes: closed by dl_mark_as_lost, the After-action of the Deal Mark as Lost run above (Observed by Claude, G-07 round 4 fix 3) - no extra call now.
+// TODO M-16: keep this comment (round 4 fix 3); dl_close_open_quotes is not called now.
 before_map = Map();
 before_map.put("Stage",old_stage);
 after_map = Map();
 after_map.put("Stage","Closed Lost");
 after_map.put("Reason_For_Loss__s",loss_reason);
+after_map.put("Loss_Competitor","N/A – Tender");
 standalone.shr_gov_log_event("Deals",deal_id,"Deal_Lost_From_Tender","Tender " + tender_text + " phase " + tender_phase,before_map,after_map);
 }

@@ -1,0 +1,10 @@
+string standalone.test_a08_set_customer(string account_id)
+{
+	// Task: A-08 (test only, TEST_ function) | Author: Ammar | Status: TESTED 2026-11-04 (TEST_A08_1 -> Account_Type = Customer once Administrator is Read and Write on the field)
+	// Stands in for the real function that makes an Account a Customer (A08-T3 step 1): sets Account_Type = Customer by function.
+	upd = Map();
+	upd.put("Account_Type","Customer");
+	res = zoho.crm.updateRecord("Accounts",account_id.toLong(),upd);
+	info res;
+	return res.toString();
+}
