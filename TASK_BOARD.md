@@ -26,7 +26,7 @@ Developers set In Progress / Review. Claude sets **Verified**. Only Eid sets **R
 | M-04 | Marwan | ITSM Pre-Sales notify + Take | M-02, A-04 | **Ready** | Verified via MCP 2026-11-04. 2-user Take + email delivery NOT RUN until Pre-Sales users exist |
 | M-05 | Marwan | BoMs module + subforms + permissions | M-01, A-04 | Rework | Export ON on BoMs for Procurement (rule: OFF); real share test waits for Eid — marwan/reviews/M-batch_review-2026-11-05.md |
 | M-06 | Marwan | bom_calculate (Calculate + Submit) | M-05 | **Ready** | Verified via MCP 2026-11-04 (BOM-0003 / BOM-0004) |
-| M-07 | Marwan | BoM Blueprint (GM approval) | M-06, A-05 | Review | Checks PASS via MCP 2026-11-05 (BP_BoMs_Status, BOM-0001/3/4, log rows). Verified once in its own PR (PR #64 bundles 6 tasks) |
+| M-07 | Marwan | BoM Blueprint (GM approval) | M-06, A-05 | **Verified** | Checks PASS via MCP 2026-11-05 (check-in): BP_BoMs_Status, locks, log rows. Follow-up: org header UNTESTED → repo header; owner email NOT RUN (shr_notify stub); GM / non-Admin tests when users exist |
 | M-08 | Marwan | BoM Excel upload — SPIKE | M-05 | In Progress | Spike accepted; build Option 1 (CSV + button, Product Code, replace, max 200 rows) — marwan/reviews/M-08_decision-2026-11-05.md |
 | M-09 | Marwan | Ready for Quotation / Back to BoM | M-07 | Rework | Counts Supplementary BoMs as Completed; Back to BoM checks a stored value that is now "Closed Won" |
 | M-10 | Marwan | Quote fields + line pricing | G-01, M-09 | Rework | Quote_Stage defaults relabelled (stored ≠ label; "Closed Lost" now shows "Edited"); Negotiation_Reason + text lengths vs dictionary |
