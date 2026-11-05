@@ -1,0 +1,66 @@
+void automation.qte_after_transition(Int quote_id)
+{
+// Task: M-12 | Author: Marwan | Status: UNTESTED
+// Called by BP_Quotes_Status, After of the transitions (one function, acts on the new Quote_Stage).
+// Pending Approval -> notify the approver role (shr_role_emails + shr_notify) + log; Approved -> notify owner + log;
+// Draft (after Reject) -> notify owner + log; Accepted -> other open quotes of the Deal -> Superseded (transition "Supersede" via shr_bp_transition) + log;
+// Sent / Rejected / Superseded -> log.
+if(quote_id == null)
+{
+	return;
+}
+quote = zoho.crm.getRecordById("Quotes",quote_id.toLong());
+if(quote == null || quote.get("id") == null)
+{
+	return;
+}
+stage = ifnull(quote.get("Quote_Stage"),"");
+subject = ifnull(quote.get("Subject"),"");
+role = ifnull(quote.get("Required_Approver_Role"),"");
+owner_email = "";
+if(quote.get("Owner") != null)
+{
+	owner_email = ifnull(quote.get("Owner").get("email"),"");
+}
+after_map = Map();
+after_map.put("Quote_Stage",stage);
+q_id = quote_id.toString();
+if(stage == "Pending Approval")
+{
+	standalone.shr_notify(standalone.shr_role_emails(role),"Quote waiting for your approval: " + subject,"Quote " + subject + " needs approval (" + role + "). Margin reduction " + ifnull(quote.get("Margin_Reduction_Percent"),"") + " %, effective margin " + ifnull(quote.get("Effective_Margin_Percent"),"") + " %.","");
+	standalone.shr_gov_log_event("Quotes",q_id,"Quote_Submit",subject + " -> approval by " + role,null,after_map);
+}
+else if(stage == "Approved")
+{
+	standalone.shr_notify(owner_email,"Quote approved: " + subject,"Quote " + subject + " is approved and can be sent to the customer.","");
+	standalone.shr_gov_log_event("Quotes",q_id,"Quote_Approve",subject,null,after_map);
+}
+else if(stage == "Draft")
+{
+	standalone.shr_notify(owner_email,"Quote rejected: " + subject,"Quote " + subject + " was rejected and is back in Draft. See the notes on the quote for the reason.","");
+	standalone.shr_gov_log_event("Quotes",q_id,"Quote_Reject",subject,null,after_map);
+}
+else if(stage == "Accepted")
+{
+	superseded = List();
+	if(quote.get("Deal_Name") != null)
+	{
+		deal_id = quote.get("Deal_Name").get("id").toString();
+		for each  other in ifnull(zoho.crm.searchRecords("Quotes","(Deal_Name:equals:" + deal_id + ")"),List())
+		{
+			o_id = other.get("id").toString();
+			o_stage = ifnull(other.get("Quote_Stage"),"");
+			if(o_id != q_id && (o_stage == "Draft" || o_stage == "Pending Approval" || o_stage == "Approved" || o_stage == "Sent"))
+			{
+				res = standalone.shr_bp_transition("Quotes",o_id,"Supersede",Map());
+				superseded.add(ifnull(other.get("Subject"),o_id) + ": " + res);
+			}
+		}
+	}
+	standalone.shr_gov_log_event("Quotes",q_id,"Quote_Accept",subject + ". Superseded: " + superseded.toString(", "),null,after_map);
+}
+else if(stage == "Sent" || stage == "Rejected")
+{
+	standalone.shr_gov_log_event("Quotes",q_id,"Quote_" + stage,subject,null,after_map);
+}
+}

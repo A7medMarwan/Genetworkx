@@ -15,8 +15,8 @@ Developer: Marwan · Date: 2026-11-05 · Status: In Progress
 ## Tests
 | Test ID | Result (PASS / FAIL / NOT RUN) | Note (optional: test record name) |
 |---|---|---|
-| M12-T1 | NOT RUN | |
-| M12-T2 | NOT RUN | |
+| M12-T1 (calculation) | PASS | Quote QT-2026-0026-V2 (ITSM), 1 line List Price 100, Markup 40 %, Qty 1. Discount 0 → Reduction 0, Effective 40, role empty. Discount 8 → Reduction 20, Effective 32, role empty (20 is inside 0–20). Transition to Approved: see Blueprint tests. |
+| M12-T2 (calculation) | PASS | Same quote, Discount 10 → Reduction 25, Effective 30, Required Approver Role = Sales_Manager. Transition to Pending: see Blueprint tests. |
 | M12-T3 | NOT RUN | |
 
 ## Questions / blockers
