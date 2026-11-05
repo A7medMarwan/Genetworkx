@@ -1,5 +1,5 @@
 # Report — G-07 — Tenders module + sync
-Developer: Gad · Date: 2026-11-05 · Status: Ready (Eid, rating 4) — follow-up 2026-11-05 (Sent quote before Submit Envelopes) done and tested, own PR
+Developer: Gad · Date: 2026-11-05 · Status: Review (round 5 applied and tested: Compliance Matrix lock as Client Script, unscored Tender starts as Exception; Record Locking config waits for Eid)
 
 ## Built
 | Item | Type (module/field/function/workflow/blueprint/button/config row) | Actual API name | Notes |
@@ -139,26 +139,8 @@ Developer: Gad · Date: 2026-11-05 · Status: Ready (Eid, rating 4) — follow-u
 - **WAITING — Record Locking config `LockTendersFromEnvelopesSubmitted`:** Manually cannot be turned OFF (Update greyed out when both are OFF), so it stays Enabled; a manual lock would hide the Blueprint buttons. Delete = Eid (round 5 fix 3) — nothing done.
 
 ## Follow-ups
-- ~~Sent-quote condition for Submit Envelopes~~ — **done in the follow-up below** (M-12 Ready).
+- Sent-quote condition for Submit Envelopes — after M-12 is Verified (Eid Q5, 2026-11-04).
 - `// TODO M-16` kept in `tnd_close_deal` (round 4 fix 3: `dl_mark_as_lost` already closes open Quotes).
-- `LockTendersFromEnvelopesSubmitted` stays on `project/CLEANUP_LIST.md` (Eid).
-
-## Follow-up 2026-11-05 (review `gad/reviews/G-07_followup-2026-11-05.md`) — own PR
-| # | Item | What I did | Result |
-|---|---|---|---|
-| 1 | Envelopes Submitted needs a Sent quote (task Build line 5) | `tnd_set_phase_flags` v2: `Compliance_Complete` = matrix complete **and** the Deal has at least one Quote (`Deal_Name`) with `Quote_Stage = "Sent"`. No new field; Submit Envelopes Before criteria unchanged (`Compliance Complete IS true`). Stored value "Sent" = label: confirmed by Marwan in M-10 (`qte_check_quote_stage_values`), not run again | **PASS** (Tests) |
-| 2 | `// TODO M-16` | Kept | — |
-| 3 | Record Locking config | Nothing done (Eid, CLEANUP_LIST) | — |
-
-| Test | Result | Note |
-|---|---|---|
-| No Sent quote | PASS | `TEST G07 Deal 15` in Go Decision, matrix complete, no quote → after a Tender save Compliance_Complete empty, Submit Envelopes not shown |
-| Sent quote | PASS | Quote "Quotes TEST G07 Deal 15" moved to Sent → Tender saved → Compliance_Complete ✓, Submit Envelopes shown |
-| Button before the Tender save | NOT RUN | Not checked. Expected hidden: a Quote turning Sent does not edit the Tender, so the flag refreshes only on the next Tender save |
-
-**Question:** the flag refreshes only when the Tender is saved. Is "save the Tender after sending the quote" acceptable, or should the Quote side (Marwan, `qte_after_transition` on Sent) call `tnd_set_phase_flags`? (Not mine to change.)
-
-**Question (not built, found while checking the task before this PR):** task Build line 4 also says "Awarded → enables Quote Accept with Award Letter". Quote Accept is the Quote Blueprint (Marwan, M-12/M-13) and G-07 must not change another task's module, so nothing was built for it in G-07. Today a Tender in Awarded has `Award_Letter` + `Award_Letter_Uploaded` ✓, which the Quote side could read. Who builds the link — a Marwan task, or a G-07 follow-up with your OK to touch the Quote Accept transition?
 
 ## Placeholders still open
 - (none)
