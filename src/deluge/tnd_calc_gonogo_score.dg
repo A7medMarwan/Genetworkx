@@ -1,10 +1,12 @@
 void automation.tnd_calc_gonogo_score(Int tender_id)
 {
-// Task: G-07 | Author: Gad | Status: TESTED 2026-11-04 (scores 80/60/70/90, weights 25 -> GoNoGo_Score 75)
+// Task: G-07 | Author: Gad | Status: TESTED 2026-11-05 (v2 Below_Pass_Score: TEST G07 Deal 13 score 80 -> GM Go Decision only; Deal 14 score 50 -> GM Go Decision Exception only, reason mandatory; v1 score 75 TESTED 2026-11-04)
 // Automation function (workflows accept Automation functions only - Observed). Argument tender_id = Tenders > Tender Id.
 // Called by workflow WF_Tenders_CreateEdit_GoNoGoScore (Tenders, on create or edit).
 // FIELD_DICTIONARY §12: GoNoGo_Score = Σ(Weight_Percent × Criterion_Score) ÷ 100.
-// No loop: zoho.crm.updateRecord does not fire workflows by default, and the field is written only when the value changes.
+// Below_Pass_Score = GoNoGo_Score < shr_get_setting("GoNoGo_Pass_Score") (round 4 fix 4). Missing key -> "" -> left false (shr_get_setting logs it).
+// BP_Tenders_Phase: GM Go Decision (Below_Pass_Score = false) / GM Go Decision (Exception) (Below_Pass_Score = true, GM_Exception_Reason mandatory).
+// No loop: zoho.crm.updateRecord does not fire workflows by default, and the fields are written only when a value changes.
 tender = zoho.crm.getRecordById("Tenders",tender_id.toLong());
 if(tender == null || tender.get("id") == null)
 {
@@ -22,13 +24,29 @@ if(rows != null)
 	}
 }
 new_score = (total / 100).round(2);
+below = false;
+pass_text = ifnull(standalone.shr_get_setting("GoNoGo_Pass_Score"),"").trim();
+if(pass_text != "")
+{
+	if(new_score < pass_text.toDecimal())
+	{
+		below = true;
+	}
+}
 old_score = ifnull(tender.get("GoNoGo_Score"),"").toString().trim();
+old_below = ifnull(tender.get("Below_Pass_Score"),false).toString();
+score_same = false;
 if(old_score != "" && old_score.toDecimal() == new_score)
+{
+	score_same = true;
+}
+if(score_same && old_below == below.toString())
 {
 	return;
 }
 upd = Map();
 upd.put("GoNoGo_Score",new_score);
+upd.put("Below_Pass_Score",below);
 resp = zoho.crm.updateRecord("Tenders",tender_id.toLong(),upd);
 if(resp.get("id") == null)
 {

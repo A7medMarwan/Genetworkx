@@ -1,0 +1,47 @@
+# Report — M-08 — BoM Excel upload — SPIKE
+Developer: Marwan · Date: 2026-11-05 · Status: Review (spike — Eid picks the option before any final build)
+
+## Built (test only — no production build)
+| Item | Type | Actual API name | Notes |
+|---|---|---|---|
+| bom_import_csv_spike | function (Standalone, `string bom_id`) — run by Execute only, no button | `bom_import_csv_spike` | Option 1 prototype. Newest `.csv` in the BoM Attachments → `GET /crm/v6/BoMs/{id}/Attachments/{att_id}` (conn_crm) → `getFileContent()` → match Product by name (Products read once, 200 per page) → write `BoM_Items` in one update. Any bad row → error list, nothing written; no rows read → nothing written. Code: `src/deluge/bom_import_csv_spike.dg`. |
+| Test file | CSV, 100 rows | `marwan/spike/M-08_test_100_rows.csv` | Columns `Line No, Product Name, Qty`; products Cable / TEST M05 Product 1 / Switch, Qty 1…100. |
+| BoM Items row limit | layout setting (BoMs, Standard, subform BoM Items) | — | The subform had a row limit (25 — API answered `INVALID_DATA`, `info: "25"`). **Limit removed** (checkbox unticked) so 100 rows can be saved. |
+
+## Deviations from the task
+- (none — spike only; nothing final built)
+
+## Tests
+| Test ID | Result (PASS / FAIL / NOT RUN) | Note (optional: test record name) |
+|---|---|---|
+| M08-T1 | PASS | `BOM-0005` (`TEST M04 Deal 1`): Execute → "OK: 100 lines loaded from M-08_test_100_rows.csv". Rows checked: Line 1 Cable 1 … Line 100 Cable 100 (first, middle and last rows seen). |
+| 100 lines + bom_calculate | PASS | Calculate on `BOM-0005` (no vendor quotes) → "OK. Total Cost: 0.00 \| Warnings: Line 1 (Cable): no vendor price. \| …" for all lines — M-06 works on 100 lines. |
+| Option 2 (Zoho Sheet) | NOT RUN | See Options. |
+| Option 3 (Widget) | NOT RUN | See Options. |
+
+## Options (what works, limits, effort)
+| # | Option | Result | Limits | Effort for the final build |
+|---|---|---|---|---|
+| 1 | **CSV attached to the BoM, parsed by Deluge** | **Works** (100 rows, 4 API calls per run whatever the row count: attachments, download, products, update). | User must save the Excel as **CSV** (comma). Product matched by **exact name** (case-insensitive); a comma inside a product name breaks the row. Replaces all item lines. Needs the subform row limit off (done). Products read up to 10 pages × 200 = 2,000 products. | **Small:** a button `BTN_BoMs_Import_Items` calling the function (+ Draft / owner check like `bom_validate_edit`), a CSV template, clear error list. |
+| 2 | Zoho Sheet template + button | **Not tested.** Deluge can read a sheet with the Zoho Sheet integration tasks — needs a **new Zoho Sheet connection** and a place to store each BoM's sheet link (a field not in FIELD_DICTIONARY). Not Verified. | New connection + new field = Eid decisions. Users work in Zoho Sheet, not their own Excel. | **Medium.** |
+| 3 | Widget (CRM Widget SDK: file picker, reads .xlsx in the browser) | **Not tested.** Reads real .xlsx (no CSV step). | Separate JS project (SDK / CLI), hosting inside CRM, more maintenance. | **Large.** |
+
+**Recommendation:** Option 1 — it works today with no new connection or field; the only user step is "Save as CSV".
+
+## Findings (Observed)
+- Deluge has **no `while` loop**; the save error pointed at an earlier line ("Expecting ';'") — used `for each` over a fixed list of pages.
+- `toList("\n")` does not split on new lines (one element); `replaceAll` takes a regex → `replaceAll("\n","~NL~").toList("~NL~")` works.
+- `getFileContent()` on the attachment download returns the CSV text correctly.
+- Subform **BoM Items had a 25-row limit** → removed for this spike (client loads ~100 items).
+
+## Questions / blockers
+1. **Pick the option** (recommendation: 1).
+2. **Product match key:** Product Name (as tested) or Product Code? Names can repeat or contain commas.
+3. **Import mode:** replace all lines (as tested) or append to existing lines?
+4. **Row limit:** the BoM Items limit is now off — keep it off, or set a number (e.g. 200)?
+
+## Test records (not deleted)
+`BOM-0005` (100 lines from the CSV).
+
+## Placeholders still open
+- (none)
