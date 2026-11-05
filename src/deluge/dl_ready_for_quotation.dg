@@ -2,7 +2,7 @@ string button.dl_ready_for_quotation(String deal_id)
 {
 // Task: M-09 | Author: Marwan | Status: TESTED
 // Called by BTN_Deals_ReadyForQuotation (Deals detail page).
-// Solution_Phase BoM in Progress -> Quotation when: >= 1 Completed BoM, no Draft / Pending Approval BoM (Supplementary and Cancelled ignored),
+// Solution_Phase BoM in Progress -> Quotation when: >= 1 Completed Standard BoM, no Draft / Pending Approval BoM (Supplementary and Cancelled ignored),
 // Customer_Analysis and Competitor_Info filled. Logs Ready_For_Quotation.
 if(ifnull(deal_id,"").trim() == "")
 {
@@ -34,18 +34,22 @@ for each  b in ifnull(boms,List())
 {
 	b_status = ifnull(b.get("BoM_Status"),"");
 	b_type = ifnull(b.get("BoM_Type"),"Standard");
-	if(b_status == "Completed")
+	// Supplementary BoMs belong to a quote clone (M-13): never counted here (review 2026-11-05)
+	if(b_type != "Supplementary")
 	{
-		completed = completed + 1;
-	}
-	else if((b_status == "Draft" || b_status == "Pending Approval") && b_type != "Supplementary")
-	{
-		open_names.add(ifnull(b.get("Name"),"") + " (" + b_status + ")");
+		if(b_status == "Completed")
+		{
+			completed = completed + 1;
+		}
+		else if(b_status == "Draft" || b_status == "Pending Approval")
+		{
+			open_names.add(ifnull(b.get("Name"),"") + " (" + b_status + ")");
+		}
 	}
 }
 if(completed == 0)
 {
-	problems.add("No Completed BoM.");
+	problems.add("No Completed Standard BoM.");
 }
 if(open_names.size() > 0)
 {

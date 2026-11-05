@@ -1,0 +1,118 @@
+void automation.qte_evaluate_approval(Int quote_id)
+{
+// Task: M-12 | Author: Marwan | Status: TESTED
+// Called by WF_Quotes_Save_EvaluateApproval (Quotes create / edit while Quote_Stage = Draft).
+// Writes Margin_Reduction_Percent, Effective_Margin_Percent and Required_Approver_Role (empty = no approval).
+// Quote_Stage is NOT written here (Blueprint field): the Draft transitions "Submit" (Required_Approver_Role is empty -> Approved)
+// and "Submit for Approval" (is not empty -> Pending Approval) use these values as criteria.
+// Margin Reduction % = total discount / total standard markup amount; Effective Margin % = (selling - cost) / cost.
+// Matrix (Cfg_Approval_Matrix, Active rows): "Margin Reduction %" row of the Deal's Opportunity_Type with From < value <= To (From 0 includes 0);
+// "Below Minimum Margin" row when Effective Margin % < Cfg_Markup_Rules.Minimum_Margin_Percent — it wins over the reduction row.
+if(quote_id == null)
+{
+	return;
+}
+// Quote with its custom line fields: API v6 (getRecordById uses the old API without custom line fields)
+q_resp = invokeurl
+[
+	url :"https://www.zohoapis.com/crm/v6/Quotes/" + quote_id.toString()
+	type :GET
+	connection:"conn_crm"
+];
+if(q_resp.get("data") == null || q_resp.get("data").size() == 0)
+{
+	info "qte_evaluate_approval: quote not found: " + q_resp;
+	return;
+}
+quote = q_resp.get("data").get(0);
+if(ifnull(quote.get("Quote_Stage"),"") != "Draft")
+{
+	return;
+}
+// Totals over the lines
+cost_total = 0.0;
+markup_total = 0.0;
+discount_total = 0.0;
+for each  line in ifnull(quote.get("Quoted_Items"),List())
+{
+	qty = ifnull(line.get("Quantity"),0).toDecimal();
+	cost = ifnull(line.get("List_Price"),0).toDecimal();
+	markup = ifnull(line.get("Markup_Percent"),0).toDecimal();
+	cost_total = cost_total + cost * qty;
+	markup_total = markup_total + cost * markup / 100 * qty;
+	discount_total = discount_total + ifnull(line.get("Discount"),0).toDecimal();
+}
+// Quote-level discount counts too (splitting discounts must not bypass approval)
+discount_total = discount_total + ifnull(quote.get("Discount"),0).toDecimal();
+selling_total = cost_total + markup_total - discount_total;
+reduction = 0.0;
+if(markup_total > 0)
+{
+	reduction = (discount_total / markup_total * 100).round(2);
+}
+else if(discount_total > 0)
+{
+	reduction = 100.0;
+}
+effective = 0.0;
+if(cost_total > 0)
+{
+	effective = ((selling_total - cost_total) / cost_total * 100).round(2);
+}
+// Deal: Opportunity Type + Business Line
+opp_type = "";
+business_line = "";
+if(quote.get("Deal_Name") != null)
+{
+	deal_rec = zoho.crm.getRecordById("Deals",quote.get("Deal_Name").get("id").toLong());
+	opp_type = ifnull(deal_rec.get("Opportunity_Type"),"");
+	business_line = ifnull(deal_rec.get("Business_Line"),"");
+}
+// Minimum margin from Cfg_Markup_Rules (values contain "&" -> match in code)
+min_margin = null;
+for each  r in ifnull(zoho.crm.getRecords("Cfg_Markup_Rules",1,200),List())
+{
+	if(min_margin == null && ifnull(r.get("Business_Line"),"") == business_line && ifnull(r.get("Opportunity_Type"),"") == opp_type && r.get("Minimum_Margin_Percent") != null)
+	{
+		min_margin = r.get("Minimum_Margin_Percent").toDecimal();
+	}
+}
+// Approval matrix
+reduction_role = "";
+reduction_found = false;
+below_min_role = "";
+for each  row in ifnull(zoho.crm.getRecords("Cfg_Approval_Matrix",1,200),List())
+{
+	if(row.get("Active") == true)
+	{
+		rule_type = ifnull(row.get("Rule_Type"),"");
+		if(rule_type == "Margin Reduction %" && ifnull(row.get("Opportunity_Type"),"") == opp_type && !reduction_found)
+		{
+			from_p = ifnull(row.get("From_Percent"),0).toDecimal();
+			to_p = ifnull(row.get("To_Percent"),0).toDecimal();
+			if((reduction > from_p || (from_p == 0 && reduction == 0)) && reduction <= to_p)
+			{
+				reduction_found = true;
+				reduction_role = ifnull(row.get("Approver_Role"),"").trim();
+			}
+		}
+		else if(rule_type == "Below Minimum Margin" && min_margin != null && effective < min_margin)
+		{
+			below_min_role = ifnull(row.get("Approver_Role"),"").trim();
+		}
+	}
+}
+required_role = reduction_role;
+if(below_min_role != "")
+{
+	required_role = below_min_role;
+}
+upd = Map();
+upd.put("Margin_Reduction_Percent",reduction);
+upd.put("Effective_Margin_Percent",effective);
+upd.put("Required_Approver_Role",required_role);
+// updateRecord without trigger -> this workflow does not run again (no loop).
+// The Blueprint buttons use the new role after a page refresh (Observed: before the refresh the page showed the previous transition).
+zoho.crm.updateRecord("Quotes",quote_id.toLong(),upd);
+info "qte_evaluate_approval: reduction " + reduction + " effective " + effective + " role " + required_role;
+}
