@@ -11,7 +11,7 @@ Developers set In Progress / Review. Claude sets **Verified**. Only Eid sets **R
 | A-05 | Ammar | Governance_Log + shr_gov_log_event | A-02 | **Ready** | Verified via MCP 2026-11-02 (Actor via conn_crm, Related_Deal auto) |
 | A-06 | Ammar | Integration_Log + retry helpers | A-04 | **Ready** | Verified via MCP 2026-11-04. Follow-ups: shr_notify stub until Eid verifies gnetworx@outlook.com; A06-T1 non-Admin check PASS (with Eid, 2026-11-04) |
 | A-07 | Ammar | Shared helpers: business hours, Books ID, E.164, notify | A-01, A-06 | **Ready** | shr_bh_add_hours + shr_e164 verified 2026-11-04. shr_ensure_books_id UNTESTED → A07-T2 = first step of G-02 |
-| A-08 | Ammar | Accounts: fields, Prospect/Customer, validations, dedup | A-03, A-04, A-05 | **Verified** | Verified via MCP 2026-11-05 (18 fields, 5 functions, 2 WFs, 6 rules, TEST_A08_1/2/10). PR #65 merged. Follow-ups + Eid Q2/Q4/Q6/deletes: ammar/reviews/A-08_review-2026-11-05.md |
+| A-08 | Ammar | Accounts: fields, Prospect/Customer, validations, dedup | A-03, A-04, A-05 | **Ready** | Eid 2026-11-05 (rating 4). Follow-ups: ammar/reviews/A-08_review-2026-11-05.md + Q4 Billing Street only |
 | A-09 | Ammar | Account_Change_Requests (pattern P-003) | A-08, A-05 | Not Started | |
 | A-10 | Ammar | Contacts | A-07, A-08 | Not Started | |
 | A-11 | Ammar | Leads: fields, statuses, questionnaire, dedup | A-03, A-04, A-07 | Not Started | |
@@ -26,8 +26,8 @@ Developers set In Progress / Review. Claude sets **Verified**. Only Eid sets **R
 | M-04 | Marwan | ITSM Pre-Sales notify + Take | M-02, A-04 | **Ready** | Verified via MCP 2026-11-04. 2-user Take + email delivery NOT RUN until Pre-Sales users exist |
 | M-05 | Marwan | BoMs module + subforms + permissions | M-01, A-04 | Rework | Export ON on BoMs for Procurement (rule: OFF); real share test waits for Eid — marwan/reviews/M-batch_review-2026-11-05.md |
 | M-06 | Marwan | bom_calculate (Calculate + Submit) | M-05 | **Ready** | Verified via MCP 2026-11-04 (BOM-0003 / BOM-0004) |
-| M-07 | Marwan | BoM Blueprint (GM approval) | M-06, A-05 | Review | Checks PASS via MCP 2026-11-05 (BP_BoMs_Status, BOM-0001/3/4, log rows). Verified once in its own PR (PR #64 bundles 6 tasks) |
-| M-08 | Marwan | BoM Excel upload — SPIKE | M-05 | Review | Spike result checked (BOM-0005 100 rows). Option choice = Eid. Own PR needed |
+| M-07 | Marwan | BoM Blueprint (GM approval) | M-06, A-05 | **Ready** | Eid 2026-11-05 (rating 5). Owner email + GM / non-Admin tests when users exist |
+| M-08 | Marwan | BoM Excel upload — SPIKE | M-05 | In Progress | Spike accepted; build Option 1 (CSV + button, Product Code, replace, max 200 rows) — marwan/reviews/M-08_decision-2026-11-05.md |
 | M-09 | Marwan | Ready for Quotation / Back to BoM | M-07 | Rework | Counts Supplementary BoMs as Completed; Back to BoM checks a stored value that is now "Closed Won" |
 | M-10 | Marwan | Quote fields + line pricing | G-01, M-09 | Rework | Quote_Stage defaults relabelled (stored ≠ label; "Closed Lost" now shows "Edited"); Negotiation_Reason + text lengths vs dictionary |
 | M-11 | Marwan | Create Quote from BoMs + naming | M-10 | Rework | Core behaviour Observed (V1–V3); re-run T2 + Kiosk v2 end to end after M-10 fixes |
