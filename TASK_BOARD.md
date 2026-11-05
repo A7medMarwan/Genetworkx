@@ -28,10 +28,10 @@ Developers set In Progress / Review. Claude sets **Verified**. Only Eid sets **R
 | M-06 | Marwan | bom_calculate (Calculate + Submit) | M-05 | **Ready** | Verified via MCP 2026-11-04 (BOM-0003 / BOM-0004) |
 | M-07 | Marwan | BoM Blueprint (GM approval) | M-06, A-05 | **Ready** | Eid 2026-11-05 (rating 5). Owner email + GM / non-Admin tests when users exist |
 | M-08 | Marwan | BoM Excel upload — SPIKE | M-05 | In Progress | Spike accepted; build Option 1 (CSV + button, Product Code, replace, max 200 rows) — marwan/reviews/M-08_decision-2026-11-05.md |
-| M-09 | Marwan | Ready for Quotation / Back to BoM | M-07 | Verified | Verified via MCP 2026-11-05 (TEST M09 Deal 2, Standard BoMs only) — marwan/reviews/M-batch_review2-2026-11-05.md |
+| M-09 | Marwan | Ready for Quotation / Back to BoM | M-07 | **Ready** | Eid 2026-11-05 (rating 5) |
 | M-10 | Marwan | Quote fields + line pricing | G-01, M-09 | Rework | Quote_Stage + lengths OK (MCP). Negotiation_Reason stored `Delivery` ≠ label "Delivery Time" — marwan/reviews/M-batch_review2-2026-11-05.md |
-| M-11 | Marwan | Create Quote from BoMs + naming | M-10 | Verified | Verified via MCP 2026-11-05 (QT-2026-0026-V4). Kiosk cannot show function errors (platform, accepted) |
-| M-12 | Marwan | Approval matrix + Quote Blueprint | M-11, A-04 | Verified | Verified via MCP 2026-11-05 (QT-2026-0040-V1/V2). Follow-ups: emails + non-Admin lock when users exist; dl_mark_as_lost quotes → M-16 |
+| M-11 | Marwan | Create Quote from BoMs + naming | M-10 | **Ready** | Eid 2026-11-05 (rating 4) |
+| M-12 | Marwan | Approval matrix + Quote Blueprint | M-11, A-04 | **Ready** | Eid 2026-11-05 (rating 5). Follow-up F1–F3 in marwan/reviews/M-12_followup-2026-11-05.md (BRD US-2.5 / US-4.3) |
 | M-13 | Marwan | Negotiate clone + Supplementary BoM | M-12, M-07 | Not Started | |
 | M-14 | Marwan | Quote PDF (AR/EN) + Send with CC | M-12, G-01 | Not Started | |
 | M-15 | Marwan | Tender Additional Costs on Quote | M-10 | Not Started | |
