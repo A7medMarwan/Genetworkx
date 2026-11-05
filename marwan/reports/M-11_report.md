@@ -24,14 +24,15 @@ Developer: Marwan · Date: 2026-11-05 · Status: Review
 | Kiosk end to end | PASS | Button Create Quote → select BOM-0006 + BOM-0007 → Done → `QT-2026-0026-V3` (Draft). First try failed: the Kiosk sends `["id1","id2"]` (Observed) → now read with `toJSONList()`. |
 | Missing markup rule | PASS (guard) | Deal without Business Line → "ERROR: no default markup in Cfg Markup Rules for  / ITSM." |
 | Supplementary BoM | PASS (guard) | BOM-0003 (Completed, Supplementary) → "ERROR: BOM-0003 is not a Completed Standard BoM." |
+| M11-T2 + Kiosk v2 end to end (rework) | PASS | 2026-11-05: button Create Quote → Kiosk v2 → BOM-0006 + BOM-0007 → `QT-2026-0026-V4` (Draft, **kept unedited**). Line 1 Cable: Qty 10, Waste 10 %, Purchase Qty 11, Vendor B 100, List Price 110, Markup 40 %, Selling 154, Discount 0, Amount 1,540, One-time, Goods, Source BOM-0006. Line 2 Switch: Qty 2, Waste 0, Purchase Qty 2, Vendor A 2,650, List Price 2,650, Markup 40 %, Selling 3,710, Amount 7,420, One-time, Goods, Source BOM-0007. |
 
 ## Questions / blockers
-1. **Kiosk error message:** the Kiosk function is `void`, so a refused create (e.g. Deal not in Quotation, missing markup rule) is not shown to the user. Add a final Kiosk screen that reads a result, or a notification? (Not Verified what the Kiosk allows.)
+1. **Kiosk error message (review item 3): checked 2026-11-05 and skipped.** The Kiosk cannot show what the function returns (Observed): the Function element has only Argument Mapping and no output, and a Screen merge field (`#`) after the function lists only Kiosk / Users / Organization, nothing from the function. A refused create therefore still shows nothing to the user and is only written to the function log. Possible options: Kiosk Decision + message Screen before the function for the checks the Kiosk can read itself (Solution Phase = Quotation, Business Line set), or a notification. Not built; Eid or Claude to decide.
 2. **Event type name** `Quote_Created` is not in any spec — OK?
 3. **Quote_Base_No year** = current year when the Deal has no quote yet (= year of the first quote).
 
 ## Test records (not deleted)
-`QT-2026-0026-V1` (2 Cable lines — duplicate-id test), `QT-2026-0026-V2`, `QT-2026-0026-V3`; BoMs `BOM-0006`, `BOM-0007` (Completed).
+`QT-2026-0026-V1` (2 Cable lines — duplicate-id test), `QT-2026-0026-V2`, `QT-2026-0026-V3`, `QT-2026-0026-V4` (rework T2, unedited); BoMs `BOM-0006`, `BOM-0007` (Completed).
 
 ## Placeholders still open
 - (none)
