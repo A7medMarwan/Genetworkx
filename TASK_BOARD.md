@@ -42,7 +42,7 @@ Developers set In Progress / Review. Claude sets **Verified**. Only Eid sets **R
 | G-04 | Gad | ord_create_sales_order | G-03, G-02 | Not Started | |
 | G-05 | Gad | PO cycle + SO cycle | G-04, A-05 | Not Started | |
 | G-06 | Gad | SO Confirmed → Books + Closed Won | G-05, A-07 | Not Started | |
-| G-07 | Gad | Tenders module + sync | M-01, A-04, A-16 (sync part) | Review | Round 5 applied 2026-11-05: Compliance Matrix lock = Client Script tnd_lock_compliance_matrix PASS; unscored Tender starts as Exception PASS. Record Locking config waits for Eid - gad/reports/G-07_report.md |
+| G-07 | Gad | Tenders module + sync | M-01, A-04, A-16 (sync part) | **Verified** | Round 5 verified via MCP 2026-11-05 (Deal 6 lock, Deal 15 unscored, Deal 13/14 GM exception, Deal 9–12 closing). Follow-up: gad/reviews/G-07_followup-2026-11-05.md |
 | G-08 | Gad | Tender ↔ Creator bank guarantees | G-07 | Not Started | |
 | G-09 | Gad | Quotation Edits After Accept | G-06, M-13 | Not Started | |
 | G-10 | Gad | Service Agreements + Books recurring | G-04, A-07 | Not Started | |
