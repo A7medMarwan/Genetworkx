@@ -1,0 +1,13 @@
+# Cleanup list (Eid 2026-11-05) — deleted later in one cleanup task, one item at a time by ID
+IDs are read via MCP when the cleanup task is written. Nothing here is deleted before Eid approves that task.
+
+| Item | Type | Owner | Why |
+|---|---|---|---|
+| acc_validate_cr | function | Ammar (A-08) | replaced |
+| test_a08_probe_request | function | Ammar (A-08) | test probe |
+| test_a08_set_customer | function | Ammar (A-08) | test helper |
+| test_a07_probe | function | Ammar (A-07) | test probe |
+| test_a06_nonadmin + button TEST_A06_Log | function + button | Ammar / Eid (A-06) | non-Admin test |
+| LockTendersFromEnvelopesSubmitted | Record Locking config | Gad (G-07) | Manual config cannot be turned off |
+| bom_import_csv_spike + BOM-0005 | function + record | Marwan (M-08) | spike (keep until M-08 option is built) |
+| TEST_* / TEST … records (Deals, BoMs, Quotes, Tenders, Sales Targets, Integration_Log) | records | all | test data — list by ID at cleanup time |
