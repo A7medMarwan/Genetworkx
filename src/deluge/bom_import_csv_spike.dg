@@ -1,0 +1,95 @@
+string standalone.bom_import_csv_spike(string bom_id)
+{
+// Task: M-08 | Author: Marwan | Status: SPIKE (test only — not the final solution, Eid picks the option first)
+// Option 1: CSV file attached to the BoM (Attachments) -> parsed by Deluge -> written to BoM_Items.
+// CSV columns: Line No, Product Name, Qty (first row = header). Run from the function editor (Execute) with a BoM id.
+if(ifnull(bom_id,"").trim() == "")
+{
+	return "ERROR: no BoM id.";
+}
+// 1) Newest .csv attachment of the BoM
+attachments = zoho.crm.getRelatedRecords("Attachments","BoMs",bom_id.toLong());
+att_id = "";
+att_name = "";
+for each  a in ifnull(attachments,List())
+{
+	if(att_id == "" && ifnull(a.get("File_Name"),"").toLowerCase().endsWith(".csv"))
+	{
+		att_id = a.get("id").toString();
+		att_name = a.get("File_Name");
+	}
+}
+if(att_id == "")
+{
+	return "ERROR: no .csv attachment on this BoM.";
+}
+// 2) Download the file (Not Verified: getFileContent on the API answer)
+file_resp = invokeurl
+[
+	url :"https://www.zohoapis.com/crm/v6/BoMs/" + bom_id + "/Attachments/" + att_id
+	type :GET
+	connection:"conn_crm"
+];
+csv_text = file_resp.getFileContent();
+// 3) Products by name, read once (up to 200 per page)
+product_ids = Map();
+page = 1;
+more = true;
+while(more && page <= 10)
+{
+	products = zoho.crm.getRecords("Products",page,200);
+	for each  p in ifnull(products,List())
+	{
+		product_ids.put(ifnull(p.get("Product_Name"),"").trim().toLowerCase(),p.get("id").toString());
+	}
+	more = products != null && products.size() == 200;
+	page = page + 1;
+}
+// 4) Parse rows
+rows = List();
+errors = List();
+lines = csv_text.replaceAll("\r","").toList("\n");
+row_no = 0;
+for each  ln in lines
+{
+	row_no = row_no + 1;
+	if(row_no > 1 && ln.trim() != "")
+	{
+		cols = ln.toList(",");
+		if(cols.size() < 3)
+		{
+			errors.add("CSV row " + row_no + ": needs 3 columns");
+		}
+		else
+		{
+			p_name = cols.get(1).trim();
+			p_id = product_ids.get(p_name.toLowerCase());
+			if(p_id == null)
+			{
+				errors.add("CSV row " + row_no + ": product not found: " + p_name);
+			}
+			else
+			{
+				row = Map();
+				row.put("Line_No",cols.get(0).trim().toLong());
+				row.put("Product",p_id);
+				row.put("Qty",cols.get(2).trim().toDecimal());
+				rows.add(row);
+			}
+		}
+	}
+}
+if(errors.size() > 0)
+{
+	return "ERROR: " + errors.size() + " bad rows: " + errors.toString(" | ");
+}
+// 5) Write all rows (replaces the current item lines)
+upd = Map();
+upd.put("BoM_Items",rows);
+resp = zoho.crm.updateRecord("BoMs",bom_id.toLong(),upd);
+if(resp.get("id") == null)
+{
+	return "ERROR: update failed: " + resp;
+}
+return "OK: " + rows.size() + " lines loaded from " + att_name;
+}

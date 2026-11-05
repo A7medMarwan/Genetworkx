@@ -27,7 +27,7 @@ Developers set In Progress / Review. Claude sets **Verified**. Only Eid sets **R
 | M-05 | Marwan | BoMs module + subforms + permissions | M-01, A-04 | Review | T1/T2 PASS; answers Q4 + Q5 applied (PR #64); real share test waiting for Eid (non-Admin user outside the reporting chain) |
 | M-06 | Marwan | bom_calculate (Calculate + Submit) | M-05 | **Ready** | Verified via MCP 2026-11-04 (BOM-0003 / BOM-0004) |
 | M-07 | Marwan | BoM Blueprint (GM approval) | M-06, A-05 | Review | T1/T2 PASS; owner emails not received (shr_notify sender); lock test by non-Admin pending |
-| M-08 | Marwan | BoM Excel upload — SPIKE | M-05 | Not Started | |
+| M-08 | Marwan | BoM Excel upload — SPIKE | M-05 | In Progress | Started while M-05 in Review |
 | M-09 | Marwan | Ready for Quotation / Back to BoM | M-07 | Not Started | |
 | M-10 | Marwan | Quote fields + line pricing | G-01, M-09 | Not Started | |
 | M-11 | Marwan | Create Quote from BoMs + naming | M-10 | Not Started | |
