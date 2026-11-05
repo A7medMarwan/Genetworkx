@@ -42,7 +42,7 @@ Developers set In Progress / Review. Claude sets **Verified**. Only Eid sets **R
 | G-04 | Gad | ord_create_sales_order | G-03, G-02 | Not Started | |
 | G-05 | Gad | PO cycle + SO cycle | G-04, A-05 | Not Started | |
 | G-06 | Gad | SO Confirmed → Books + Closed Won | G-05, A-07 | Not Started | |
-| G-07 | Gad | Tenders module + sync | M-01, A-04, A-16 (sync part) | In Progress | Round 3: gad/reviews/G-07_round3.md |
+| G-07 | Gad | Tenders module + sync | M-01, A-04, A-16 (sync part) | Rework | Round 3 B1+B2 verified via MCP 2026-11-04; B3 + GM exception: gad/reviews/G-07_review-2026-11-04.md |
 | G-08 | Gad | Tender ↔ Creator bank guarantees | G-07 | Not Started | |
 | G-09 | Gad | Quotation Edits After Accept | G-06, M-13 | Not Started | |
 | G-10 | Gad | Service Agreements + Books recurring | G-04, A-07 | Not Started | |
