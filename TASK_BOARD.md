@@ -45,7 +45,7 @@ Developers set In Progress / Review. Claude sets **Verified**. Only Eid sets **R
 | G-07 | Gad | Tenders module + sync | M-01, A-04, A-16 (sync part) | Review | Round 4 applied 2026-11-05: GM exception PASS; Compliance Matrix lock stopped (phase rule does not run on Edit) + Manually cannot be turned OFF - see gad/reports/G-07_report.md |
 | G-08 | Gad | Tender ↔ Creator bank guarantees | G-07 | Not Started | |
 | G-09 | Gad | Quotation Edits After Accept | G-06, M-13 | Not Started | |
-| G-10 | Gad | Service Agreements + Books recurring | G-04, A-07 | Not Started | |
+| G-10 | Gad | Service Agreements + Books recurring | G-04, A-07 | Review | Phase A only (Eid OK 2026-11-05): module Service_Agreements, fields, layout rules, Blueprint, Deals Previous_Agreement — P-1…P-4 PASS. Phase B waits for Eid Q5/Q6; Phase C blocked by Books setup + G-04 — see gad/reports/G-10_report.md |
 | G-11 | Gad | Renewals + On-demand balance | G-10 | Not Started | |
 | G-12 | Gad | Sales Targets + KPI data + Incentives | M-01 | **Ready** | Verified via MCP 2026-11-04 (ST-0001–0004). Incentives installed, plans wait for CQ-34 |
 | G-13 | Gad | SPIKE-01 cleanup (delete TEST_ items) | G-01 | **Ready** | Verified via MCP 2026-11-03; 6 Deals deleted by mistake, restored by Eid |
