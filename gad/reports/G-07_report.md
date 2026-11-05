@@ -1,5 +1,5 @@
 # Report — G-07 — Tenders module + sync
-Developer: Gad · Date: 2026-11-05 · Status: Review (round 4 applied; fix 1 Compliance Matrix lock stopped — the phase rule does not run on a normal Edit; see Round 4 and Questions / blockers)
+Developer: Gad · Date: 2026-11-05 · Status: Review (round 5 applied and tested: Compliance Matrix lock as Client Script, unscored Tender starts as Exception; Record Locking config waits for Eid)
 
 ## Built
 | Item | Type (module/field/function/workflow/blueprint/button/config row) | Actual API name | Notes |
@@ -33,10 +33,11 @@ Developer: Gad · Date: 2026-11-05 · Status: Review (round 4 applied; fix 1 Com
 | WF_Tenders_CreateEdit_PhaseFlags | workflow | `WF_Tenders_CreateEdit_PhaseFlags` | Tenders, Create or Edit (repeat on every edit), all Tenders → `tnd_set_phase_flags` (round 3 B2). Own workflow: Zoho greys out a 2nd Function action in `WF_Tenders_CreateEdit_GoNoGoScore` |
 | tnd_set_phase_flags | function (automation) | `tnd_set_phase_flags` | `src/deluge/tnd_set_phase_flags.dg` — TESTED. Argument tender_id = Tenders › Tender Id. Compliance_Complete = ≥ 1 row and every row has Compliance Status + Datasheet; Award_Letter_Uploaded = Award_Letter not empty; writes only when a flag changes |
 | Record locking | config (Record Locking Configuration) | rule `LockTendersFromEnvelopesSubmitted` | Tried 2026-11-04 (B3): Tender Phase IS Envelopes Submitted, Technically Qualified, Awarded; All Profiles; Restricted Edit; all 20 normal fields allowed. **Automatically turned OFF** — locked record hides all Blueprint buttons (see Questions). Round 4: Manually could not be turned OFF (Update greyed out) — stays Enabled; rule not deleted |
-| tnd_create_for_deal | function (standalone) | `tnd_create_for_deal` | `src/deluge/tnd_create_for_deal.dg`. Creates the Tender of a Tender-type Deal; idempotent (returns the existing Tender); GoNoGo rows from `Cfg_GoNoGo_Criteria` (v2: Criterion = criterion id for the Lookup — TESTED); Tender_Phase = RFP Study; logs `Tender_Created` |
+| tnd_create_for_deal | function (standalone) | `tnd_create_for_deal` | `src/deluge/tnd_create_for_deal.dg`. Creates the Tender of a Tender-type Deal; idempotent (returns the existing Tender); GoNoGo rows from `Cfg_GoNoGo_Criteria` (v2: Criterion = criterion id for the Lookup — TESTED); Tender_Phase = RFP Study; v3: Below_Pass_Score = true on create (round 5 fix 2, TESTED); logs `Tender_Created` |
 | tnd_create_for_deal_wf | function (automation) | `tnd_create_for_deal_wf` | `src/deluge/tnd_create_for_deal_wf.dg` — TESTED. Argument deal_id = Deals › Deal Id. Only forwards to `tnd_create_for_deal` (workflows accept Automation functions only) |
 | tnd_validate_deadline | function (validation rule) | `tnd_validate_deadline` | `src/deluge/tnd_validate_deadline.dg`. v1 (Date) and v2 (Date/Time, > now with `zoho.currenttime`) TESTED. Checks only on create or when the deadline changes; empty allowed (auto-created Tender) |
-| tnd_validate_phase | function (validation rule) | `tnd_validate_phase` | v3 (round 4 fix 1) adds the Compliance Matrix lock on normal Edit — **FAIL, rule does not run** (see Questions). `src/deluge/tnd_validate_phase.dg`. Envelopes Submitted needs ≥ 1 Compliance row, each with Compliance Status + Datasheet; Awarded needs `Award_Letter` (Q14 option a). Works on Edit; does not run on Blueprint transitions — kept for normal Edit (round 3 B2), transitions use the flags. Sent-quote part (`Quote_Stage` = Sent) not built yet |
+| tnd_validate_phase | function (validation rule) | `tnd_validate_phase` | v3 (round 4 fix 1) adds a Compliance Matrix lock — the rule does not run on a normal Edit (Observed), kept as harmless; the lock now lives in the Client Script `tnd_lock_compliance_matrix` (round 5). `src/deluge/tnd_validate_phase.dg`. Envelopes Submitted needs ≥ 1 Compliance row, each with Compliance Status + Datasheet; Awarded needs `Award_Letter` (Q14 option a). Works on Edit; does not run on Blueprint transitions — kept for normal Edit (round 3 B2), transitions use the flags. Sent-quote part (`Quote_Stage` = Sent) not built yet |
+| tnd_lock_compliance_matrix | Client Script (UX only) | `tnd_lock_compliance_matrix` | Tenders, Standard, Edit Page, Page Event onSave. `gad/client_scripts/tnd_lock_compliance_matrix.js` — TESTED. Blocks a Compliance Matrix change once the phase is Envelopes Submitted / Technically Qualified / Awarded (round 5 fix 1). API / function writes not covered |
 | tnd_calc_gonogo_score | function (automation) | `tnd_calc_gonogo_score` | `src/deluge/tnd_calc_gonogo_score.dg` — TESTED. Made Automation (workflows accept Automation only). Argument tender_id = Tenders › Tender Id. GoNoGo_Score = Σ(Weight_Percent × Criterion_Score) ÷ 100; v2 (round 4) also sets `Below_Pass_Score`; writes only when a value changes. TESTED |
 | tnd_sync_from_deal | function (standalone) | `tnd_sync_from_deal` | `src/deluge/tnd_sync_from_deal.dg` — TESTED (v2). Replaces the M-02 stub (called by `dl_mark_as_lost`, After-action of the Deal transition Mark as Lost): Deal Lost → `shr_bp_transition("Tenders", tender_id, "Mark as Lost", {})` (B1); skips a Tender already No-Go / Lost / Cancelled; checks the return = "OK"; logs `Tender_Lost_From_Deal` |
 | tnd_close_deal | function (automation) | `tnd_close_deal` | `src/deluge/tnd_close_deal.dg` — TESTED (v2). Argument tender_id (Int) = Tenders › Tender Id. First Standalone version (used nowhere) deleted by Gad in round 2, recreated as Automation. Tender No-Go / Lost / Cancelled → `shr_bp_transition("Deals", deal_id, "Mark as Lost", {Reason_For_Loss__s, Loss_Competitor: "N/A – Tender"})` (B1). Draft reasons (CQ-38): No-Go → Other, Lost → Competitor, Cancelled → Budget Cancelled. Skips a Deal already Closed Lost / Won; checks the return = "OK"; logs `Deal_Lost_From_Tender`. `// TODO M-16` kept (see Questions) |
@@ -85,6 +86,8 @@ Developer: Gad · Date: 2026-11-05 · Status: Review (round 4 applied; fix 1 Com
 | Matrix lock (round 4 fix 1) | FAIL | `TEST G07 Deal 6`: Required Spec edit saved (a); Booklet Cost saved (b, OK); transitions shown (c, OK) |
 | GM Go Decision, score ≥ pass (round 4 fix 4) | PASS | `TEST G07 Deal 13`: scores 80 ×4 → only `GM Go Decision` shown; passed with GM Exception Reason empty → Go Decision |
 | GM Go Decision Exception, score < pass (round 4 fix 4) | PASS | `TEST G07 Deal 14`: scores 50 ×4 → GoNoGo_Score 50, only `GM Go Decision Exception` shown; empty reason → "GM Exception Reason cannot be empty."; with a reason → Go Decision, GM Decision = Go |
+| Matrix lock — Client Script (round 5 fix 1) | PASS | `TEST G07 Deal 6` (Envelopes Submitted): (a) Required Spec changed → "Compliance Matrix is locked after Envelopes Submitted.", not saved; (b) Booklet Cost only → saved (after v2); (c) Mark as Technically Qualified / Mark as Lost / Cancel Tender shown. (d) `TEST G07 Deal 15` (RFP Study): matrix row added → saved |
+| Unscored Tender (round 5 fix 2) | PASS | `TEST G07 Deal 15` auto-created → Below_Pass_Score ✓, only `GM Go Decision Exception` shown; scores 80 ×4 → GoNoGo_Score 80, Below_Pass_Score ✗, only `GM Go Decision` shown |
 
 ## Mid-check (2026-11-03) — what is applied
 | Item | Decision (Eid) | Status |
@@ -121,11 +124,19 @@ Developer: Gad · Date: 2026-11-05 · Status: Review (round 4 applied; fix 1 Com
 | Q2 | Lost / Cancel from Awarded | Stay off (Draft, CQ-40) | No change |
 | Q5 | Sent-quote condition | Follow-up after M-12 | Follow-ups |
 
+## Round 5 (review 2026-11-05 12:40) — what is applied
+
+| # | Fix | What I did | Result |
+|---|---|---|---|
+| 1 | Compliance Matrix lock as a Client Script | Client Script `tnd_lock_compliance_matrix` (Tenders, Standard, Edit Page, Page Event onSave), code in `gad/client_scripts/tnd_lock_compliance_matrix.js`. Page Tender_Phase (RO) in Envelopes Submitted / Technically Qualified / Awarded → reads the saved record with `ZDK.Apps.CRM.Tenders.fetchById` → compares the rows (count, Clause No, Required Spec, Compliance Status, Datasheet) → blocks with "Compliance Matrix is locked after Envelopes Submitted.". v1 compared the Datasheet by `File_Id__s` (saved) vs `id` (page) and blocked every save; v2 compares by `id`. UI only — API / function writes are not blocked. **`tnd_validate_phase` keeps its lock part** (v3): harmless, runs only if Tender_Phase is in an edit request | **PASS** (Tests) |
+| 2 | Unscored Tender | `tnd_create_for_deal` v3 sets `Below_Pass_Score = true` on create; `tnd_calc_gonogo_score` resets it on the first Edit | **PASS** (Tests) |
+| 3 | Record Locking config | Nothing done — delete = Eid | Waiting |
+| 4 | Report + TASK_BOARD | This section; G-07 → Review | Done |
+
 ## Questions / blockers
 - **DONE — A-16 / B1.** Deal ↔ Tender closing now runs the "Mark as Lost" transition through `shr_bp_transition` (both directions TESTED). Correction kept: `conn_crm` has `ZohoCRM.modules.ALL` + `ZohoCRM.settings.ALL`, not `ZohoCRM.users.READ` only as I wrote in round 2.
-- **BLOCKER — Round 4 fix 1 (Compliance Matrix lock) cannot be detected.** On `TEST G07 Deal 6` (Envelopes Submitted) a Required Spec change was saved; `tnd_validate_phase` logs show no run since 2026-11-04 16:40 although Booklet Cost and Required Spec were saved on 2026-11-05. The rule is on `Tender_Phase`, which is no longer edited on the form (Blueprint field), so it seems not to run (Not Verified why). Stopped as asked. Possible small test (needs your OK): the same function as a rule on a field that is on every Edit form.
-- **BLOCKER — Manually cannot be turned OFF.** With Automatically already OFF, unticking Manually greys out **Update** (Zoho does not save the configuration with both OFF). Manually stays Enabled; the rule was not deleted. A manual lock would hide the Blueprint buttons — do you want another way (e.g. delete the configuration)?
-- **Note — new Tender before scoring:** a Tender auto-created by `tnd_create_for_deal` has Below_Pass_Score empty (the score workflow runs on Edit), so the normal `GM Go Decision` shows until the first Edit with scores. Not tested separately.
+- **DONE — Compliance Matrix lock** (round 4 fix 1 BLOCKER): moved to the Client Script `tnd_lock_compliance_matrix` in round 5, TESTED.
+- **WAITING — Record Locking config `LockTendersFromEnvelopesSubmitted`:** Manually cannot be turned OFF (Update greyed out when both are OFF), so it stays Enabled; a manual lock would hide the Blueprint buttons. Delete = Eid (round 5 fix 3) — nothing done.
 
 ## Follow-ups
 - Sent-quote condition for Submit Envelopes — after M-12 is Verified (Eid Q5, 2026-11-04).
