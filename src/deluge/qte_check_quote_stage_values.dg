@@ -1,6 +1,6 @@
 string standalone.qte_check_quote_stage_values()
 {
-// Task: M-10 | Author: Marwan | Status: UNTESTED
+// Task: M-10 | Author: Marwan | Status: TESTED
 // Check only (review 2026-11-05): lists the Quote_Stage picklist as "label = stored value" from the fields API, so the report
 // can show that every stored value equals its label. Run with Execute; changes nothing.
 resp = invokeurl
