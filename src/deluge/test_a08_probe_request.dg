@@ -1,0 +1,17 @@
+map validation_rule.test_a08_probe_request(string crmAPIRequest)
+{
+	// Task: A-08 (test only, TEST_ function, temporary) | Author: Ammar | Status: TESTED 2026-11-05 (probe only: no id on Create, id on Edit and inline edit; its validation rule on ETA Activity Code must stay OFF)
+	// Probe: shows what a validation function receives on Create and on Edit (top keys, record id, number of fields, Tax Card, Account Type).
+	// Always blocks the save with that text (max 100 characters) - attach it to a spare field, switch the rule OFF after the probe.
+	req = crmAPIRequest.toMap();
+	entityMap = req.get("record");
+	msg = "top:" + req.keys() + " id:" + ifnull(entityMap.get("id"),"-") + " n:" + entityMap.size() + " TC:" + ifnull(entityMap.get("Tax_Card_Number"),"-") + " AT:" + ifnull(entityMap.get("Account_Type"),"-");
+	if(msg.length() > 100)
+	{
+		msg = msg.subString(0,100);
+	}
+	response = Map();
+	response.put("status","error");
+	response.put("message",msg);
+	return response;
+}

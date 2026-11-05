@@ -11,7 +11,7 @@ Developers set In Progress / Review. Claude sets **Verified**. Only Eid sets **R
 | A-05 | Ammar | Governance_Log + shr_gov_log_event | A-02 | **Ready** | Verified via MCP 2026-11-02 (Actor via conn_crm, Related_Deal auto) |
 | A-06 | Ammar | Integration_Log + retry helpers | A-04 | **Ready** | Verified via MCP 2026-11-04. Follow-ups: shr_notify stub until Eid verifies gnetworx@outlook.com; A06-T1 non-Admin check PASS (with Eid, 2026-11-04) |
 | A-07 | Ammar | Shared helpers: business hours, Books ID, E.164, notify | A-01, A-06 | **Ready** | shr_bh_add_hours + shr_e164 verified 2026-11-04. shr_ensure_books_id UNTESTED → A07-T2 = first step of G-02 |
-| A-08 | Ammar | Accounts: fields, Prospect/Customer, validations, dedup | A-03, A-04, A-05 | **Verified** | Verified via MCP 2026-11-05 (18 fields, 5 functions, 2 WFs, 6 rules, TEST_A08_1/2/10). PR #65 merge pending (Eid). Follow-ups + Eid Q2/Q4/Q6/deletes: ammar/reviews/A-08_review-2026-11-05.md |
+| A-08 | Ammar | Accounts: fields, Prospect/Customer, validations, dedup | A-03, A-04, A-05 | **Verified** | Verified via MCP 2026-11-05 (18 fields, 5 functions, 2 WFs, 6 rules, TEST_A08_1/2/10). PR #65 merged. Follow-ups + Eid Q2/Q4/Q6/deletes: ammar/reviews/A-08_review-2026-11-05.md |
 | A-09 | Ammar | Account_Change_Requests (pattern P-003) | A-08, A-05 | Not Started | |
 | A-10 | Ammar | Contacts | A-07, A-08 | Not Started | |
 | A-11 | Ammar | Leads: fields, statuses, questionnaire, dedup | A-03, A-04, A-07 | Not Started | |
