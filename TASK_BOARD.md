@@ -28,7 +28,7 @@ Developers set In Progress / Review. Claude sets **Verified**. Only Eid sets **R
 | M-06 | Marwan | bom_calculate (Calculate + Submit) | M-05 | **Ready** | Verified via MCP 2026-11-04 (BOM-0003 / BOM-0004) |
 | M-07 | Marwan | BoM Blueprint (GM approval) | M-06, A-05 | Review | T1/T2 PASS; owner emails not received (shr_notify sender); lock test by non-Admin pending |
 | M-08 | Marwan | BoM Excel upload — SPIKE | M-05 | Review | Option 1 (CSV) works for 100 rows; Eid to pick the option |
-| M-09 | Marwan | Ready for Quotation / Back to BoM | M-07 | In Progress | Started while M-07 in Review |
+| M-09 | Marwan | Ready for Quotation / Back to BoM | M-07 | Review | T1 PASS; T2 waits for Quote Status "Accepted" (M-12) |
 | M-10 | Marwan | Quote fields + line pricing | G-01, M-09 | Not Started | |
 | M-11 | Marwan | Create Quote from BoMs + naming | M-10 | Not Started | |
 | M-12 | Marwan | Approval matrix + Quote Blueprint | M-11, A-04 | Not Started | |

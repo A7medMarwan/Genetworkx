@@ -1,6 +1,6 @@
 string button.dl_back_to_bom(String deal_id)
 {
-// Task: M-09 | Author: Marwan | Status: UNTESTED
+// Task: M-09 | Author: Marwan | Status: TESTED
 // Called by BTN_Deals_BackToBoM (Deals detail page).
 // Solution_Phase Quotation -> BoM in Progress, only if no Quote of the Deal has Quote_Stage (label Quote Status) = Accepted. Logs Back_To_BoM.
 if(ifnull(deal_id,"").trim() == "")
