@@ -1,10 +1,12 @@
 string standalone.tnd_sync_from_deal(String deal_id)
 {
-// Task: G-07 (replaces the M-02 stub) | Author: Gad | Status: TESTED 2026-11-03 (Deal Mark as Lost -> Tender Lost; re-test after BP_Tenders_Phase)
-// Called by dl_mark_as_lost (M-02): Deal Mark as Lost -> its Tender -> Tender_Phase = Lost.
-// Only updates the Tender, never the Deal -> cannot re-trigger dl_mark_as_lost (no loop).
+// Task: G-07 (replaces the M-02 stub) | Author: Gad | Status: TESTED 2026-11-04 (v2 B1 shr_bp_transition: Deal Mark as Lost -> Tender Lost, TEST G07 Deal 12)
+// Called by dl_mark_as_lost (M-02, After-action of the Deal transition Mark as Lost): Deal Lost -> its Tender goes through "Mark as Lost".
+// A Blueprint field is never changed with updateRecord (DECISION_LOG 2026-11-04) -> standalone.shr_bp_transition (A-16), G-07 round 3 B1.
+// data = empty map (Eid round 3 B1). If the Tender "Mark as Lost" gets a mandatory During field, shr_bp_transition returns ERROR (A-16 report).
 // A Tender already No-Go / Lost / Cancelled is left as it is (it closed the Deal itself via tnd_close_deal).
-// Not Verified after BP_Tenders_Phase was published: the same RECORD_IN_BLUEPRINT refusal seen on Deals (2026-11-04) is expected here - test NOT RUN, waits for Eid / M-16.
+// No loop: Tender Mark as Lost After-action tnd_close_deal finds the Deal already Closed Lost -> returns
+// (Verified 2026-11-04: Stage History 2 rows on TEST G07 Deal 9-12 - one transition each, no loop).
 tenders = zoho.crm.searchRecords("Tenders","(Deals:equals:" + deal_id + ")");
 if(tenders == null || tenders.size() == 0)
 {
@@ -17,12 +19,10 @@ if(old_phase == "Lost" || old_phase == "Cancelled" || old_phase == "No-Go")
 {
 	return tender_id;
 }
-upd = Map();
-upd.put("Tender_Phase","Lost");
-resp = zoho.crm.updateRecord("Tenders",tender_id.toLong(),upd);
-if(resp.get("id") == null)
+result = standalone.shr_bp_transition("Tenders",tender_id,"Mark as Lost",Map());
+info "tnd_sync_from_deal: Deal " + deal_id + " -> Tender " + tender_id + " (" + old_phase + ") Mark as Lost: " + result;
+if(result != "OK")
 {
-	info "tnd_sync_from_deal: Tender not updated: " + resp;
 	return "";
 }
 before_map = Map();
