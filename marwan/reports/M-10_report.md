@@ -8,8 +8,12 @@ Developer: Marwan · Date: 2026-11-05 · Status: In Progress
 
 | Header fields | custom fields (Quotes, Standard layout) | `Payment_Terms` (Lookup Cfg_Payment_Terms, Quote Info) · `Negotiation_Reason`, `Customer_Feedback`, `Parent_Quote` (RO) — section Negotiation · `Acceptance_Document_Type`, `Acceptance_Document`, `Acceptance_Document_Uploaded` (RO), `PO_No`, `PO_Date`, `PO_Amount`, `PO_Amount_Basis` — section Acceptance · `Quote_Base_No`, `Version_No`, `Required_Approver_Role`, `Margin_Reduction_Percent`, `Effective_Margin_Percent` (all RO) — section System Info | Values per FIELD_DICTIONARY §7. RO = Read Only for all profiles except Administrator. Layout rules for Negotiation (reason set) / Acceptance (from Sent) not built yet — they depend on the Quote Blueprint (M-12). |
 
+| Markup % | line field (Percent, Quoted Items) | `Markup_Percent` | Default from Cfg_Markup_Rules — Part 4. |
+| Selling Unit Price | line field (Formula, Currency) | `Selling_Unit_Price` | `List Price × (1 + Markup % / 100)`. |
+| Amount | standard line formula | `Total` (label Amount) | Was `Quantity × (List Price × (1 + TEST_Markup_Percent / 100))` (SPIKE-01). Now `Quantity × (List Price × (1 + Markup % / 100))` = Selling Unit Price × Quantity. |
+
 ## Deviations from the task
-- (none yet)
+- **Amount formula does not reference `Selling_Unit_Price`:** Zoho does not list a formula field inside another line-item formula (Observed). Amount repeats the same math with `Markup %` → same result as Selling Unit Price × Quantity.
 
 ## Tests
 | Test ID | Result (PASS / FAIL / NOT RUN) | Note (optional: test record name) |
