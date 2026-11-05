@@ -29,6 +29,7 @@ Developer: Marwan · Date: 2026-11-05 · Status: Review
 | V1 not superseded | Observed | `QT-2026-0026-V1` stayed Draft: it was created **before** the Blueprint was published and never edited after, so it is not in the Blueprint process (the transition is not available — A-16 NOT_AVAILABLE). Quotes created after the publish are in the process. |
 | Emails (approver / owner) | NOT RUN | No Sales Manager user; `shr_notify` sender not verified yet (A-06). |
 | Lock from Sent | NOT RUN | Configured; edit try by a non-Admin user not run. |
+| Re-test after the Quote_Stage rework (M-10) | PASS | 2026-11-05, full chain on `TEST M09 Deal 2`: BOM-0008 Submit → Approve (Completed) → Ready for Quotation → Kiosk twice → `QT-2026-0040-V1` / `-V2` (List Price 110, Markup 40 %, Qty 1; markup amount 44). **T1:** V1 Discount 8 → Reduction 18.18, Effective 32.73, role empty → only Submit → Approved. **T2:** V2 Discount 10 → Reduction 22.73, Effective 30.91, role Sales_Manager → Submit for Approval → Pending Approval, only Approve SM / Reject SM shown → Approve SM → Approved. **T3:** V1 and V2 Send to Customer (Sent), V1 Accept → V1 Accepted, V2 Superseded automatically. Numbers differ from the task (20 % / 25 %) only because List Price is 110, not 100; each discount falls on the same side of the approval threshold as in the task. |
 
 ## Questions / blockers
 1. **Existing quotes created before the Blueprint** (test quotes only) are not in the process — OK, or move them in by an edit?
