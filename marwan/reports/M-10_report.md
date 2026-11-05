@@ -4,7 +4,7 @@ Developer: Marwan · Date: 2026-11-05 · Status: Review
 ## Built
 | Item | Type (module/field/function/workflow/blueprint/button/config row) | Actual API name | Notes |
 |---|---|---|---|
-| Quote Status values | standard picklist (Quotes) | `Quote_Stage` | Order: Draft · Pending Approval · Approved · Sent · Accepted · Negotiated · Rejected · Superseded · Edited · Closed Lost. Draft and Closed Lost kept (Zoho defaults); 8 new values added in English; Zoho defaults Negotiation / Delivered / On Hold / Confirmed / Closed Won → Unused (not deleted). Read Only for all profiles except Administrator. Zoho shows the default values in Arabic in this org (display translation) — **actual values (English) Not Verified** in the UI (no option in the picklist settings) → please check via MCP. |
+| Quote Status values | standard picklist (Quotes) | `Quote_Stage` | **Rework 2026-11-05:** 10 values, each with **stored value = label**, checked with `qte_check_quote_stage_values` (fields API v6): Draft · Pending Approval · Approved · Sent · Accepted · Negotiated · Rejected · Superseded · Edited · Closed Lost. The first build had relabelled the Zoho default values (label ≠ stored value). Fixed in three steps: new values added; `BP_Quotes_Status` re-linked to the new values and republished; **Replace Values** moved the records off the old values. The old values are now **Unused** (not deleted) and labelled `OLD …`: OLD Negotiation, OLD Delivered, OLD On Hold, OLD Confirmed, OLD Closed Won, OLD Closed Lost1 (each label shown with its stored value under Rework). Read Only for all profiles except Administrator. |
 | Header fields | custom fields (Quotes, Standard layout) | `Payment_Terms` (Lookup Cfg_Payment_Terms, Quote Info) · `Negotiation_Reason`, `Customer_Feedback`, `Parent_Quote` (RO) — section Negotiation · `Acceptance_Document_Type`, `Acceptance_Document`, `Acceptance_Document_Uploaded` (RO), `PO_No`, `PO_Date`, `PO_Amount`, `PO_Amount_Basis` — section Acceptance · `Quote_Base_No`, `Version_No`, `Required_Approver_Role`, `Margin_Reduction_Percent`, `Effective_Margin_Percent` (all RO) — section System Info | Values per FIELD_DICTIONARY §7. RO = Read Only for all profiles except Administrator. Layout rules for Negotiation (reason set) / Acceptance (from Sent) not built — they depend on the Quote Blueprint (M-12). |
 | Markup % | line field (Percent, Quoted Items) | `Markup_Percent` | Default from Cfg_Markup_Rules: see Question 3. |
 | Selling Unit Price | line field (Formula, Currency) | `Selling_Unit_Price` | `List Price × (1 + Markup % / 100)`. |
@@ -19,6 +19,15 @@ Developer: Marwan · Date: 2026-11-05 · Status: Review
 - **`TEST_Markup_Percent` / `TEST_Selling_Price` not moved to Unused:** `TEST_Selling_Price` is used in the Inventory Template "نموذج تقديم عرض سعر_Cloned" (SPIKE-01 PDF template), and `TEST_Markup_Percent` is used by that formula → Zoho refuses to remove them. Left in the layout (no longer used by Amount).
 - API names first came out as `Markup`, `Waste`, `Margin_Reduction`, `Effective_Margin` → renamed to the dictionary names.
 
+## Rework 2026-11-05 (review M-batch)
+| Step | Result |
+|---|---|
+| New Quote_Stage values (stored = label) | Done. Check output: all 10 values show `X = X [used]`. |
+| `BP_Quotes_Status` re-linked to the new states | Done. The transitions were moved, not recreated. The OLD states were removed from the canvas, the Supersede From states were checked, and the blueprint was republished. |
+| Replace Values OLD → new | Done: On Hold → Pending Approval, Delivered → Approved, Negotiation → Sent, Closed Won → Accepted, Confirmed → Negotiated, Closed Lost1 → Closed Lost. Check output: every OLD value is now `[unused]`. |
+| Negotiation_Reason: one value, "Delivery Time" | Done. Values: Price · Payment Terms · Delivery Time · Scope · Other. The old `Delivery` and `Time` values are Unused (not deleted). |
+| Text lengths (Quote_Base_No 20, Required_Approver_Role 60, PO_No 50) | Done |
+
 ## Tests
 | Test ID | Result (PASS / FAIL / NOT RUN) | Note (optional: test record name) |
 |---|---|---|
@@ -29,7 +38,7 @@ Developer: Marwan · Date: 2026-11-05 · Status: Review
 | Discount % entry | Observed | The standard line Discount offers **% or direct amount**. |
 
 ## Questions / blockers
-1. `Quote_Stage` default values are shown in Arabic — confirm the actual values are English (code compares "Draft", "Accepted", "Closed Lost").
+1. ~~`Quote_Stage` actual values~~: answered by the rework. The stored value equals the label for all 10 values (see Built).
 2. **SPIKE-01 leftovers on Quoted Items:** `TEST_Markup_Percent`, `TEST_Selling_Price` (blocked by the template "نموذج تقديم عرض سعر_Cloned") and `Selling_Price` (Currency, Unused) — remove from the template now, or leave to M-14 (PDF)?
 3. **Markup default from Cfg_Markup_Rules:** quotes are created only from BoMs (M-11) → the default markup (Business Line + Opportunity Type) is set by the M-11 function when it writes the lines. Not built in M-10. OK?
 4. **Below-cost on API / import:** add a server check at Submit in M-12 (`qte_evaluate_approval`)?
