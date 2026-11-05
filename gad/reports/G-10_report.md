@@ -86,7 +86,6 @@ Can start right after Eid answers Q6 (all parts except Daily); Daily after Q5.
 8. **Related list title** for `Previous_Agreement` on Service Agreements = "Deal". Change to a clearer title (e.g. "Deals")?
 9. **Deals rule `Show renewal section`** already built by Marwan 2026-11-02, although M-01 report says it was moved to G-10. Reused, not duplicated — OK to own it in G-10?
 10. **`Penalty` vs `Penalty_Percent`:** keep CRM's `Penalty`, or should I edit the API name to `Penalty_Percent` (custom field, no data, nothing reads it yet)?
-11. **PR:** G-10 Phase A is in **PR #61** together with G-07. HOW_WE_WORK step 8 says to open a PR before the next task, but PR #61 (G-07) was still open when G-10 started, and there is one branch (`gad`). This report stays separate (G-10 files only: `gad/reports/G-10_report.md`, `gad/reports/G-10_prep_plan.md`, the G-10 row on TASK_BOARD). Merge PR #61 for both tasks, or should I split it?
 
 ## Placeholders still open
 - `{{CONN_BOOKS}}`, `{{BOOKS_ORG_ID}}` (Phase C)
