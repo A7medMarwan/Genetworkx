@@ -12,8 +12,12 @@ Developer: Marwan · Date: 2026-11-05 · Status: In Progress
 | Selling Unit Price | line field (Formula, Currency) | `Selling_Unit_Price` | `List Price × (1 + Markup % / 100)`. |
 | Amount | standard line formula | `Total` (label Amount) | Was `Quantity × (List Price × (1 + TEST_Markup_Percent / 100))` (SPIKE-01). Now `Quantity × (List Price × (1 + Markup % / 100))` = Selling Unit Price × Quantity. |
 
+| Other line fields | Quoted Items fields | `Waste_Percent` (Percent, RO) · `Purchase_Qty` (Decimal, RO) · `Vendor` (Lookup Vendors, RO) · `Vendor_Unit_Price` (Currency, RO) · `Item_Type` (Goods · Service, RO) · `Billing_Type` (One-time · Recurring) · `Source_BoM` (Lookup BoMs, RO) | Columns ordered: customer columns first (Product, Qty, List Price, Markup %, Selling Unit Price, Discount, Amount, Billing Type), then cost / vendor columns. |
+
 ## Deviations from the task
 - **Amount formula does not reference `Selling_Unit_Price`:** Zoho does not list a formula field inside another line-item formula (Observed). Amount repeats the same math with `Markup %` → same result as Selling Unit Price × Quantity.
+- **`TEST_Markup_Percent` / `TEST_Selling_Price` not moved to Unused:** `TEST_Selling_Price` is used in the Inventory Template "نموذج تقديم عرض سعر_Cloned" (SPIKE-01 PDF template), and `TEST_Markup_Percent` is used by that formula → Zoho refuses to remove them. Left in the layout (no longer used by Amount).
+- API names first came out as `Markup`, `Waste`, `Margin_Reduction`, `Effective_Margin` → renamed to the dictionary names.
 
 ## Tests
 | Test ID | Result (PASS / FAIL / NOT RUN) | Note (optional: test record name) |
@@ -24,6 +28,7 @@ Developer: Marwan · Date: 2026-11-05 · Status: In Progress
 
 ## Questions / blockers
 1. `Quote_Stage` default values are shown in Arabic — confirm the actual values are English (code compares "Draft", "Accepted", "Closed Lost").
+2. **SPIKE-01 leftovers on Quoted Items:** `TEST_Markup_Percent`, `TEST_Selling_Price` (blocked by the template "نموذج تقديم عرض سعر_Cloned") and `Selling_Price` (Currency, Unused) — remove from the template now, or leave to M-14 (PDF)?
 
 ## Placeholders still open
 - (none)
