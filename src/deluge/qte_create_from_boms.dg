@@ -89,7 +89,10 @@ for each  b_id in id_list
 				}
 				product = product_cache.get(p_id);
 				row = Map();
-				row.put("Product_Name",p_id);
+				// Lookups as {"id": …} (API v6 body)
+				product_ref = Map();
+				product_ref.put("id",p_id);
+				row.put("Product_Name",product_ref);
 				row.put("Quantity",qty);
 				row.put("List_Price",(line_cost.toDecimal() / qty).round(2));
 				row.put("Markup_Percent",markup);
@@ -97,12 +100,16 @@ for each  b_id in id_list
 				row.put("Purchase_Qty",item.get("Qty_incl_Waste"));
 				if(item.get("Selected_Vendor") != null)
 				{
-					row.put("Vendor",item.get("Selected_Vendor").get("id").toString());
+					vendor_ref = Map();
+					vendor_ref.put("id",item.get("Selected_Vendor").get("id").toString());
+					row.put("Vendor",vendor_ref);
 				}
 				row.put("Vendor_Unit_Price",item.get("Vendor_Unit_Price"));
 				row.put("Item_Type",product.get("Item_Type"));
 				row.put("Billing_Type",ifnull(product.get("Default_Billing_Type"),"One-time"));
-				row.put("Source_BoM",b_id);
+				bom_ref = Map();
+				bom_ref.put("id",b_id);
+				row.put("Source_BoM",bom_ref);
 				lines.add(row);
 			}
 		}
@@ -137,33 +144,57 @@ if(base_no == "")
 }
 version = from_bom_count + 1;
 subject = base_no + "-V" + version;
-// Quote
+// Quote — created through API v6: zoho.crm.createRecord uses the old line key Product_Details and
+// custom Quoted Items fields need API 2.1+ (MANDATORY_NOT_FOUND Product_Details — Observed)
 quote = Map();
 quote.put("Subject",subject);
-quote.put("Deal_Name",deal_id);
+deal_ref = Map();
+deal_ref.put("id",deal_id);
+quote.put("Deal_Name",deal_ref);
 if(deal_rec.get("Account_Name") != null)
 {
 	account_id = deal_rec.get("Account_Name").get("id").toString();
-	quote.put("Account_Name",account_id);
+	account_ref = Map();
+	account_ref.put("id",account_id);
+	quote.put("Account_Name",account_ref);
 	account_rec = zoho.crm.getRecordById("Accounts",account_id.toLong());
 	if(account_rec.get("Payment_Terms") != null)
 	{
-		quote.put("Payment_Terms",account_rec.get("Payment_Terms").get("id").toString());
+		terms_ref = Map();
+		terms_ref.put("id",account_rec.get("Payment_Terms").get("id").toString());
+		quote.put("Payment_Terms",terms_ref);
 	}
 }
 if(deal_rec.get("Contact_Name") != null)
 {
-	quote.put("Contact_Name",deal_rec.get("Contact_Name").get("id").toString());
+	contact_ref = Map();
+	contact_ref.put("id",deal_rec.get("Contact_Name").get("id").toString());
+	quote.put("Contact_Name",contact_ref);
 }
 quote.put("Quote_Stage","Draft");
 quote.put("Quote_Base_No",base_no);
 quote.put("Version_No",version);
 quote.put("Quoted_Items",lines);
-created = zoho.crm.createRecord("Quotes",quote);
-if(created.get("id") == null)
+data_list = List();
+data_list.add(quote);
+body = Map();
+body.put("data",data_list);
+create_resp = invokeurl
+[
+	url :"https://www.zohoapis.com/crm/v6/Quotes"
+	type :POST
+	parameters:body.toString()
+	connection:"conn_crm"
+];
+created_row = null;
+if(create_resp.get("data") != null && create_resp.get("data").size() > 0)
 {
-	info "qte_create_from_boms: create failed: " + created;
-	return "ERROR: the quote could not be created: " + created;
+	created_row = create_resp.get("data").get(0);
+}
+if(created_row == null || created_row.get("status") != "success")
+{
+	info "qte_create_from_boms: create failed: " + create_resp;
+	return "ERROR: the quote could not be created: " + create_resp;
 }
 after_map = Map();
 after_map.put("Quote",subject);
