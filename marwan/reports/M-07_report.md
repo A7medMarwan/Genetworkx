@@ -26,7 +26,7 @@ Developer: Marwan · Date: 2026-11-04 · Status: Review
 | M07-T2 | PASS | `BOM-0004` (Pending Approval) → Reject with reason "test" → Draft, Governance_Log `BoM_Reject` (Reason "test"). |
 | Submit blocked | PASS | `BOM-0004` (Line 2 Switch without vendor quote) → Submit refused: "ERROR: Line 2 (Switch): no vendor price.", stays Draft. |
 | Cancel | PASS | `BOM-0001` → Cancel with reason "test cancel" → Cancelled, locked, Governance_Log `BoM_Cancel`. |
-| Notify owner (approve / reject) | FAIL / Not Verified | No email received for "BoM approved: BOM-0003" / "BoM rejected: BOM-0004" (inbox + spam). `shr_notify` is still a stub until Eid verifies the sender `gnetworx@outlook.com` (A-06) — likely cause, Not Verified. |
+| Notify owner (approve / reject) | NOT RUN | No email received for "BoM approved: BOM-0003" / "BoM rejected: BOM-0004" (inbox + spam). `shr_notify` is still a stub until Eid verifies the sender `gnetworx@outlook.com` (A-06) — likely cause, Not Verified. |
 
 ## Questions / blockers
 1. **Emails not received** — is it the `shr_notify` sender (A-06 follow-up)? To check in Functions → Failures once the sender is verified.

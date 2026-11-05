@@ -9,7 +9,7 @@ Developer: Marwan · Date: 2026-11-05 · Status: Review (spike — Eid picks the
 | BoM Items row limit | layout setting (BoMs, Standard, subform BoM Items) | — | The subform had a row limit (25 — API answered `INVALID_DATA`, `info: "25"`). **Limit removed** (checkbox unticked) so 100 rows can be saved. |
 
 ## Deviations from the task
-- (none — spike only; nothing final built)
+- **BoM Items row limit removed** (M-05 layout setting) to load 100 rows — the cap is decided by Eid together with the option (Question 4).
 
 ## Tests
 | Test ID | Result (PASS / FAIL / NOT RUN) | Note (optional: test record name) |
@@ -41,7 +41,12 @@ Developer: Marwan · Date: 2026-11-05 · Status: Review (spike — Eid picks the
 4. **Row limit:** the BoM Items limit is now off — keep it off, or set a number (e.g. 200)?
 
 ## Test records (not deleted)
-`BOM-0005` (100 lines from the CSV).
+`BOM-0005` (100 lines from the CSV) — **Cancelled** on 2026-11-05 09:08 during the M-09 tests (BOM-0002 Cancelled 09:09 too).
+
+## For the cleanup task (spike items)
+- Function `bom_import_csv_spike` (test only).
+- BoM `BOM-0005` (spike record, 100 lines).
+- Test file `marwan/spike/M-08_test_100_rows.csv` (repo).
 
 ## Placeholders still open
 - (none)
