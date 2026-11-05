@@ -24,7 +24,7 @@ Developers set In Progress / Review. Claude sets **Verified**. Only Eid sets **R
 | M-02 | Marwan | Deal Blueprint + Mark as Lost | M-01, A-05 | **Ready** | Verified via MCP 2026-11-02 (owner = Record Owner, Draft CQ-37) |
 | M-03 | Marwan | Stagnation + meetings/calls fields | M-01, A-04 | **Ready** | Verified via MCP 2026-11-04. Follow-up F9: manager email after Reporting Hierarchy (see M-03_midcheck Round 3) |
 | M-04 | Marwan | ITSM Pre-Sales notify + Take | M-02, A-04 | **Ready** | Verified via MCP 2026-11-04. 2-user Take + email delivery NOT RUN until Pre-Sales users exist |
-| M-05 | Marwan | BoMs module + subforms + permissions | M-01, A-04 | Review | T1/T2/sharing need a non-Admin user; subform checks via Client Script |
+| M-05 | Marwan | BoMs module + subforms + permissions | M-01, A-04 | Review | T1/T2 PASS; answers Q4 + Q5 applied (PR #64); real share test waiting for Eid (non-Admin user outside the reporting chain) |
 | M-06 | Marwan | bom_calculate (Calculate + Submit) | M-05 | **Ready** | Verified via MCP 2026-11-04 (BOM-0003 / BOM-0004) |
 | M-07 | Marwan | BoM Blueprint (GM approval) | M-06, A-05 | Review | T1/T2 PASS; owner emails not received (shr_notify sender); lock test by non-Admin pending |
 | M-08 | Marwan | BoM Excel upload — SPIKE | M-05 | Not Started | |
