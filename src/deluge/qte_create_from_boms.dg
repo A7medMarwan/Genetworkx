@@ -36,12 +36,19 @@ if(id_list.size() == 0)
 // Default markup from config
 business_line = ifnull(deal_rec.get("Business_Line"),"");
 opp_type = ifnull(deal_rec.get("Opportunity_Type"),"");
-markup_rows = zoho.crm.searchRecords("Cfg_Markup_Rules","((Business_Line:equals:" + business_line + ")and(Opportunity_Type:equals:" + opp_type + "))");
-if(markup_rows == null || markup_rows.size() == 0 || markup_rows.get(0).get("Default_Markup_Percent") == null)
+// Business Line values contain "&" -> read the (small) rule table and match here instead of a search criteria
+markup = null;
+for each  r in ifnull(zoho.crm.getRecords("Cfg_Markup_Rules",1,200),List())
+{
+	if(markup == null && ifnull(r.get("Business_Line"),"") == business_line && ifnull(r.get("Opportunity_Type"),"") == opp_type && r.get("Default_Markup_Percent") != null)
+	{
+		markup = r.get("Default_Markup_Percent").toDecimal();
+	}
+}
+if(markup == null)
 {
 	return "ERROR: no default markup in Cfg Markup Rules for " + business_line + " / " + opp_type + ".";
 }
-markup = markup_rows.get(0).get("Default_Markup_Percent").toDecimal();
 // Lines from the selected BoMs
 lines = List();
 errors = List();
