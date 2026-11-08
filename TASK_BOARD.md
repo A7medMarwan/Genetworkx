@@ -27,7 +27,7 @@ Developers set In Progress / Review. Claude sets **Verified**. Only Eid sets **R
 | M-05 | Marwan | BoMs module + subforms + permissions | M-01, A-04 | Rework | Export/Import OFF verified (Procurement, MCP). Only the real share test is left (temporary role change approved by Eid) |
 | M-06 | Marwan | bom_calculate (Calculate + Submit) | M-05 | **Ready** | Verified via MCP 2026-11-04 (BOM-0003 / BOM-0004) |
 | M-07 | Marwan | BoM Blueprint (GM approval) | M-06, A-05 | **Ready** | Eid 2026-11-05 (rating 5). Owner email + GM / non-Admin tests when users exist |
-| M-08 | Marwan | BoM Excel upload — SPIKE | M-05 | In Progress | Spike accepted; build Option 1 (CSV + button, Product Code, replace, max 200 rows) — marwan/reviews/M-08_decision-2026-11-05.md |
+| M-08 | Marwan | BoM Excel upload — SPIKE | M-05 | Review | Final build 2026-11-08: Import Items button, Product Code, tests PASS; Q6: Zoho subform max 100 rows (cap 200 not possible) |
 | M-09 | Marwan | Ready for Quotation / Back to BoM | M-07 | **Ready** | Eid 2026-11-05 (rating 5) |
 | M-10 | Marwan | Quote fields + line pricing | G-01, M-09 | Review | Review 2 fix 2026-11-08: Negotiation_Reason stored = label (Delivery Time), read back via qte_check_picklist_values |
 | M-11 | Marwan | Create Quote from BoMs + naming | M-10 | **Ready** | Eid 2026-11-05 (rating 4) |
