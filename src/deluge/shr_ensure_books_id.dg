@@ -1,12 +1,12 @@
 string standalone.shr_ensure_books_id(string module, string record_id)
 {
-	// Task: A-07 | Author: Ammar | Status: UNTESTED (A07-T2 NOT RUN - waiting for {{CONN_BOOKS}} and {{BOOKS_ORG_ID}} from Eid)
+	// Task: A-07 | Author: Ammar (fix: Gad, G-02) | Status: TESTED 2026-11-08 (A07-T2 PASS on Accounts, G02-T1 PASS on Products, Vendors PASS - gad/reports/G-02_report.md)
 	// Contract (shared/SHARED_FUNCTIONS.md): Books_ID filled -> return it (no call, no log row).
 	// Else POST /crm/{account|item|vendor}/{crm_id}/import through {{CONN_BOOKS}} (Books returns the existing id if already imported - Observed by Eid),
 	// store the returned id in Books_ID, log it through shr_integration_log, return it. "" + info on any failure.
-	// Placeholders (never replace them here - Eid fills them in PLACEHOLDERS.md): {{CONN_BOOKS}}, {{BOOKS_ORG_ID}}.
+	// Placeholders filled 2026-11-08 (Eid: Gad deploys as-is, only these two changed - G-02): {{CONN_BOOKS}} = conn_books, {{BOOKS_ORG_ID}} = 944873589 (PLACEHOLDERS.md Ready 2026-11-05).
 	// NOT VERIFIED: the Books host/path prefix (https://www.zohoapis.com/books/v3 assumed, same data centre as the CRM calls),
-	//   the shape of the import response (assumed contact.contact_id for accounts/vendors, item.item_id for items),
+	//   import response shape Observed 2026-11-08 (G-02): accounts/vendors -> data.customer_id, items -> item.item_id (fix approved by Eid 2026-11-08, Gad edits),
 	//   and a Books_ID field on Vendors (not listed in FIELD_DICTIONARY - only Accounts and Products are).
 	// Depends on A-06: shr_integration_log with its 9th parameter retry_function (passed empty here: no retry branch is part of A-07).
 	clean_module = ifnull(module,"").trim();
@@ -22,8 +22,8 @@ string standalone.shr_ensure_books_id(string module, string record_id)
 	if(clean_module == "Accounts")
 	{
 		books_type = "account";
-		response_key = "contact";
-		id_key = "contact_id";
+		response_key = "data";
+		id_key = "customer_id";
 	}
 	else if(clean_module == "Products")
 	{
@@ -34,8 +34,8 @@ string standalone.shr_ensure_books_id(string module, string record_id)
 	else if(clean_module == "Vendors")
 	{
 		books_type = "vendor";
-		response_key = "contact";
-		id_key = "contact_id";
+		response_key = "data";
+		id_key = "customer_id";
 	}
 	else
 	{
@@ -57,12 +57,12 @@ string standalone.shr_ensure_books_id(string module, string record_id)
 	}
 
 	// import in Books
-	import_url = "https://www.zohoapis.com/books/v3/crm/" + books_type + "/" + clean_id + "/import?organization_id={{BOOKS_ORG_ID}}";
+	import_url = "https://www.zohoapis.com/books/v3/crm/" + books_type + "/" + clean_id + "/import?organization_id=944873589";
 	books_resp = invokeurl
 	[
 		url :import_url
 		type :POST
-		connection:"{{CONN_BOOKS}}"
+		connection:"conn_books"
 	];
 	books_id = "";
 	if(books_resp != null && books_resp.toString().trim().startsWith("{") && books_resp.get(response_key) != null)
