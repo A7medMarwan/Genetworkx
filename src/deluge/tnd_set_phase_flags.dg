@@ -1,10 +1,13 @@
 void automation.tnd_set_phase_flags(Int tender_id)
 {
-// Task: G-07 (round 3, B2) | Author: Gad | Status: TESTED 2026-11-04 (flags follow subform row add/delete and Award Letter upload; transitions gated by Before criteria)
+// Task: G-07 (round 3 B2 + follow-up 2026-11-05) | Author: Gad | Status: TESTED 2026-11-05 (v2 Sent quote: TEST G07 Deal 15 no Sent quote -> Compliance_Complete empty, Submit Envelopes hidden; Quote Sent + Tender save -> checked, shown)
 // Automation function. Argument tender_id = Tenders > Tender Id.
 // Called by workflow WF_Tenders_CreateEdit_PhaseFlags (Tenders, on create or edit). Own workflow: Zoho greys out a 2nd Function action in WF_Tenders_CreateEdit_GoNoGoScore (Observed 2026-11-04).
 // Validation rules do not run on Blueprint transitions (Observed 2026-11-04), so the transitions check these RO flags in Before criteria:
-//   Compliance_Complete = at least 1 Compliance Matrix row and every row has Compliance Status (Status) + Datasheet -> Submit Envelopes
+//   Compliance_Complete = at least 1 Compliance Matrix row, every row has Compliance Status (Status) + Datasheet,
+//     AND the Deal has at least one Quote with Quote_Stage = "Sent" (follow-up 2026-11-05, task Build line 5) -> Submit Envelopes
+//     Quote_Stage stored value = label (M-10 rework, qte_check_quote_stage_values). Quotes found by Deal_Name (as in Marwan's qte_* functions).
+//     A Quote turning Sent does not edit the Tender: the flag refreshes on the next Tender save (tested with a save; the button before that save was not checked).
 //   Award_Letter_Uploaded = Award_Letter not empty -> Award Tender
 // No loop: zoho.crm.updateRecord does not fire workflows by default, and the flags are written only when they change.
 // Verified 2026-11-04: the edit workflow fires when only a subform row changes or only a file is uploaded.
@@ -29,6 +32,23 @@ if(rows != null && rows.size() > 0)
 		}
 	}
 }
+// follow-up 2026-11-05: Envelopes Submitted also needs a Sent quote on the Deal
+sent_quote = false;
+deal_lookup = tender.get("Deals");
+if(complete && deal_lookup != null)
+{
+	for each  q in ifnull(zoho.crm.searchRecords("Quotes","(Deal_Name:equals:" + deal_lookup.get("id").toString() + ")"),List())
+	{
+		if(ifnull(q.get("Quote_Stage"),"").toString() == "Sent")
+		{
+			sent_quote = true;
+		}
+	}
+}
+if(!sent_quote)
+{
+	complete = false;
+}
 letter_text = ifnull(tender.get("Award_Letter"),"").toString().trim();
 uploaded = false;
 if(letter_text != "" && letter_text != "[]")
@@ -37,7 +57,7 @@ if(letter_text != "" && letter_text != "[]")
 }
 old_complete = ifnull(tender.get("Compliance_Complete"),false).toString();
 old_uploaded = ifnull(tender.get("Award_Letter_Uploaded"),false).toString();
-info "tnd_set_phase_flags: id=" + tender_text + " complete=" + complete + " uploaded=" + uploaded + " old=" + old_complete + "/" + old_uploaded;
+info "tnd_set_phase_flags: id=" + tender_text + " sent_quote=" + sent_quote + " complete=" + complete + " uploaded=" + uploaded + " old=" + old_complete + "/" + old_uploaded;
 if(old_complete == complete.toString() && old_uploaded == uploaded.toString())
 {
 	return;
