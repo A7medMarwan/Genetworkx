@@ -13,7 +13,7 @@ Developers set In Progress / Review. Claude sets **Verified**. Only Eid sets **R
 | A-07 | Ammar | Shared helpers: business hours, Books ID, E.164, notify | A-01, A-06 | **Ready** | shr_bh_add_hours + shr_e164 verified 2026-11-04. shr_ensure_books_id UNTESTED → A07-T2 = first step of G-02 |
 | A-08 | Ammar | Accounts: fields, Prospect/Customer, validations, dedup | A-03, A-04, A-05 | **Ready** | Eid 2026-11-05 (rating 4). Follow-ups: ammar/reviews/A-08_review-2026-11-05.md + Q4 Billing Street only |
 | A-09 | Ammar | Account_Change_Requests (pattern P-003) | A-08, A-05 | **Ready** | Eid 2026-11-08 (rating 4). Verified via MCP 2026-11-08: Import/Export/Mass Update OFF (Procurement), lock rule ACR Lock After Submit (Admin excluded), ACR-0006 Locked + Account unchanged + log Account_Change_Invalid. A09-T6 (non-Admin buttons under lock) when a Commercial_Manager user exists — ammar/reviews/A-09_review2-2026-11-08.md |
-| A-10 | Ammar | Contacts | A-07, A-08 | **Verified** | Verified via MCP 2026-11-08: con_normalize_phone + WF_Contacts_CreateEdit_NormalizePhone, con_validate_mobile/_email; TEST_A10_1–5 (E.164 Mobile/Phone Observed). Q1–Q5 answered — ammar/reviews/A-10_review-2026-11-08.md. Follow-up: Edit-normalise test |
+| A-10 | Ammar | Contacts | A-07, A-08 | **Ready** | Eid 2026-11-08 (rating 4). Verified via MCP 2026-11-08 (TEST_A10_1–5). Follow-up: Edit-normalise test — ammar/reviews/A-10_review-2026-11-08.md |
 | A-11 | Ammar | Leads: fields, statuses, questionnaire, dedup | A-03, A-04, A-07 | Not Started | |
 | A-12 | Ammar | Lead round-robin + 4h SLA reclaim | A-11, A-07 | Not Started | |
 | A-13 | Ammar | Lead Blueprint + conversion | A-11, M-01, G-07 | Not Started | |
@@ -27,7 +27,7 @@ Developers set In Progress / Review. Claude sets **Verified**. Only Eid sets **R
 | M-05 | Marwan | BoMs module + subforms + permissions | M-01, A-04 | Rework | Export/Import OFF verified (Procurement, MCP). Only the real share test is left (temporary role change approved by Eid) |
 | M-06 | Marwan | bom_calculate (Calculate + Submit) | M-05 | **Ready** | Verified via MCP 2026-11-04 (BOM-0003 / BOM-0004) |
 | M-07 | Marwan | BoM Blueprint (GM approval) | M-06, A-05 | **Ready** | Eid 2026-11-05 (rating 5). Owner email + GM / non-Admin tests when users exist |
-| M-08 | Marwan | BoM Excel upload — SPIKE | M-05 | Review | Checked via MCP 2026-11-08: bom_import_items + BoM_Import_Max_Rows (200) + Product_Code on 4 products; BOM-0004 = 100 lines (Observed). Waits Eid Q6 (subform max 100 → cap). Product Code required + unique (Eid to Marwan 2026-11-08) |
+| M-08 | Marwan | BoM Excel upload — SPIKE | M-05 | Review | Checked via MCP 2026-11-08 (bom_import_items, BOM-0004 = 100 lines). Eid Q6 (a) 2026-11-08: cap = 100 (Zoho subform max) → Marwan sets Cfg_Settings BoM_Import_Max_Rows = 100 + retests 101 rows refused → then Verified. Product Code required + unique (Eid 2026-11-08) |
 | M-09 | Marwan | Ready for Quotation / Back to BoM | M-07 | **Ready** | Eid 2026-11-05 (rating 5) |
 | M-10 | Marwan | Quote fields + line pricing | G-01, M-09 | **Ready** | Eid 2026-11-08 (rating 3). Verified via MCP 2026-11-08: Negotiation_Reason stored = label for all active values; OLD Delivery + Time = Unused (Observed) |
 | M-11 | Marwan | Create Quote from BoMs + naming | M-10 | **Ready** | Eid 2026-11-05 (rating 4) |
@@ -38,7 +38,7 @@ Developers set In Progress / Review. Claude sets **Verified**. Only Eid sets **R
 | M-16 | Marwan | Deal ↔ Tender hooks (dl_close_open_quotes + RFP gate) | M-02, G-07, A-16 | Not Started | From G-07 Q5/Q17 (Eid 2026-11-03) |
 | G-01 | Gad | SPIKE-01: Quote price/tax/PDF, Kiosk, Wizard | Org access | **Ready** | Closed by Eid 2026-11-03; findings verified by Claude via MCP (see DECISION_LOG) |
 | G-02 | Gad | CRM–Books integration + Products/Vendors sync | A-07 | Not Started | **Unblocked 2026-11-05** (Books org + conn_books + org id). Next after G-03 (Eid 2026-11-08) |
-| G-03 | Gad | Accept + Create-SO gates | M-12, A-08 | **Verified** | Verified via MCP 2026-11-08: org code = repo (ord_check_so_gates), TEST G03 Tax 1 (PO 200 Before Tax → flag true) / Tax 2 (Accepted), COR-0003 snapshot 228/0/0 Pending Approval. Q4 profiles → Eid; Approve by a real Commercial_Manager when users exist; bond gate → G-08 — gad/reviews/G-03_review-2026-11-08.md |
+| G-03 | Gad | Accept + Create-SO gates | M-12, A-08 | **Ready** | Eid 2026-11-08 (rating 4). Verified via MCP 2026-11-08. Follow-ups (next PR): Credit_Override_Requests profiles per Eid Q4 (Sales quote-owner profiles Create + Edit, all View, Delete OFF non-Admin); report COR-0002 → COR-0003; Approve by a real Commercial_Manager when users exist; bond gate → G-08 — gad/reviews/G-03_review-2026-11-08.md |
 | G-04 | Gad | ord_create_sales_order | G-03, G-02 | Not Started | |
 | G-05 | Gad | PO cycle + SO cycle | G-04, A-05 | Not Started | |
 | G-06 | Gad | SO Confirmed → Books + Closed Won | G-05, A-07 | Not Started | |
