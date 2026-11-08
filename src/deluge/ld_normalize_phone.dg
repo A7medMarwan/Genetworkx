@@ -1,0 +1,27 @@
+void automation.ld_normalize_phone(Int lead_id)
+{
+	// Task: A-11 | Author: Ammar | Status: TESTED 2026-11-08 (Create: 01001234567 -> +201001234567, TEST_A11_1; Edit not tested)
+	// Called by workflow WF_Leads_CreateEdit_NormalizePhone (Create or Edit, Mobile is not empty): saves Mobile in E.164 through shr_e164
+	// (FIELD_DICTIONARY §3: Mobile = E.164 via shr_e164).
+	// Loop guard: the update is made ONLY when the normalised value differs from the stored one, so the workflow's second run changes nothing.
+	// default_country "+20": given in the task text (shr_e164(phone, '+20')); no Cfg_Settings key exists - see the report, Questions (same as A-08 / A-10).
+	lead = zoho.crm.getRecordById("Leads",lead_id.toLong());
+	if(lead == null || lead.get("id") == null)
+	{
+		info "ld_normalize_phone: Lead not found: " + lead_id;
+		return;
+	}
+	mobile_now = ifnull(lead.get("Mobile"),"").toString().trim();
+	if(mobile_now == "")
+	{
+		return;
+	}
+	mobile_e164 = standalone.shr_e164(mobile_now,"+20");
+	if(mobile_e164 != mobile_now)
+	{
+		upd = Map();
+		upd.put("Mobile",mobile_e164);
+		res = zoho.crm.updateRecord("Leads",lead_id.toLong(),upd);
+		info res;
+	}
+}
