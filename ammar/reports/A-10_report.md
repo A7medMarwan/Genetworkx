@@ -22,7 +22,7 @@ No new fields (standard fields only: Email, Mobile, Phone).
 | A10-T3 (Email in capitals) | PASS (blocked) — see Questions 2 | `ALI.TEST@example.com` blocked, but with Zoho's own text "Duplicate values are not allowed. An existing contact with the same Email has been found", not with our `Exists:` message |
 | A10-T4 (Mobile duplicate, typed `010 0123-4567`) | PASS | Blocked: `Exists: TEST_A10_2 (7668347000001108244)` |
 | A10-T5 (Phone → E.164) | PASS | `TEST_A10_5`: Phone `01223334445` → `+201223334445`, Mobile empty |
-| Edit of an existing Contact (normalise on Edit, no duplicate check on Edit) | NOT RUN | |
+| Edit of an existing Contact (normalise on Edit) | PASS | 2026-11-08 (Eid's follow-up): `TEST_A10_1` Mobile changed to `01012345678` → `+201012345678` after save. The duplicate check is on Create only (by design). |
 | API / Import write | NOT RUN | Not Verified that the validation rules run on API / import (A-08: they do not) |
 
 Test records left in the org (not deleted): `TEST_A10_1` … `TEST_A10_5`.
