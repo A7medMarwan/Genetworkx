@@ -1,13 +1,15 @@
 void automation.qte_evaluate_approval(Int quote_id)
 {
-// Task: M-12 | Author: Marwan | Status: TESTED
+// Task: M-12 (+ follow-up F1/F2 2026-11-08) | Author: Marwan | Status: TESTED
 // Called by WF_Quotes_Save_EvaluateApproval (Quotes create / edit while Quote_Stage = Draft).
 // Writes Margin_Reduction_Percent, Effective_Margin_Percent and Required_Approver_Role (empty = no approval).
 // Quote_Stage is NOT written here (Blueprint field): the Draft transitions "Submit" (Required_Approver_Role is empty -> Approved)
 // and "Submit for Approval" (is not empty -> Pending Approval) use these values as criteria.
 // Margin Reduction % = total discount / total standard markup amount; Effective Margin % = (selling - cost) / cost.
-// Matrix (Cfg_Approval_Matrix, Active rows): "Margin Reduction %" row of the Deal's Opportunity_Type with From < value <= To (From 0 includes 0);
+// Matrix (Cfg_Approval_Matrix, Active rows): "Margin Reduction %" row of the Deal's Opportunity_Type with From < value <= To
+// (F1: a 0 % reduction matches no row -> no approval);
 // "Below Minimum Margin" row when Effective Margin % < Cfg_Markup_Rules.Minimum_Margin_Percent — it wins over the reduction row.
+// F2: the Below Minimum Margin row of the Deal's Opportunity_Type is used; if none, the row with an empty Opportunity_Type.
 if(quote_id == null)
 {
 	return;
@@ -80,17 +82,19 @@ for each  r in ifnull(zoho.crm.getRecords("Cfg_Markup_Rules",1,200),List())
 // Approval matrix
 reduction_role = "";
 reduction_found = false;
-below_min_role = "";
+below_min_type_role = "";
+below_min_default_role = "";
 for each  row in ifnull(zoho.crm.getRecords("Cfg_Approval_Matrix",1,200),List())
 {
 	if(row.get("Active") == true)
 	{
 		rule_type = ifnull(row.get("Rule_Type"),"");
-		if(rule_type == "Margin Reduction %" && ifnull(row.get("Opportunity_Type"),"") == opp_type && !reduction_found)
+		row_type = ifnull(row.get("Opportunity_Type"),"").trim();
+		if(rule_type == "Margin Reduction %" && row_type == opp_type && !reduction_found)
 		{
 			from_p = ifnull(row.get("From_Percent"),0).toDecimal();
 			to_p = ifnull(row.get("To_Percent"),0).toDecimal();
-			if((reduction > from_p || (from_p == 0 && reduction == 0)) && reduction <= to_p)
+			if(reduction > from_p && reduction <= to_p)
 			{
 				reduction_found = true;
 				reduction_role = ifnull(row.get("Approver_Role"),"").trim();
@@ -98,9 +102,21 @@ for each  row in ifnull(zoho.crm.getRecords("Cfg_Approval_Matrix",1,200),List())
 		}
 		else if(rule_type == "Below Minimum Margin" && min_margin != null && effective < min_margin)
 		{
-			below_min_role = ifnull(row.get("Approver_Role"),"").trim();
+			if(row_type != "" && row_type == opp_type)
+			{
+				below_min_type_role = ifnull(row.get("Approver_Role"),"").trim();
+			}
+			else if(row_type == "")
+			{
+				below_min_default_role = ifnull(row.get("Approver_Role"),"").trim();
+			}
 		}
 	}
+}
+below_min_role = below_min_type_role;
+if(below_min_role == "")
+{
+	below_min_role = below_min_default_role;
 }
 required_role = reduction_role;
 if(below_min_role != "")

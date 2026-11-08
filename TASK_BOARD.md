@@ -12,7 +12,7 @@ Developers set In Progress / Review. Claude sets **Verified**. Only Eid sets **R
 | A-06 | Ammar | Integration_Log + retry helpers | A-04 | **Ready** | Verified via MCP 2026-11-04. Follow-ups: shr_notify stub until Eid verifies gnetworx@outlook.com; A06-T1 non-Admin check PASS (with Eid, 2026-11-04) |
 | A-07 | Ammar | Shared helpers: business hours, Books ID, E.164, notify | A-01, A-06 | **Ready** | shr_bh_add_hours + shr_e164 verified 2026-11-04. shr_ensure_books_id UNTESTED → A07-T2 = first step of G-02 |
 | A-08 | Ammar | Accounts: fields, Prospect/Customer, validations, dedup | A-03, A-04, A-05 | **Ready** | Eid 2026-11-05 (rating 4). Follow-ups: ammar/reviews/A-08_review-2026-11-05.md + Q4 Billing Street only |
-| A-09 | Ammar | Account_Change_Requests (pattern P-003) | A-08, A-05 | Rework | T1–T3 PASS via MCP (ACR-0002…0005). Fix: Import/Export/Mass Update OFF, lock after Submit, 9/10-digit + duplicate check, Submit owner — ammar/reviews/A-09_review-2026-11-05.md |
+| A-09 | Ammar | Account_Change_Requests (pattern P-003) | A-08, A-05 | **Ready** | Eid 2026-11-08 (rating 4). Verified via MCP 2026-11-08: Import/Export/Mass Update OFF (Procurement), lock rule ACR Lock After Submit (Admin excluded), ACR-0006 Locked + Account unchanged + log Account_Change_Invalid. A09-T6 (non-Admin buttons under lock) when a Commercial_Manager user exists — ammar/reviews/A-09_review2-2026-11-08.md |
 | A-10 | Ammar | Contacts | A-07, A-08 | Not Started | |
 | A-11 | Ammar | Leads: fields, statuses, questionnaire, dedup | A-03, A-04, A-07 | Not Started | |
 | A-12 | Ammar | Lead round-robin + 4h SLA reclaim | A-11, A-07 | Not Started | |
@@ -29,16 +29,16 @@ Developers set In Progress / Review. Claude sets **Verified**. Only Eid sets **R
 | M-07 | Marwan | BoM Blueprint (GM approval) | M-06, A-05 | **Ready** | Eid 2026-11-05 (rating 5). Owner email + GM / non-Admin tests when users exist |
 | M-08 | Marwan | BoM Excel upload — SPIKE | M-05 | In Progress | Spike accepted; build Option 1 (CSV + button, Product Code, replace, max 200 rows) — marwan/reviews/M-08_decision-2026-11-05.md |
 | M-09 | Marwan | Ready for Quotation / Back to BoM | M-07 | **Ready** | Eid 2026-11-05 (rating 5) |
-| M-10 | Marwan | Quote fields + line pricing | G-01, M-09 | Rework | Quote_Stage + lengths OK (MCP). Negotiation_Reason stored `Delivery` ≠ label "Delivery Time" — marwan/reviews/M-batch_review2-2026-11-05.md |
+| M-10 | Marwan | Quote fields + line pricing | G-01, M-09 | **Ready** | Eid 2026-11-08 (rating 3). Verified via MCP 2026-11-08: Negotiation_Reason stored = label for all active values; OLD Delivery + Time = Unused (Observed) |
 | M-11 | Marwan | Create Quote from BoMs + naming | M-10 | **Ready** | Eid 2026-11-05 (rating 4) |
-| M-12 | Marwan | Approval matrix + Quote Blueprint | M-11, A-04 | **Ready** | Eid 2026-11-05 (rating 5). Follow-up F1–F3 in marwan/reviews/M-12_followup-2026-11-05.md (BRD US-2.5 / US-4.3) |
+| M-12 | Marwan | Approval matrix + Quote Blueprint | M-11, A-04 | **Ready** | Eid 2026-11-08 (follow-up rating 5). Was Ready (Eid 2026-11-05). Follow-up F1–F3 verified via MCP 2026-11-08 (org code = repo, CM matrix row, TEST M12 F Tender Pending Approval / Commercial_Manager). Approve CM by a real user when users exist — marwan/reviews/M-batch_review3-2026-11-08.md |
 | M-13 | Marwan | Negotiate clone + Supplementary BoM | M-12, M-07 | Not Started | |
 | M-14 | Marwan | Quote PDF (AR/EN) + Send with CC | M-12, G-01 | Not Started | |
 | M-15 | Marwan | Tender Additional Costs on Quote | M-10 | Not Started | |
 | M-16 | Marwan | Deal ↔ Tender hooks (dl_close_open_quotes + RFP gate) | M-02, G-07, A-16 | Not Started | From G-07 Q5/Q17 (Eid 2026-11-03) |
 | G-01 | Gad | SPIKE-01: Quote price/tax/PDF, Kiosk, Wizard | Org access | **Ready** | Closed by Eid 2026-11-03; findings verified by Claude via MCP (see DECISION_LOG) |
-| G-02 | Gad | CRM–Books integration + Products/Vendors sync | A-07 | Not Started | **Unblocked 2026-11-05** (Books org + conn_books + org id). Do next |
-| G-03 | Gad | Accept + Create-SO gates | M-12, A-08 | Not Started | |
+| G-02 | Gad | CRM–Books integration + Products/Vendors sync | A-07 | Not Started | **Unblocked 2026-11-05** (Books org + conn_books + org id). Next after G-03 (Eid 2026-11-08) |
+| G-03 | Gad | Accept + Create-SO gates | M-12, A-08 | In Progress | Eid 2026-11-08: Gad finishes G-03 + opens its PR, then G-02 next. Observed in org (Credit_Override_Requests, ord_check_so_gates, cor_*, qte_set_acceptance_flag) |
 | G-04 | Gad | ord_create_sales_order | G-03, G-02 | Not Started | |
 | G-05 | Gad | PO cycle + SO cycle | G-04, A-05 | Not Started | |
 | G-06 | Gad | SO Confirmed → Books + Closed Won | G-05, A-07 | Not Started | |

@@ -1,5 +1,5 @@
 # Report — A-09 — Account_Change_Requests (pattern P-003)
-Developer: Ammar · Date: 2026-11-05 · Status: Partial (all 3 acceptance tests PASS; the rejection email is NOT RUN because shr_notify is still a stub, A-06)
+Developer: Ammar · Date: 2026-11-05 (rework 2026-11-08) · Status: Rework done, in Review (acceptance tests PASS; rejection email NOT RUN because shr_notify is still a stub, A-06; Approve/Reject buttons for a non-Admin user under the lock NOT RUN)
 
 ## Built
 | Item | Type | Actual API name | Notes |
@@ -38,6 +38,21 @@ Developer: Ammar · Date: 2026-11-05 · Status: Partial (all 3 acceptance tests 
 | Submit copy (extra check) | PASS | Old_Value: ACR-0002 `0`, ACR-0003/ACR-0004 `500000`, ACR-0005 `123456789` (Tax Card) |
 | Approve/Reject visible only to Commercial Manager | NOT RUN | Needs a non-Admin user in that role; the buttons were visible to Ammar (Administrator) |
 
+## Rework 2026-11-08 (review ammar/reviews/A-09_review-2026-11-05.md)
+| # | Fix | Done | Notes |
+|---|---|---|---|
+| 1 | Permissions: Import, Export, Mass Update, Merge OFF for Account Change Requests | Yes | Set on all 9 non-Admin profiles with module access: Sales Representative, Managing Director/GM, Commercial Manager, Sales Manager, Pre-Sales Engineer, Operations Manager, Accountant, Procurement, Customer Service. Administrator unchanged. Standard and Field Technical Engineer have no access to the module. Merge = "Find and Merge" under Others |
+| 2 | Record Locking after Submit | Yes | Rule `ACR Lock After Submit`: Request_Status is Pending Approval, Approved, Rejected; Automatically ON; lock for All Profiles except Administrator; restricted action Edit; no fields allowed. Observed: ACR-0006 is `Locked__s: true` after Approve. Blueprint buttons for a non-Admin user: **NOT RUN** (Administrator is excluded from the lock; needs a user in Commercial Manager — Eid). If the buttons are hidden, the lock is reduced to Approved + Rejected |
+| 3a | Validation on the request | Yes | Validation rule on `Requested_Value` (Save Only) → function `acr_validate_requested_value`: Tax Card exactly 9 digits, Commercial Registration exactly 10 digits. `src/deluge/acr_validate_requested_value.dg` |
+| 3b | Duplicate Tax Card check in `acr_on_approve` | Yes | Before the write: another Account with the same Tax_Card_Number → no write, Governance_Log event `Account_Change_Invalid` with the reason, return. `src/deluge/acr_on_approve.dg` |
+| 4 | Submit owner | Yes | Submit transition owner = Record Owner (Observed in the Blueprint) |
+
+| Test ID | Result (PASS / FAIL / NOT RUN) | Note |
+|---|---|---|
+| A09-T4 | PASS | ACR on TEST_A08_2, Tax Card `12345`: refused on save with "Tax Card must be exactly 9 digits". Commercial Registration `12345`: refused on save with "Commercial Registration must be exactly 10 digits". Valid values (9 / 10 digits) not re-tested in this rework |
+| A09-T5 | PASS | ACR-0006 on TEST_A08_1, Tax Card `123456789` (already on TEST_A08_2): Submit → Approve; TEST_A08_1 Tax_Card_Number still `111111111`; Governance_Log `Account_Change_Invalid`, Record_ID = ACR-0006, Reason "Tax Card 123456789 already used by Account 7668347000000933104. Account 7668347000000889403 not changed." Checked via MCP |
+| A09-T6 | NOT RUN | Approve / Reject buttons visible to a non-Admin user (Commercial Manager) on a Pending Approval request under the lock — needs Eid |
+
 ## Questions / blockers
 1. **Who may press Submit?** The task only names the transition owner for Approve/Reject (Commercial_Manager). Submit was left at the Zoho default. OK?
 2. **Event names** `Account_Change_Approved` and `Account_Change_Rejected` are mine (no list of event types in the sources). OK?
@@ -47,7 +62,7 @@ Developer: Ammar · Date: 2026-11-05 · Status: Partial (all 3 acceptance tests 
 6. **Edit while Pending Approval:** the requested value can be edited by users with Edit permission after Submit (Old_Value is already copied). Not verified whether this should be locked.
 7. **Section name and order** for this module are not in UX_LAYOUT_STANDARD.md. The default section name (`Account Change Requests Information`) and the order of FIELD_DICTIONARY §10 were used.
 8. **shr_notify stub** blocks the email test (A09-T2). Re-test after Eid verifies the sender.
-9. **Test records stay in the org** (no-delete rule): ACR-0001 (Draft, on TEST_A08_1, created before the Blueprint), ACR-0002 … ACR-0005 on TEST_A08_2. TEST_A08_2 now has Credit_Limit 800000.
+9. **Test records stay in the org** (no-delete rule): ACR-0001 (Draft, on TEST_A08_1, created before the Blueprint), ACR-0002 … ACR-0005 on TEST_A08_2, ACR-0006 on TEST_A08_1 (rework test, duplicate Tax Card, Approved but the Account was not changed). TEST_A08_2 now has Credit_Limit 800000.
 
 ## Placeholders still open
 - None
