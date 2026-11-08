@@ -1,5 +1,5 @@
 # Report — M-13 — Negotiate clone + Supplementary BoM
-Developer: Marwan · Date: 2026-11-08 · Status: Review (Q4 open: add lines from Standard BoMs on a clone)
+Developer: Marwan · Date: 2026-11-08 · Status: Review (rework done — review marwan/reviews/M-13_review-2026-11-08.md)
 
 ## Built
 | Item | Type | Actual API name | Notes |
@@ -14,11 +14,12 @@ Developer: Marwan · Date: 2026-11-08 · Status: Review (Q4 open: add lines from
 | bom_after_transition | function (automation) — changed | `bom_after_transition` | The add-lines result is written into the `BoM_Approve` log ("<BoM> approved \| OK: …"). |
 | Add Item via BoM | button (Quotes, In Record › Details, all profiles) | `BTN_Quotes_AddItemViaBoM` (Description) | Calls `qte_add_item_via_bom(quote_id)`: only a Draft negotiation clone; creates BoM (Deal = quote's Deal, BoM_Type Supplementary, Target_Quote = clone, Draft, Owner = clicking user); Governance_Log `Supplementary_BoM_Created`. Code: `src/deluge/qte_add_item_via_bom.dg`. |
 | qte_submit_gate | Client Script (Quotes, Detail Page, Blueprint beforeTransition) | `qte_submit_gate` | Submit / Submit for Approval on a clone blocked while a BoM with Target_Quote = this quote is Draft / Pending Approval (`ZDK.Apps.CRM.BoMs.searchByCriteria` — works, Observed). UI only (see Deviations). Code: `marwan/client_scripts/qte_submit_gate.js`. |
+| Add to Quote (rework, Q4 b) | button (BoMs, In Record › Details, all profiles) | `BTN_BoMs_AddToQuote` (Description) | Calls `bom_add_to_quote(bom_id)`: only a Completed **Standard** BoM; finds the Deal's Draft negotiation clone (Parent_Quote set, Draft): none → "No Draft negotiation clone on this Deal."; more than one → list, nothing added; one → `qte_add_lines_from_bom` (refuses a BoM already on the quote). Code: `src/deluge/bom_add_to_quote.dg`. |
 
 ## Deviations from the task
 - **Clone Submit block is UI only** (Client Script `qte_submit_gate`): Blueprint criteria cannot read related BoMs and there is no Deluge step before a transition (M-07 finding). API / other paths are not covered.
 - **Clone Version_No = parent Version_No** (the clone is told apart by its Subject `-Clone-V<n>` and Parent_Quote) — not written in the task.
-- **Add lines from Standard BoMs on a clone:** not built — Question 4.
+- (Add lines from Standard BoMs on a clone: built in the rework — Add to Quote on BoMs.)
 
 ## Tests
 | Test ID | Result | Note |
@@ -36,15 +37,20 @@ Developer: Marwan · Date: 2026-11-08 · Status: Review (Q4 open: add lines from
 | Submit after Completed (e) | PASS | Submit on the clone → Approved (no approval role). |
 | Negotiate fields mandatory | PASS | V4-Clone-V1 (Sent) → Negotiate with Reason / Feedback empty → refused; filled → Negotiated. |
 | Clone of a clone + remove a line | PASS | → `QT-2026-0040-V4-Clone-V1-Clone-V1` (Draft, 2 lines); Switch line removed → saved with 1 line (Cable 20, 110, Markup 35). |
+| Rework: Add to Quote (b) | PASS | TEST M04 Deal 1: Create Quote with BOM-0006 only → `QT-2026-0026-V5` → Submit → Send → Negotiate → `V5-Clone-V1` (Cable). BOM-0007 › Add to Quote → "OK: 1 line(s) from BOM-0007 added to QT-2026-0026-V5-Clone-V1." (Switch line). |
+| Rework: again (c) | PASS | "OK: BOM-0007 is already on QT-2026-0026-V5-Clone-V1." |
+| Rework: not Completed Standard (d) | PASS | BOM-0004 → "Only a Completed Standard BoM can be added to a quote (BOM-0004 is Supplementary / Draft)." |
+| Rework: removed line comes back (e) | PASS | Switch line removed from the clone → Add to Quote on BOM-0007 → "OK: 1 line(s) from BOM-0007 added …". |
+| Last line removed | Observed | A quote cannot be saved with no line: "Quoted Items cannot be empty." |
 
 ## Questions / blockers
-1. The reverse related list of Parent_Quote on Quotes is labelled "Parent Quote" (Zoho default) but lists the **clones** — rename it to "Negotiation Clones"?
-2. **Markup lowered on a clone is not counted as a reduction (M-12 formula):** Margin Reduction % = discount ÷ markup amount of the **line** Markup %. On V4-Clone-V1 Markup 40 → 35 gave Reduction 0 (Effective 35) → no approval. Should the reduction compare with the **default** markup (Cfg_Markup_Rules) instead? (M-12 change — not done in M-13.)
-3. Event type names `Quote_Negotiate`, `Clone_Guard`, `Quote_Lines_Added`, `Supplementary_BoM_Created` — OK?
-4. **Add lines from Completed Standard BoMs of the Deal on a clone — not built, needs your choice.** `qte_add_lines_from_bom` already accepts a Standard BoM of the Deal (checked in code; tested with Supplementary). The missing part is how the user picks the BoM: a Kiosk on Quotes cannot filter BoMs by the current quote's Deal (GetRecords conditions take only Logged in User / Organization fields — Observed). Options: **(a)** button "Add Lines from BoMs" on the clone → adds every Completed Standard BoM of the Deal that has no line on the clone yet (no choice; a BoM whose lines were removed comes back); **(b)** button "Add to Quote" on the BoM → adds that BoM to the Deal's Draft clone (user picks the exact BoM, works from the BoM page); (c) other. Recommendation: (b).
+1. ~~Related list name~~ — answered (review 2026-11-08): renamed to **Negotiation Clones** (Quotes layout › Parent Quote lookup › Edit Properties › Related List Title).
+2. ~~Markup lowered on a clone~~ — answered: not an M-13 fix (C4 standard markup; any change goes to M-12). Original note: Margin Reduction % = discount ÷ markup amount of the **line** Markup %. On V4-Clone-V1 Markup 40 → 35 gave Reduction 0 (Effective 35) → no approval. Should the reduction compare with the **default** markup (Cfg_Markup_Rules) instead? (M-12 change — not done in M-13.)
+3. ~~Event type names~~ — answered: OK.
+4. ~~Add lines from Standard BoMs~~ — answered (b), built (Add to Quote). Original note: `qte_add_lines_from_bom` already accepts a Standard BoM of the Deal (checked in code; tested with Supplementary). The missing part is how the user picks the BoM: a Kiosk on Quotes cannot filter BoMs by the current quote's Deal (GetRecords conditions take only Logged in User / Organization fields — Observed). Options: **(a)** button "Add Lines from BoMs" on the clone → adds every Completed Standard BoM of the Deal that has no line on the clone yet (no choice; a BoM whose lines were removed comes back); **(b)** button "Add to Quote" on the BoM → adds that BoM to the Deal's Draft clone (user picks the exact BoM, works from the BoM page); (c) other. Recommendation: (b).
 
 ## Test records (not deleted)
-`QT-2026-0040-V3` (Negotiated, no clone), `QT-2026-0040-V4` (Negotiated), `QT-2026-0040-V4-Clone-V1` (Negotiated), `QT-2026-0040-V4-Clone-V1-Clone-V1` (Draft, 1 line), `BOM-0009` (Supplementary, Completed).
+`QT-2026-0040-V3` (Negotiated, no clone), `QT-2026-0040-V4` (Negotiated), `QT-2026-0040-V4-Clone-V1` (Negotiated), `QT-2026-0040-V4-Clone-V1-Clone-V1` (Draft, 1 line), `BOM-0009` (Supplementary, Completed), `QT-2026-0026-V5` (Negotiated), `QT-2026-0026-V5-Clone-V1` (Draft, Cable + Switch).
 
 ## Placeholders still open
 - (none)

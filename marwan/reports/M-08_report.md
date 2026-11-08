@@ -45,7 +45,7 @@ No product had a code → stopped and asked Eid (Q5). **Eid (2026-11-08, to Marw
 |---|---|---|---|
 | Import Items | button (BoMs, detail page) | `BTN_BoMs_Import_Items` (in Description) | Calls `bom_import_items`, argument `bom_id` = BoMs › BoM Id. All profiles; the function allows only the BoM owner or Administrator. |
 | bom_import_items | function (button, `String bom_id`) | `bom_import_items` | Draft only; owner / Administrator only (same user lookup as `bom_validate_edit`). Newest `.csv` attachment → columns `Line No, Product Code, Qty` → match **Product_Code** (case-insensitive) → checks Qty > 0 and Line No numeric → **replaces** BoM_Items. Any bad row → "Nothing imported" + first 10 errors (+ count). Cap from Cfg_Settings `BoM_Import_Max_Rows`; missing key → stops with a message. Code: `src/deluge/bom_import_items.dg`. |
-| BoM_Import_Max_Rows | Cfg_Settings key | `BoM_Import_Max_Rows` | Value **200** (decision). See Q6 — Zoho caps a subform at 100. To add to FIELD_DICTIONARY §2 (shared/ — Eid). |
+| BoM_Import_Max_Rows | Cfg_Settings key | `BoM_Import_Max_Rows` | Value **100** (Eid Q6 (a) 2026-11-08: Zoho subform max; was 200). To add to FIELD_DICTIONARY §2 (shared/ — Eid). |
 | CSV template | file | `marwan/templates/BoM_Items_import_template.csv` | Header `Line No,Product Code,Qty`. |
 | BoM Items row limit | layout (BoMs subform) | — | Left **off**: "Maximum row entries allowed" accepts only 1–100 (Observed), so the cap is checked in code. |
 
@@ -58,13 +58,14 @@ No product had a code → stopped and asked Eid (Q5). **Eid (2026-11-08, to Marw
 | 4 Over the cap | PASS | `M-08_import_201_rows.csv` → "Nothing imported: 201 item rows, the maximum is 200." Also shows the newest CSV is read. |
 | 5a 150 rows | FAIL (platform) | `M-08_import_150_rows.csv` → "Nothing imported: Zoho refused the update." Log: `INVALID_DATA {"api_name":"BoM_Items","info":"100"}` → **a subform holds at most 100 rows even with the row limit off** (Observed). Nothing written. |
 | 5b 100 rows | PASS | `M-08_import_100_rows.csv` → "OK: 100 lines imported from M-08_import_100_rows.csv." |
+| Cap 100 (after Q6) | PASS | Cfg_Settings `BoM_Import_Max_Rows` = 100; BOM-0004 + `M-08_import_101_rows.csv` → "Nothing imported: 101 item rows, the maximum is 100." |
 | Non-owner user refused | NOT RUN | No second non-Admin user. |
 
 ### Findings (Observed)
 - Zoho subform: max **100 rows** per record, also with the row limit off; the limit box accepts 1–100 only.
 - Deluge: `"text" + (a - 10) + "text"` fails ("Error on subtracting … mismatch of types") — text is joined first even with parentheses → math in its own variable.
 
-### Question for Eid (Q6)
+### Question for Eid (Q6) — answered 2026-11-08: (a) cap 100, done
 The decided cap 200 is not possible in one subform (Zoho max 100). Options: **(a)** cap 100 (`BoM_Import_Max_Rows` = 100, no code change; a BoM with > 100 items is split), (b) second subform (bom_calculate, bom_submit_gate, quote creation change), (c) BoM lines as a module (design change across M-05…M-11). Recommendation: (a) — the task says ~100 items. Key left at 200 until you decide.
 
 ## Questions / blockers
