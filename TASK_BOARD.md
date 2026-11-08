@@ -38,7 +38,7 @@ Developers set In Progress / Review. Claude sets **Verified**. Only Eid sets **R
 | M-16 | Marwan | Deal ↔ Tender hooks (dl_close_open_quotes + RFP gate) | M-02, G-07, A-16 | Not Started | From G-07 Q5/Q17 (Eid 2026-11-03) |
 | G-01 | Gad | SPIKE-01: Quote price/tax/PDF, Kiosk, Wizard | Org access | **Ready** | Closed by Eid 2026-11-03; findings verified by Claude via MCP (see DECISION_LOG) |
 | G-02 | Gad | CRM–Books integration + Products/Vendors sync | A-07 | Not Started | **Unblocked 2026-11-05** (Books org + conn_books + org id). Next after G-03 (Eid 2026-11-08) |
-| G-03 | Gad | Accept + Create-SO gates | M-12, A-08 | In Progress | Eid 2026-11-08: Gad finishes G-03 + opens its PR, then G-02 next. Observed in org (Credit_Override_Requests, ord_check_so_gates, cor_*, qte_set_acceptance_flag) |
+| G-03 | Gad | Accept + Create-SO gates | M-12, A-08 | Review | G03-T1/T2/T3 PASS 2026-11-08 (TEST G03 Tax 1/2, COR-0002). Approve NOT RUN — needs a Commercial Manager user (Eid). Performance bond gate → G-08. Report: gad/reports/G-03_report.md |
 | G-04 | Gad | ord_create_sales_order | G-03, G-02 | Not Started | |
 | G-05 | Gad | PO cycle + SO cycle | G-04, A-05 | Not Started | |
 | G-06 | Gad | SO Confirmed → Books + Closed Won | G-05, A-07 | Not Started | |
