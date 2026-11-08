@@ -1,0 +1,49 @@
+void automation.cor_after_transition(Int cor_id)
+{
+// Task: G-03 | Author: Gad | Status: TESTED (2026-11-08, Submit only — Approve / Reject NOT RUN, no Commercial Manager user)
+// Automation function. Argument cor_id = Credit_Override_Requests > Credit Override Request Id.
+// Called from the After of every BP_Credit_Override_Requests transition (Submit / Approve / Reject).
+// Logs the step in Governance_Log (SHARED_FUNCTIONS rule: every approval / reject / override is logged).
+// The approval is used by ord_check_so_gates only for the quote in the Quote field (valid for this quote only).
+if(cor_id == null)
+{
+	return;
+}
+cor = zoho.crm.getRecordById("Credit_Override_Requests",cor_id.toLong());
+if(cor == null || cor.get("id") == null)
+{
+	info "cor_after_transition: request not found: " + cor_id;
+	return;
+}
+req_status = ifnull(cor.get("Request_Status"),"");
+event_type = "";
+if(req_status == "Pending Approval")
+{
+	event_type = "Credit_Override_Submit";
+}
+else if(req_status == "Approved")
+{
+	event_type = "Credit_Override_Approve";
+}
+else if(req_status == "Rejected")
+{
+	event_type = "Credit_Override_Reject";
+}
+if(event_type == "")
+{
+	info "cor_after_transition: no event for status '" + req_status + "' on " + cor_id;
+	return;
+}
+quote_name = "";
+if(cor.get("Quote") != null)
+{
+	quote_name = ifnull(cor.get("Quote").get("name"),"");
+}
+after_map = Map();
+after_map.put("Request_Status",req_status);
+after_map.put("Quote",quote_name);
+after_map.put("Exposure_Amount",cor.get("Exposure_Amount"));
+after_map.put("Outstanding_Balance",cor.get("Outstanding_Balance"));
+after_map.put("Credit_Limit",cor.get("Credit_Limit"));
+standalone.shr_gov_log_event("Credit_Override_Requests",cor_id.toString(),event_type,ifnull(cor.get("Name"),"") + " (" + quote_name + "): " + ifnull(cor.get("Reason"),""),null,after_map);
+}
