@@ -1,6 +1,6 @@
 string standalone.dl_close_open_quotes(string deal_id)
 {
-// Task: M-16 | Author: Marwan | Status: UNTESTED
+// Task: M-16 | Author: Marwan | Status: TESTED
 // Closes the open quotes of a Deal and returns how many were closed (as text, e.g. "2"). Called by dl_mark_as_lost (M-02);
 // Gad calls it from tnd_close_deal (G-07). Same rule as dl_mark_as_lost had (no new rule): every quote of the Deal whose Quote_Stage
 // is NOT Closed Lost / Rejected / Superseded / Negotiated / Edited is moved to Closed Lost.

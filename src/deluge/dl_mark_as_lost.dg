@@ -1,6 +1,6 @@
 void automation.dl_mark_as_lost(Int deal_id)
 {
-// Task: M-02 (+ M-16: quotes closed by dl_close_open_quotes) | Author: Marwan | Status: UNTESTED
+// Task: M-02 (+ M-16: quotes closed by dl_close_open_quotes) | Author: Marwan | Status: TESTED
 // Called by BP_Deals_Stage common transition Mark as Lost (after transition).
 deal_rec = zoho.crm.getRecordById("Deals",deal_id.toLong());
 if(deal_rec == null)
