@@ -27,7 +27,7 @@ Developers set In Progress / Review. Claude sets **Verified**. Only Eid sets **R
 | M-05 | Marwan | BoMs module + subforms + permissions | M-01, A-04 | Rework | Export/Import OFF verified (Procurement, MCP). Only the real share test is left (temporary role change approved by Eid) |
 | M-06 | Marwan | bom_calculate (Calculate + Submit) | M-05 | **Ready** | Verified via MCP 2026-11-04 (BOM-0003 / BOM-0004) |
 | M-07 | Marwan | BoM Blueprint (GM approval) | M-06, A-05 | **Ready** | Eid 2026-11-05 (rating 5). Owner email + GM / non-Admin tests when users exist |
-| M-08 | Marwan | BoM Excel upload — SPIKE | M-05 | Review | Checked via MCP 2026-11-08 (bom_import_items, BOM-0004 = 100 lines). Eid Q6 (a) 2026-11-08: cap = 100 (Zoho subform max) → Marwan sets Cfg_Settings BoM_Import_Max_Rows = 100 + retests 101 rows refused → then Verified. Product Code required + unique (Eid 2026-11-08) |
+| M-08 | Marwan | BoM Excel upload — SPIKE | M-05 | Review | Q6 done 2026-11-08: BoM_Import_Max_Rows = 100, 101 rows refused (PASS). Product Code required + unique (Eid 2026-11-08) |
 | M-09 | Marwan | Ready for Quotation / Back to BoM | M-07 | **Ready** | Eid 2026-11-05 (rating 5) |
 | M-10 | Marwan | Quote fields + line pricing | G-01, M-09 | **Ready** | Eid 2026-11-08 (rating 3). Verified via MCP 2026-11-08: Negotiation_Reason stored = label for all active values; OLD Delivery + Time = Unused (Observed) |
 | M-11 | Marwan | Create Quote from BoMs + naming | M-10 | **Ready** | Eid 2026-11-05 (rating 4) |
