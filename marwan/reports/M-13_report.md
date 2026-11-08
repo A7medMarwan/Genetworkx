@@ -15,6 +15,11 @@ Developer: Marwan · Date: 2026-11-08 · Status: In Progress (draft)
 | Add Item via BoM | button (Quotes, In Record › Details, all profiles) | `BTN_Quotes_AddItemViaBoM` (Description) | Calls `qte_add_item_via_bom(quote_id)`: only a Draft negotiation clone; creates BoM (Deal = quote's Deal, BoM_Type Supplementary, Target_Quote = clone, Draft, Owner = clicking user); Governance_Log `Supplementary_BoM_Created`. Code: `src/deluge/qte_add_item_via_bom.dg`. |
 | qte_submit_gate | Client Script (Quotes, Detail Page, Blueprint beforeTransition) | `qte_submit_gate` | Submit / Submit for Approval on a clone blocked while a BoM with Target_Quote = this quote is Draft / Pending Approval (`ZDK.Apps.CRM.BoMs.searchByCriteria` — works, Observed). UI only (see Deviations). Code: `marwan/client_scripts/qte_submit_gate.js`. |
 
+## Deviations from the task
+- **Clone Submit block is UI only** (Client Script `qte_submit_gate`): Blueprint criteria cannot read related BoMs and there is no Deluge step before a transition (M-07 finding). API / other paths are not covered.
+- **Clone Version_No = parent Version_No** (the clone is told apart by its Subject `-Clone-V<n>` and Parent_Quote) — not written in the task.
+- **Add lines from Standard BoMs on a clone:** not built — Question 4.
+
 ## Tests
 | Test ID | Result | Note |
 |---|---|---|
@@ -33,9 +38,9 @@ Developer: Marwan · Date: 2026-11-08 · Status: In Progress (draft)
 
 ## Questions / blockers
 1. The reverse related list of Parent_Quote on Quotes is labelled "Parent Quote" (Zoho default) but lists the **clones** — rename it to "Negotiation Clones"?
-
 2. **Markup lowered on a clone is not counted as a reduction (M-12 formula):** Margin Reduction % = discount ÷ markup amount of the **line** Markup %. On V4-Clone-V1 Markup 40 → 35 gave Reduction 0 (Effective 35) → no approval. Should the reduction compare with the **default** markup (Cfg_Markup_Rules) instead? (M-12 change — not done in M-13.)
-3. Event type names `Quote_Negotiate`, `Clone_Guard` — OK?
+3. Event type names `Quote_Negotiate`, `Clone_Guard`, `Quote_Lines_Added`, `Supplementary_BoM_Created` — OK?
+4. **Add lines from Completed Standard BoMs of the Deal on a clone — not built, needs your choice.** `qte_add_lines_from_bom` already accepts a Standard BoM of the Deal (checked in code; tested with Supplementary). The missing part is how the user picks the BoM: a Kiosk on Quotes cannot filter BoMs by the current quote's Deal (GetRecords conditions take only Logged in User / Organization fields — Observed). Options: **(a)** button "Add Lines from BoMs" on the clone → adds every Completed Standard BoM of the Deal that has no line on the clone yet (no choice; a BoM whose lines were removed comes back); **(b)** button "Add to Quote" on the BoM → adds that BoM to the Deal's Draft clone (user picks the exact BoM, works from the BoM page); (c) other. Recommendation: (b).
 
 ## Test records (not deleted)
 `QT-2026-0040-V3` (Negotiated, no clone), `QT-2026-0040-V4` (Negotiated), `QT-2026-0040-V4-Clone-V1` (Approved, 2 lines), `BOM-0009` (Supplementary, Completed).
