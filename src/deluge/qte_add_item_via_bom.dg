@@ -1,0 +1,57 @@
+string button.qte_add_item_via_bom(String quote_id)
+{
+// Task: M-13 | Author: Marwan | Status: TESTED
+// Called by BTN_Quotes_AddItemViaBoM (Quotes detail page). Creates a Supplementary BoM for this negotiation clone:
+// Deal = the quote's Deal, BoM_Type = Supplementary, Target_Quote = this quote, BoM_Status = Draft, Owner = the user who clicks.
+// The clone must be Draft (same rule as bom_validate_create). The user then adds the items in the BoM; on Completed,
+// bom_after_transition -> qte_add_lines_from_bom adds its lines to this clone.
+if(ifnull(quote_id,"").trim() == "")
+{
+	return "No quote selected.";
+}
+quote = zoho.crm.getRecordById("Quotes",quote_id.toLong());
+if(quote == null || quote.get("id") == null)
+{
+	return "Quote not found.";
+}
+if(quote.get("Parent_Quote") == null)
+{
+	return "Add Item via BoM is only for a negotiation clone.";
+}
+if(ifnull(quote.get("Quote_Stage"),"") != "Draft")
+{
+	return "The clone must be Draft to add items.";
+}
+if(quote.get("Deal_Name") == null)
+{
+	return "The quote has no Deal.";
+}
+// Current user (zoho.loginuserid is the email) -> owner of the new BoM
+user_resp = invokeurl
+[
+	url :"https://www.zohoapis.com/crm/v6/users/search?email=" + encodeUrl(zoho.loginuserid)
+	type :GET
+	connection:"conn_crm"
+];
+user_list = user_resp.get("users");
+bom = Map();
+bom.put("Deal",quote.get("Deal_Name").get("id").toString());
+bom.put("BoM_Type","Supplementary");
+bom.put("Target_Quote",quote_id);
+bom.put("BoM_Status","Draft");
+if(user_list != null && user_list.size() > 0)
+{
+	bom.put("Owner",user_list.get(0).get("id").toString());
+}
+resp = zoho.crm.createRecord("BoMs",bom);
+if(resp.get("id") == null)
+{
+	info "qte_add_item_via_bom: create failed: " + resp;
+	return "The Supplementary BoM could not be created. Details are in the function log.";
+}
+new_bom = zoho.crm.getRecordById("BoMs",resp.get("id").toLong());
+after_map = Map();
+after_map.put("BoM",ifnull(new_bom.get("Name"),""));
+standalone.shr_gov_log_event("Quotes",quote_id,"Supplementary_BoM_Created",ifnull(new_bom.get("Name"),"") + " for " + ifnull(quote.get("Subject"),""),null,after_map);
+return "Supplementary BoM " + ifnull(new_bom.get("Name"),"") + " created. Open it from the BoMs list on this quote and add the items.";
+}
