@@ -24,12 +24,12 @@ Code in `src/deluge/`: `ord_check_so_gates.dg`, `cor_fill_snapshot.dg`, `cor_aft
 |---|---|---|
 | G03-T1 PO amount ≠ quote → Blocked | PASS | `TEST G03 Tax 1` (Sent, Grand Total 228, before tax 200): Customer PO, PO Amount 200, Basis After Tax → Acceptance Document Uploaded stays false, Accept not shown. Basis Before Tax → flag true. Accept shown only with the flag true: seen on `TEST G03 Tax 2` (Accepted after the flag) |
 | G03-T2 100% Advance, limit 0 → Pass | PASS | `TEST G03 Tax 2` (id 7668347000001140166), Signed Quote → Accepted → `ord_check_so_gates` result OK, exposure 0.00, outstanding 0.00, limit 0.00 |
-| G03-T3 Net 30, limit 0 → Blocked → override request | PASS (Approve NOT RUN) | `TEST G03 Tax 1` (id 7668347000001084004): BLOCKED, Credit reason "outstanding 0.00 + exposure 228.00 > credit limit 0.00". Override request created from the quote (now **COR-0002** after the prefix fix renumbered it) → snapshot filled (Account Test M03 Account 1, Exposure 228, Outstanding 0, Limit 0) → Submit → Pending Approval → Governance_Log `Credit_Override_Submit`. **Approve: NOT RUN — needs a Commercial Manager user (Eid)** |
+| G03-T3 Net 30, limit 0 → Blocked → override request | PASS (Approve NOT RUN) | `TEST G03 Tax 1` (id 7668347000001084004): BLOCKED, Credit reason "outstanding 0.00 + exposure 228.00 > credit limit 0.00". Override request created from the quote (now **COR-0003** after the prefix fix renumbered it) → snapshot filled (Account Test M03 Account 1, Exposure 228, Outstanding 0, Limit 0) → Submit → Pending Approval → Governance_Log `Credit_Override_Submit`. **Approve: NOT RUN — needs a Commercial Manager user (Eid)** |
 | G03-S1 Sub_Total before tax? | Observed: **No** | `TEST G03 Tax 1`: Amount 200, line Tax 28, line Total 228 → Sub Total 228, header Tax 0, Grand Total 228 → Before Tax = Grand_Total − Σ line Tax − header Tax |
 | G03-S2 function sets the flag on a locked Sent quote | Observed: **Yes** | T1: the flag changed on the locked Sent quote |
 | G03-S3 v6 line keys | Observed | Line keys include `Tax`, `Line_Tax`, `Net_Total`, `Total`, `Total_After_Discount`, `Billing_Type`; Net_Total = 228 (after tax) |
 
-Side effect seen (M-12 behaviour, not G-03): accepting `TEST G03 Tax 2` superseded `TEST G03 Tax 1` (same Deal `test1`, still Sent) — `Quote_Stage` Superseded, modified by the `conn_crm` user. COR-0002 now points to a Superseded quote (test only).
+Side effect seen (M-12 behaviour, not G-03): accepting `TEST G03 Tax 2` superseded `TEST G03 Tax 1` (same Deal `test1`, still Sent) — `Quote_Stage` Superseded, modified by the `conn_crm` user. COR-0003 now points to a Superseded quote (test only).
 
 ## Questions / blockers
 1. **Exposure basis:** one-time total **after tax** (line Net_Total) or before tax? Code uses after tax because Books Outstanding_Balance includes tax.
@@ -39,10 +39,20 @@ Side effect seen (M-12 behaviour, not G-03): accepting `TEST G03 Tax 2` supersed
 5. **Notify Commercial Manager on Submit:** not in the task, not built. Needed?
 6. Tender performance bond → G-08.
 7. Request_Status not Required (see Deviations). OK?
-8. **Approve / Reject are shown to Mohamed Gad** (profile Administrator, not Commercial Manager) on COR-0002 — Not Verified why (Administrator profile or role hierarchy). Not pressed. Needs a real Commercial Manager user to test owner-only and the Approve path (`ord_check_so_gates` → credit_ok via override).
+8. **Approve / Reject are shown to Mohamed Gad** (profile Administrator, not Commercial Manager) on COR-0003 — Not Verified why (Administrator profile or role hierarchy). Not pressed. Needs a real Commercial Manager user to test owner-only and the Approve path (`ord_check_so_gates` → credit_ok via override).
 
 ## Placeholders still open
 - None (`conn_crm` is the existing connection, used as in M-12).
 
+## Follow-up after Ready (review `gad/reviews/G-03_review-2026-11-08.md`, Eid 2026-11-08)
+| # | Item | Status |
+|---|---|---|
+| F1 | Report: T3 record is **COR-0003** (renumbered by the prefix fix), not COR-0002 | Done |
+| F2 | Credit_Override_Requests profiles (Eid Q4): Sales Representative + Sales Manager (the Sales profiles that own quotes) → Create + Edit; all profiles View; Delete OFF for every non-Admin profile | Done 2026-11-08: **Sales Representative** = View, Create, Edit · **Sales Manager** = View, Create, Edit (Delete unticked on both). Other 9 non-Admin profiles stay View only |
+| F3 | Export OFF (rule 2026-11-02) for Credit_Override_Requests **and** Service_Agreements on every non-Admin profile (Standard had Export ON — Observed by Claude) | Done 2026-11-08: Profiles → Import/Export → Export list, both modules unticked on the 11 non-Admin profiles (Standard, Sales Representative, Managing Director/GM, Commercial Manager, Sales Manager, Pre-Sales Engineer, Operations Manager, Field Technical Engineer, Accountant, Procurement, Customer Service) |
+| F4 | Approve / Reject by a real Commercial_Manager user (owner-only + `ord_check_so_gates` → OK via override) | When users exist |
+
+**Question (seen while doing F3, not G-03's to change):** the **Sales Manager** profile has the Export toggle ON with 36 modules ticked, including Leads, Contacts, Accounts, Deals, Governance Log, Integration Log and the Cfg_ modules. A-02 says "Export off for Leads, Contacts, Accounts, Deals on all 10 new profiles". Not changed here (A-02 = Ammar). Eid / Ammar: check the Export list on all non-Admin profiles?
+
 ## Cleanup (TEST records)
-- Quotes `TEST G03 Tax 1` (7668347000001084004), `TEST G03 Tax 2` (7668347000001140166); Credit_Override_Requests COR-0002.
+- Quotes `TEST G03 Tax 1` (7668347000001084004), `TEST G03 Tax 2` (7668347000001140166); Credit_Override_Requests COR-0003.

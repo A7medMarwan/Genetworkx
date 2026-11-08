@@ -1,0 +1,45 @@
+string button.bom_add_to_quote(String bom_id)
+{
+// Task: M-13 (review 2026-11-08, Q4 option b) | Author: Marwan | Status: TESTED
+// Called by BTN_BoMs_AddToQuote (BoMs detail page). Adds the lines of this Completed Standard BoM to the Deal's Draft negotiation clone
+// (quote with Parent_Quote set and Quote_Stage = Draft). None -> message; more than one -> message listing them, nothing added.
+// The lines are added by qte_add_lines_from_bom (refuses a BoM already on the quote).
+if(ifnull(bom_id,"").trim() == "")
+{
+	return "No BoM selected.";
+}
+bom = zoho.crm.getRecordById("BoMs",bom_id.toLong());
+if(bom == null || bom.get("id") == null)
+{
+	return "BoM not found.";
+}
+b_name = ifnull(bom.get("Name"),bom_id);
+if(ifnull(bom.get("BoM_Status"),"") != "Completed" || ifnull(bom.get("BoM_Type"),"Standard") == "Supplementary")
+{
+	return "Only a Completed Standard BoM can be added to a quote (" + b_name + " is " + ifnull(bom.get("BoM_Type"),"") + " / " + ifnull(bom.get("BoM_Status"),"") + ").";
+}
+if(bom.get("Deal") == null)
+{
+	return b_name + " has no Deal.";
+}
+deal_id = bom.get("Deal").get("id").toString();
+clones = List();
+names = List();
+for each  q in ifnull(zoho.crm.searchRecords("Quotes","(Deal_Name:equals:" + deal_id + ")"),List())
+{
+	if(q.get("Parent_Quote") != null && ifnull(q.get("Quote_Stage"),"") == "Draft")
+	{
+		clones.add(q.get("id").toString());
+		names.add(ifnull(q.get("Subject"),""));
+	}
+}
+if(clones.size() == 0)
+{
+	return "No Draft negotiation clone on this Deal.";
+}
+if(clones.size() > 1)
+{
+	return "More than one Draft negotiation clone on this Deal (" + names.toString(", ") + ") — nothing added.";
+}
+return standalone.qte_add_lines_from_bom(clones.get(0),bom_id);
+}

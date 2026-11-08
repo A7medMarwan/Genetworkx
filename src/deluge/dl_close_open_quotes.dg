@@ -1,0 +1,32 @@
+string standalone.dl_close_open_quotes(string deal_id)
+{
+// Task: M-16 | Author: Marwan | Status: TESTED
+// Closes the open quotes of a Deal and returns how many were closed (as text, e.g. "2"). Called by dl_mark_as_lost (M-02);
+// Gad calls it from tnd_close_deal (G-07). Same rule as dl_mark_as_lost had (no new rule): every quote of the Deal whose Quote_Stage
+// is NOT Closed Lost / Rejected / Superseded / Negotiated / Edited is moved to Closed Lost.
+// Quotes are in BP_Quotes_Status (M-12) -> the move uses the common transition "Close Lost" through shr_bp_transition (A-16),
+// never updateRecord on Quote_Stage (RECORD_IN_BLUEPRINT). shr_bp_transition logs one BP_Transition row per closed quote.
+// A quote outside the Blueprint (created before it was published) answers NOT_AVAILABLE -> not counted, written to info.
+closed = 0;
+if(ifnull(deal_id,"").trim() == "")
+{
+	return "0";
+}
+for each  q in ifnull(zoho.crm.getRelatedRecords("Quotes","Deals",deal_id.toLong()),List())
+{
+	q_status = ifnull(q.get("Quote_Stage"),"").trim();
+	if(q_status != "Closed Lost" && q_status != "Rejected" && q_status != "Superseded" && q_status != "Negotiated" && q_status != "Edited")
+	{
+		res = standalone.shr_bp_transition("Quotes",q.get("id").toString(),"Close Lost",Map());
+		if(res == "OK")
+		{
+			closed = closed + 1;
+		}
+		else
+		{
+			info "dl_close_open_quotes: " + ifnull(q.get("Subject"),"") + " (" + q_status + "): " + res;
+		}
+	}
+}
+return closed.toString();
+}
