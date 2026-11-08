@@ -1,0 +1,64 @@
+string standalone.bom_check_product_codes()
+{
+// Task: M-08 | Author: Marwan | Status: TESTED
+// Check only (M-08 decision 2026-11-05, item 2): is Product Code filled and unique in Products? Run with Execute; changes nothing.
+// Reads up to 10 pages x 200 products (same limit as the import).
+total = 0;
+empty_names = List();
+seen = Map();
+dup_codes = List();
+done = false;
+for each  page in {1,2,3,4,5,6,7,8,9,10}
+{
+	if(!done)
+	{
+		recs = zoho.crm.getRecords("Products",page,200);
+		if(recs == null || recs.size() == 0)
+		{
+			done = true;
+		}
+		else
+		{
+			for each  p in recs
+			{
+				total = total + 1;
+				code = ifnull(p.get("Product_Code"),"").trim();
+				if(code == "")
+				{
+					empty_names.add(ifnull(p.get("Product_Name"),""));
+				}
+				else
+				{
+					key = code.toLowerCase();
+					if(seen.containKey(key))
+					{
+						if(!dup_codes.contains(code))
+						{
+							dup_codes.add(code);
+						}
+					}
+					else
+					{
+						seen.put(key,ifnull(p.get("Product_Name"),""));
+					}
+				}
+			}
+			if(recs.size() < 200)
+			{
+				done = true;
+			}
+		}
+	}
+}
+out = "Products: " + total + " | With code: " + seen.size() + " unique | Empty code: " + empty_names.size();
+if(empty_names.size() > 0)
+{
+	out = out + " (" + empty_names.toString(", ") + ")";
+}
+out = out + " | Duplicate codes: " + dup_codes.size();
+if(dup_codes.size() > 0)
+{
+	out = out + " (" + dup_codes.toString(", ") + ")";
+}
+return out;
+}

@@ -34,6 +34,15 @@ Developer: Marwan · Date: 2026-11-05 · Status: Review (spike — Eid picks the
 - `getFileContent()` on the attachment download returns the CSV text correctly.
 - Subform **BoM Items had a 25-row limit** → removed for this spike (client loads ~100 items).
 
+## Final build — step 1: Product Code check (decision item 2) — 2026-11-08 — STOPPED
+`bom_check_product_codes` (Standalone, check only, code `src/deluge/bom_check_product_codes.dg`) → Execute:
+`Products: 4 | With code: 0 unique | Empty code: 4 (TEST_Productgad, Cable, Switch, TEST M05 Product 1) | Duplicate codes: 0`
+
+- **No product has a Product Code** → matching by Product Code cannot work today. Build stopped here, as the decision says (report to Eid before building).
+- Field `Product_Code` (standard, Products): not mandatory, not unique (as found). "Mark as required" + "Do not allow duplicate values" were ticked during the check and **reverted** (Products is not an M-08 module; change = Eid decision).
+
+**Question for Eid (M-08 Q5):** who fills Product Code (all products, incl. the 4 test ones) and should `Product_Code` become **required + unique** in Products? Until then: build with Product Code as decided (rows with an empty / unknown code → error list, nothing written), or keep Product Name for now?
+
 ## Questions / blockers
 1. **Pick the option** (recommendation: 1).
 2. **Product match key:** Product Name (as tested) or Product Code? Names can repeat or contain commas.
