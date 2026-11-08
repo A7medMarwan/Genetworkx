@@ -37,7 +37,7 @@ Developers set In Progress / Review. Claude sets **Verified**. Only Eid sets **R
 | M-15 | Marwan | Tender Additional Costs on Quote | M-10 | Not Started | |
 | M-16 | Marwan | Deal ↔ Tender hooks (dl_close_open_quotes + RFP gate) | M-02, G-07, A-16 | Not Started | From G-07 Q5/Q17 (Eid 2026-11-03) |
 | G-01 | Gad | SPIKE-01: Quote price/tax/PDF, Kiosk, Wizard | Org access | **Ready** | Closed by Eid 2026-11-03; findings verified by Claude via MCP (see DECISION_LOG) |
-| G-02 | Gad | CRM–Books integration + Products/Vendors sync | A-07 | Not Started | **Unblocked 2026-11-05** (Books org + conn_books + org id). Next after G-03 (Eid 2026-11-08) |
+| G-02 | Gad | CRM–Books integration + Products/Vendors sync | A-07 | Review | A07-T2 + G02-T1 + Vendors PASS 2026-11-08. shr_ensure_books_id deployed + fixed (data.customer_id for Accounts/Vendors, Eid OK). Accounts sync Paused. Vendors Books_ID added. Report: gad/reports/G-02_report.md |
 | G-03 | Gad | Accept + Create-SO gates | M-12, A-08 | **Ready** | Eid 2026-11-08 (rating 4). Verified via MCP 2026-11-08. Follow-ups (next PR): Credit_Override_Requests profiles per Eid Q4 (Sales quote-owner profiles Create + Edit, all View, Delete OFF non-Admin); report COR-0002 → COR-0003; Approve by a real Commercial_Manager when users exist; bond gate → G-08 — gad/reviews/G-03_review-2026-11-08.md |
 | G-04 | Gad | ord_create_sales_order | G-03, G-02 | Not Started | |
 | G-05 | Gad | PO cycle + SO cycle | G-04, A-05 | Not Started | |
