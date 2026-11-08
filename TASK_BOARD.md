@@ -33,7 +33,7 @@ Developers set In Progress / Review. Claude sets **Verified**. Only Eid sets **R
 | M-11 | Marwan | Create Quote from BoMs + naming | M-10 | **Ready** | Eid 2026-11-05 (rating 4) |
 | M-12 | Marwan | Approval matrix + Quote Blueprint | M-11, A-04 | **Ready** | Eid 2026-11-08 (follow-up rating 5). Was Ready (Eid 2026-11-05). Follow-up F1–F3 verified via MCP 2026-11-08 (org code = repo, CM matrix row, TEST M12 F Tender Pending Approval / Commercial_Manager). Approve CM by a real user when users exist — marwan/reviews/M-batch_review3-2026-11-08.md |
 | M-13 | Marwan | Negotiate clone + Supplementary BoM | M-12, M-07 | Review | T1–T3 PASS 2026-11-08; Q4: add lines from Standard BoMs on a clone (Kiosk cannot filter by the quote's Deal) |
-| M-14 | Marwan | Quote PDF (AR/EN) + Send with CC | M-12, G-01 | In Progress | First step: template can show Selling Unit Price and hide cost |
+| M-14 | Marwan | Quote PDF (AR/EN) + Send with CC | M-12, G-01 | Review | T1 + T2 PASS 2026-11-08 (templates EN/AR, selling price only); Q1: quote lines carry no tax |
 | M-15 | Marwan | Tender Additional Costs on Quote | M-10 | Not Started | |
 | M-16 | Marwan | Deal ↔ Tender hooks (dl_close_open_quotes + RFP gate) | M-02, G-07, A-16 | Not Started | From G-07 Q5/Q17 (Eid 2026-11-03) |
 | G-01 | Gad | SPIKE-01: Quote price/tax/PDF, Kiosk, Wizard | Org access | **Ready** | Closed by Eid 2026-11-03; findings verified by Claude via MCP (see DECISION_LOG) |
