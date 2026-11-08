@@ -43,10 +43,10 @@ Developer: Marwan · Date: 2026-11-05 · Status: Review
 | (a) Tender, discount 0 | PASS | `TEST M12 F Tender` (Deal `TEST M12 Tender Deal`, Tender, Managed IT Services & Outtasking), line Cable Qty 1 List 100 Markup 40: Reduction 0, Effective 40, role empty. |
 | (b) Tender, discount > 0 | PASS | Discount 10 → Reduction 25, Effective 30, role Managing_Director_GM. |
 | (c) Tender, effective < 15 % | PASS | Discount 30 → Reduction 75, Effective 10, role **Commercial_Manager** (wins over the GM reduction row). Submit for Approval → Pending Approval, only **Approve CM / Reject CM** (+ Supersede) shown. Left Pending (no Commercial_Manager user). |
-| (d) ITSM 0 % and > 20 % | PASS | `TEST M12 F ITSM` (Deal `TEST M09 Deal 2`, ITSM), same line: discount 0 → 0 / 40 / empty; discount 10.12 → 25.3 / 29.88 / Sales_Manager — same as before. |
+| (d) ITSM 0 % and > 20 % | PASS | `TEST M12 F ITSM` (Deal **`TEST M12 F ITSM`**, ITSM — corrected per review 3), same line: discount 0 → 0 / 40 / empty; discount 10.12 → 25.3 / 29.88 / Sales_Manager — same as before. |
 | Approve CM / Reject CM by a real user | NOT RUN | No Commercial_Manager user yet. |
 
-Test records (not deleted, for the cleanup task): Deal `TEST M12 Tender Deal` + the Tender record created for it automatically by `WF_Deals_Create_Tender` (G-07), quotes `TEST M12 F Tender`, `TEST M12 F ITSM` (manual quotes, not from BoMs).
+Test records (not deleted, for the cleanup task): Deals `TEST M12 Tender Deal`, `TEST M12 F ITSM`; + the Tender record created for it automatically by `WF_Deals_Create_Tender` (G-07), quotes `TEST M12 F Tender`, `TEST M12 F ITSM` (manual quotes, not from BoMs).
 
 ## Questions / blockers
 1. **Existing quotes created before the Blueprint** (test quotes only) are not in the process — OK, or move them in by an edit?

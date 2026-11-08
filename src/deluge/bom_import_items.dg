@@ -1,0 +1,176 @@
+string button.bom_import_items(String bom_id)
+{
+// Task: M-08 | Author: Marwan | Status: TESTED
+// Called by BTN_BoMs_Import_Items (BoMs detail page). Final build of Option 1 (M-08 decision 2026-11-05).
+// Newest .csv attachment of the BoM -> BoM_Items (replaces all lines). Draft only; BoM owner or Administrator only (as bom_validate_edit).
+// CSV columns: Line No, Product Code, Qty (first row = header). Any bad row -> error list, nothing written.
+// Product match key: Product_Code (decision item 2; Eid 2026-11-08: Product Code required + unique in Products).
+// Row cap: Cfg_Settings BoM_Import_Max_Rows (decision: 200). The subform "Maximum row entries" setting only accepts 1-100 (Observed)
+// -> the subform limit stays off and the cap is checked here.
+match_field = "Product_Code";
+max_rows_txt = standalone.shr_get_setting("BoM_Import_Max_Rows");
+if(max_rows_txt == "" || !max_rows_txt.isNumber())
+{
+	return "Import setting BoM_Import_Max_Rows is missing. Please contact the administrator.";
+}
+max_rows = max_rows_txt.toLong();
+if(ifnull(bom_id,"").trim() == "")
+{
+	return "No BoM selected.";
+}
+bom_rec = zoho.crm.getRecordById("BoMs",bom_id.toLong());
+if(bom_rec == null || bom_rec.get("id") == null)
+{
+	return "BoM not found.";
+}
+if(ifnull(bom_rec.get("BoM_Status"),"") != "Draft")
+{
+	return "Items can be imported only into a Draft BoM.";
+}
+// Current user (zoho.loginuserid is the email) -> owner or Administrator only
+user_resp = invokeurl
+[
+	url :"https://www.zohoapis.com/crm/v6/users/search?email=" + encodeUrl(zoho.loginuserid)
+	type :GET
+	connection:"conn_crm"
+];
+user_list = user_resp.get("users");
+if(user_list == null || user_list.size() == 0)
+{
+	info "bom_import_items: user lookup failed: " + user_resp;
+	return "Your user was not found. Please contact the administrator.";
+}
+user_rec = user_list.get(0);
+is_admin = user_rec.get("profile") != null && user_rec.get("profile").get("name") == "Administrator";
+is_owner = bom_rec.get("Owner") != null && bom_rec.get("Owner").get("id").toString() == user_rec.get("id").toString();
+if(!is_admin && !is_owner)
+{
+	return "Only the BoM owner can import items.";
+}
+// 1) Newest .csv attachment of the BoM
+attachments = zoho.crm.getRelatedRecords("Attachments","BoMs",bom_id.toLong());
+att_id = "";
+att_name = "";
+for each  a in ifnull(attachments,List())
+{
+	if(att_id == "" && ifnull(a.get("File_Name"),"").toLowerCase().endsWith(".csv"))
+	{
+		att_id = a.get("id").toString();
+		att_name = a.get("File_Name");
+	}
+}
+if(att_id == "")
+{
+	return "No .csv file attached to this BoM. Save the Excel sheet as CSV (comma) and attach it.";
+}
+// 2) Download: GET /BoMs/{id}/Attachments/{att_id} + getFileContent (text files)
+att_resp = invokeurl
+[
+	url :"https://www.zohoapis.com/crm/v6/BoMs/" + bom_id + "/Attachments/" + att_id
+	type :GET
+	connection:"conn_crm"
+];
+csv_text = att_resp.getFileContent();
+// 3) Products by match key, read once (200 per page, no while loop in Deluge -> fixed list of pages)
+product_ids = Map();
+more = true;
+for each  page in {1,2,3,4,5,6,7,8,9,10}
+{
+	if(more)
+	{
+		products = zoho.crm.getRecords("Products",page,200);
+		for each  p in ifnull(products,List())
+		{
+			key = ifnull(p.get(match_field),"").trim().toLowerCase();
+			if(key != "")
+			{
+				product_ids.put(key,p.get("id").toString());
+			}
+		}
+		more = products != null && products.size() == 200;
+	}
+}
+// 4) Parse rows (toList("\n") does not split -> marker)
+rows = List();
+errors = List();
+lines = csv_text.replaceAll("\r","").replaceAll("\n","~NL~").toList("~NL~");
+row_no = 0;
+for each  ln in lines
+{
+	row_no = row_no + 1;
+	if(row_no > 1 && ln.trim() != "")
+	{
+		cols = ln.toList(",");
+		if(cols.size() < 3)
+		{
+			errors.add("Row " + row_no + ": needs 3 columns (Line No, Product Code, Qty)");
+		}
+		else
+		{
+			p_key = cols.get(1).trim();
+			p_id = product_ids.get(p_key.toLowerCase());
+			qty_txt = cols.get(2).trim();
+			line_txt = cols.get(0).trim();
+			if(p_key == "" || p_id == null)
+			{
+				errors.add("Row " + row_no + ": product not found: " + p_key);
+			}
+			else if(!qty_txt.isNumber() || qty_txt.toDecimal() <= 0)
+			{
+				errors.add("Row " + row_no + ": Qty must be a number > 0");
+			}
+			else if(!line_txt.isNumber())
+			{
+				errors.add("Row " + row_no + ": Line No must be a number");
+			}
+			else
+			{
+				row = Map();
+				row.put("Line_No",line_txt.toLong());
+				row.put("Product",p_id);
+				row.put("Qty",qty_txt.toDecimal());
+				rows.add(row);
+			}
+		}
+	}
+}
+if(errors.size() > 0)
+{
+	// Show the first 10 errors only (a long message is unreadable in the button popup)
+	shown = List();
+	for each  e in errors
+	{
+		if(shown.size() < 10)
+		{
+			shown.add(e);
+		}
+	}
+	more_txt = "";
+	if(errors.size() > 10)
+	{
+		// math in its own line: inside a text concatenation Deluge joins first, even with parentheses (Observed)
+		more_count = errors.size() - 10;
+		more_txt = " | ... and " + more_count + " more";
+	}
+	return "Nothing imported. " + errors.size() + " bad row(s): " + shown.toString(" | ") + more_txt;
+}
+// Nothing read -> never write an empty list (it would clear the current lines)
+if(rows.size() == 0)
+{
+	return "Nothing imported: no item rows in " + att_name + ".";
+}
+if(rows.size() > max_rows)
+{
+	return "Nothing imported: " + rows.size() + " item rows, the maximum is " + max_rows + ".";
+}
+// 5) Write all rows (replaces the current item lines)
+upd = Map();
+upd.put("BoM_Items",rows);
+resp = zoho.crm.updateRecord("BoMs",bom_id.toLong(),upd);
+if(resp.get("id") == null)
+{
+	info "bom_import_items: update failed: " + resp;
+	return "Nothing imported: Zoho refused the update. Details are in the function log.";
+}
+return "OK: " + rows.size() + " lines imported from " + att_name + ".";
+}
