@@ -1,0 +1,35 @@
+map validation_rule.con_validate_mobile(string crmAPIRequest)
+{
+	// Task: A-10 | Author: Ammar | Status: TESTED 2026-11-08 (duplicate on Create typed "010 0123-4567" -> "Exists: TEST_A10_2 (id)")
+	// Rule for Mobile (Create only, no record id): another Contact with the same Mobile -> blocked "Exists: <name> (<id>)".
+	// The new Mobile is compared in E.164 (shr_e164) and as typed, because numbers saved before the normalising workflow are stored as typed (same as acc_validate_phone, A-08).
+	// default_country "+20": given in the task text; no Cfg_Settings key exists - see the report, Questions.
+	// NOT VERIFIED: that the rule also runs on API / import writes (A-08: it does not).
+	entityMap = crmAPIRequest.toMap().get("record");
+	response = Map();
+	contact_id = ifnull(entityMap.get("id"),"").toString().trim();
+	mobile_raw = ifnull(entityMap.get("Mobile"),"").toString().trim();
+	if(contact_id == "" && mobile_raw != "" && mobile_raw.matches("[0-9+ -]+"))
+	{
+		mobile_e164 = standalone.shr_e164(mobile_raw,"+20");
+		criteria = "(Mobile:equals:" + mobile_raw + ")";
+		if(mobile_e164 != mobile_raw)
+		{
+			criteria = "((Mobile:equals:" + mobile_raw + ")or(Mobile:equals:" + mobile_e164 + "))";
+		}
+		found = zoho.crm.searchRecords("Contacts",criteria);
+		if(found != null && found.size() > 0)
+		{
+			existing_name = ifnull(found.get(0).get("Full_Name"),"").toString();
+			if(existing_name.length() > 60)
+			{
+				existing_name = existing_name.subString(0,60);
+			}
+			response.put("status","error");
+			response.put("message","Exists: " + existing_name + " (" + found.get(0).get("id") + ")");
+			return response;
+		}
+	}
+	response.put("status","success");
+	return response;
+}
