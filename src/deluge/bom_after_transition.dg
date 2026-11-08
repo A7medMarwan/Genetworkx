@@ -1,6 +1,6 @@
 void automation.bom_after_transition(Int bom_id)
 {
-// Task: M-07 (+ M-13: log the add-lines result) | Author: Marwan | Status: UNTESTED
+// Task: M-07 (+ M-13: log the add-lines result) | Author: Marwan | Status: TESTED
 // Called by BP_BoMs_Status, After of every transition (Submit, Approve, Reject, Cancel).
 // Reads the new BoM_Status: Completed -> notify owner + log + (Supplementary) add lines to the Target Quote;
 // Draft (after Reject) -> notify owner with the reason + log; Cancelled -> log.

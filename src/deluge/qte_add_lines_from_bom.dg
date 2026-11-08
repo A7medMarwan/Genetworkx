@@ -1,6 +1,6 @@
 string standalone.qte_add_lines_from_bom(string quote_id, string bom_id)
 {
-// Task: M-13 (was STUB from M-07) | Author: Marwan | Status: UNTESTED
+// Task: M-13 (was STUB from M-07) | Author: Marwan | Status: TESTED
 // Adds the lines of one Completed BoM to a Draft quote (negotiation clone). Called by:
 //  - bom_after_transition when a Supplementary BoM is Completed (Target_Quote = the clone);
 //  - qte_add_lines_from_boms_kiosk (clone: add lines from Completed Standard BoMs of the Deal).

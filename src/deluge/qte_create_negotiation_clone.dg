@@ -1,6 +1,6 @@
 string standalone.qte_create_negotiation_clone(string quote_id)
 {
-// Task: M-13 | Author: Marwan | Status: UNTESTED
+// Task: M-13 | Author: Marwan | Status: TESTED
 // Called by qte_after_transition when a quote moves to Negotiated (transition "Negotiate").
 // Creates the negotiation clone (Draft): Subject = <parent subject>-Clone-V<n> (n = existing children of the parent + 1),
 // Parent_Quote = parent, same Deal / Account / Contact / Payment Terms / Quote_Base_No / Version_No / quote discount and all lines

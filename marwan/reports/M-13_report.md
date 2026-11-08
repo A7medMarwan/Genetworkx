@@ -1,5 +1,5 @@
 # Report — M-13 — Negotiate clone + Supplementary BoM
-Developer: Marwan · Date: 2026-11-08 · Status: In Progress (draft)
+Developer: Marwan · Date: 2026-11-08 · Status: Review (Q4 open: add lines from Standard BoMs on a clone)
 
 ## Built
 | Item | Type | Actual API name | Notes |
@@ -30,11 +30,12 @@ Developer: Marwan · Date: 2026-11-08 · Status: In Progress (draft)
 | Clone edits allowed (b) | PASS | Markup 40 → 35 saved; Margin Reduction 0, Effective 35. |
 | Purchase Qty (c) | PASS | Qty 10 → 20, Waste 10 % → Purchase Qty 22 (written by the guard, Modified By GNetworkx). |
 | Manual line (d) | PASS | New line added by hand → "Line 2: new lines cannot be added by hand on a negotiation clone (add them from a BoM)." |
-| Remove a line | NOT RUN | Clone has one line — to run in phase 3 with BoM lines. |
 | M13-T3 (a) | PASS | V4-Clone-V1 → Add Item via BoM → "Supplementary BoM BOM-0009 created. Open it from the BoMs list on this quote and add the items." |
 | Submit blocked (b) | PASS | Submit on the clone → "This clone cannot be submitted while its Supplementary BoM is open: BOM-0009 (Draft)." |
 | M13-T3 (c, d) | PASS | BOM-0009: Switch Qty 2, vendor A 2,650 → Submit → Approve → Completed. Clone now 2 lines: Line 2 Switch Qty 2, List Price 2,650, Markup 40, Selling 3,710, Purchase Qty 2, Vendor A, Source BoM BOM-0009 (Line 1 unchanged). Governance_Log `BoM_Approve` "BOM-0009 approved \| OK: 1 line(s) from BOM-0009 added to QT-2026-0040-V4-Clone-V1." |
 | Submit after Completed (e) | PASS | Submit on the clone → Approved (no approval role). |
+| Negotiate fields mandatory | PASS | V4-Clone-V1 (Sent) → Negotiate with Reason / Feedback empty → refused; filled → Negotiated. |
+| Clone of a clone + remove a line | PASS | → `QT-2026-0040-V4-Clone-V1-Clone-V1` (Draft, 2 lines); Switch line removed → saved with 1 line (Cable 20, 110, Markup 35). |
 
 ## Questions / blockers
 1. The reverse related list of Parent_Quote on Quotes is labelled "Parent Quote" (Zoho default) but lists the **clones** — rename it to "Negotiation Clones"?
@@ -43,7 +44,7 @@ Developer: Marwan · Date: 2026-11-08 · Status: In Progress (draft)
 4. **Add lines from Completed Standard BoMs of the Deal on a clone — not built, needs your choice.** `qte_add_lines_from_bom` already accepts a Standard BoM of the Deal (checked in code; tested with Supplementary). The missing part is how the user picks the BoM: a Kiosk on Quotes cannot filter BoMs by the current quote's Deal (GetRecords conditions take only Logged in User / Organization fields — Observed). Options: **(a)** button "Add Lines from BoMs" on the clone → adds every Completed Standard BoM of the Deal that has no line on the clone yet (no choice; a BoM whose lines were removed comes back); **(b)** button "Add to Quote" on the BoM → adds that BoM to the Deal's Draft clone (user picks the exact BoM, works from the BoM page); (c) other. Recommendation: (b).
 
 ## Test records (not deleted)
-`QT-2026-0040-V3` (Negotiated, no clone), `QT-2026-0040-V4` (Negotiated), `QT-2026-0040-V4-Clone-V1` (Approved, 2 lines), `BOM-0009` (Supplementary, Completed).
+`QT-2026-0040-V3` (Negotiated, no clone), `QT-2026-0040-V4` (Negotiated), `QT-2026-0040-V4-Clone-V1` (Negotiated), `QT-2026-0040-V4-Clone-V1-Clone-V1` (Draft, 1 line), `BOM-0009` (Supplementary, Completed).
 
 ## Placeholders still open
 - (none)

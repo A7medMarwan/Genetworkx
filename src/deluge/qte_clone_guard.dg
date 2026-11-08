@@ -1,6 +1,6 @@
 string standalone.qte_clone_guard(string quote_id)
 {
-// Task: M-13 | Author: Marwan | Status: UNTESTED
+// Task: M-13 | Author: Marwan | Status: TESTED
 // Server guard for negotiation clones (Client Script = UI only). Called by qte_evaluate_approval on every Draft save.
 // Clone = quote with Parent_Quote. Per line matched to the parent line (same Product + Source BoM):
 //   Vendor, Vendor_Unit_Price, List_Price (cost) changed -> restored from the parent (vendor / cost locked, M-13);

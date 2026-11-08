@@ -1,6 +1,6 @@
 string button.qte_add_item_via_bom(String quote_id)
 {
-// Task: M-13 | Author: Marwan | Status: UNTESTED
+// Task: M-13 | Author: Marwan | Status: TESTED
 // Called by BTN_Quotes_AddItemViaBoM (Quotes detail page). Creates a Supplementary BoM for this negotiation clone:
 // Deal = the quote's Deal, BoM_Type = Supplementary, Target_Quote = this quote, BoM_Status = Draft, Owner = the user who clicks.
 // The clone must be Draft (same rule as bom_validate_create). The user then adds the items in the BoM; on Completed,

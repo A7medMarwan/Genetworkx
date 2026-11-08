@@ -1,6 +1,6 @@
 void automation.qte_after_transition(Int quote_id)
 {
-// Task: M-12 (+ M-13 Negotiated -> clone) | Author: Marwan | Status: UNTESTED
+// Task: M-12 (+ M-13 Negotiated -> clone) | Author: Marwan | Status: TESTED
 // Called by BP_Quotes_Status, After of the transitions (one function, acts on the new Quote_Stage).
 // Pending Approval -> notify the approver role (shr_role_emails + shr_notify) + log; Approved -> notify owner + log;
 // Draft (after Reject) -> notify owner + log; Accepted -> other open quotes of the Deal -> Superseded (transition "Supersede" via shr_bp_transition) + log;
