@@ -1,6 +1,7 @@
 void automation.acr_on_approve(Int acr_id)
 {
 	// Task: A-09 | Author: Ammar | Status: TESTED 2026-11-05 (A09-T1 ACR-0002: Credit_Limit 500000, log 0 -> 500000; A09-T3 ACR-0004: 800000, log 500000 -> 800000)
+	// Rework 2026-11-08: duplicate Tax Card check before the write - TESTED (A09-T5 ACR-0006: Account unchanged, log Account_Change_Invalid)
 	// Called by Blueprint BP_Account_Change_Requests_Status, transition Approve, AFTER action (argument acr_id = Account Change Request Id).
 	// Writes the requested value to the Account and logs before/after with shr_gov_log_event (before = Old_Value, after = new value).
 	// Account fields are Read Only for users: only this function (running as Administrator) writes them, like A-08.
@@ -45,6 +46,35 @@ void automation.acr_on_approve(Int acr_id)
 	{
 		info "acr_on_approve: no requested value on request " + acr_id + ", Account " + account_id + " not changed";
 		return;
+	}
+	// Duplicate Tax Card check (A-08 rule does not run on function writes; A-09 rework 2026-11-08)
+	if(req_type == "Tax Card")
+	{
+		dup = zoho.crm.searchRecords("Accounts","(Tax_Card_Number:equals:" + new_value + ")");
+		dup_found = false;
+		dup_id = "";
+		if(dup != null)
+		{
+			for each  d in dup
+			{
+				if(d.get("id") != null && d.get("id").toString() != account_id)
+				{
+					dup_found = true;
+					dup_id = d.get("id").toString();
+					break;
+				}
+			}
+		}
+		if(dup_found)
+		{
+			before_map = Map();
+			before_map.put(account_field,ifnull(acr.get("Old_Value"),""));
+			after_map = Map();
+			after_map.put(account_field,new_value);
+			standalone.shr_gov_log_event("Account_Change_Requests",acr_id.toString(),"Account_Change_Invalid","Tax Card " + new_value + " already used by Account " + dup_id + ". Account " + account_id + " not changed.",before_map,after_map);
+			info "acr_on_approve: duplicate Tax Card " + new_value + " (Account " + dup_id + "), Account " + account_id + " not changed. Request " + acr_id;
+			return;
+		}
 	}
 	// Write to the Account
 	upd = Map();

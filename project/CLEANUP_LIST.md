@@ -14,3 +14,6 @@ IDs are read via MCP when the cleanup task is written. Nothing here is deleted b
 | ACR-0001 … ACR-0005 (TEST_A08_1 / TEST_A08_2) | records | Ammar (A-09) | A-09 test data |
 | QT-2026-0026-V1 (outside BP_Quotes_Status) + QT-2026-0026/0040 test quotes | records | Marwan (M-11 / M-12) | test data |
 | qte_check_quote_stage_values | function | Marwan (M-10) | check helper (keep until M-10 Verified) |
+| ACR-0006 (TEST_A08_1) | record | Ammar (A-09) | A-09 rework test data |
+| qte_check_picklist_values | function | Marwan (M-10) | check helper (M-10 Verified) |
+| Deals TEST M12 Tender Deal + TEST M12 F ITSM, its auto Tender, quotes TEST M12 F Tender / TEST M12 F ITSM | records | Marwan (M-12) | follow-up test data |
