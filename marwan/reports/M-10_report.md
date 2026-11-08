@@ -19,13 +19,13 @@ Developer: Marwan · Date: 2026-11-05 · Status: Review
 - **`TEST_Markup_Percent` / `TEST_Selling_Price` not moved to Unused:** `TEST_Selling_Price` is used in the Inventory Template "نموذج تقديم عرض سعر_Cloned" (SPIKE-01 PDF template), and `TEST_Markup_Percent` is used by that formula → Zoho refuses to remove them. Left in the layout (no longer used by Amount).
 - API names first came out as `Markup`, `Waste`, `Margin_Reduction`, `Effective_Margin` → renamed to the dictionary names.
 
-## Rework 2026-11-05 (review M-batch)
+## Rework 2026-11-05 (review M-batch) + review 2 (2026-11-08)
 | Step | Result |
 |---|---|
 | New Quote_Stage values (stored = label) | Done. Check output: all 10 values show `X = X [used]`. |
 | `BP_Quotes_Status` re-linked to the new states | Done. The transitions were moved, not recreated. The OLD states were removed from the canvas, the Supersede From states were checked, and the blueprint was republished. |
 | Replace Values OLD → new | Done: On Hold → Pending Approval, Delivered → Approved, Negotiation → Sent, Closed Won → Accepted, Confirmed → Negotiated, Closed Lost1 → Closed Lost. Check output: every OLD value is now `[unused]`. |
-| Negotiation_Reason: one value, "Delivery Time" | Done. Values: Price · Payment Terms · Delivery Time · Scope · Other. The old `Delivery` and `Time` values are Unused (not deleted). |
+| Negotiation_Reason: one value, "Delivery Time" | **Corrected (review 2, 2026-11-08).** The first fix only relabelled the old value: `Delivery Time = Delivery` (Observed before the fix). Fixed the same way as Quote_Stage: the old value was relabelled `OLD Delivery`, a new value `Delivery Time` was added, and Replace Values OLD Delivery → Delivery Time was run. Read back with `qte_check_picklist_values("Negotiation_Reason")`: `-None- = -None- [used] | Price = Price [used] | Payment Terms = Payment Terms [used] | Delivery Time = Delivery Time [used] | Scope = Scope [used] | Other = Other [used] | Time = Time [unused]`. **`OLD Delivery` is no longer returned by the fields API** after Replace (Observed); whether it is in Unused or was removed by Zoho is Not Verified (nothing was deleted by hand). |
 | Text lengths (Quote_Base_No 20, Required_Approver_Role 60, PO_No 50) | Done |
 
 ## Tests

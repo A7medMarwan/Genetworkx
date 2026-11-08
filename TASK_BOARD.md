@@ -29,9 +29,9 @@ Developers set In Progress / Review. Claude sets **Verified**. Only Eid sets **R
 | M-07 | Marwan | BoM Blueprint (GM approval) | M-06, A-05 | **Ready** | Eid 2026-11-05 (rating 5). Owner email + GM / non-Admin tests when users exist |
 | M-08 | Marwan | BoM Excel upload — SPIKE | M-05 | In Progress | Spike accepted; build Option 1 (CSV + button, Product Code, replace, max 200 rows) — marwan/reviews/M-08_decision-2026-11-05.md |
 | M-09 | Marwan | Ready for Quotation / Back to BoM | M-07 | **Ready** | Eid 2026-11-05 (rating 5) |
-| M-10 | Marwan | Quote fields + line pricing | G-01, M-09 | Rework | Quote_Stage + lengths OK (MCP). Negotiation_Reason stored `Delivery` ≠ label "Delivery Time" — marwan/reviews/M-batch_review2-2026-11-05.md |
+| M-10 | Marwan | Quote fields + line pricing | G-01, M-09 | Review | Review 2 fix 2026-11-08: Negotiation_Reason stored = label (Delivery Time), read back via qte_check_picklist_values |
 | M-11 | Marwan | Create Quote from BoMs + naming | M-10 | **Ready** | Eid 2026-11-05 (rating 4) |
-| M-12 | Marwan | Approval matrix + Quote Blueprint | M-11, A-04 | **Ready** | Eid 2026-11-05 (rating 5). Follow-up F1–F3 in marwan/reviews/M-12_followup-2026-11-05.md (BRD US-2.5 / US-4.3) |
+| M-12 | Marwan | Approval matrix + Quote Blueprint | M-11, A-04 | Review | Follow-up F1–F3 done 2026-11-08: tests (a)–(d) PASS (TEST M12 F Tender / ITSM); Approve CM by a real user NOT RUN |
 | M-13 | Marwan | Negotiate clone + Supplementary BoM | M-12, M-07 | Not Started | |
 | M-14 | Marwan | Quote PDF (AR/EN) + Send with CC | M-12, G-01 | Not Started | |
 | M-15 | Marwan | Tender Additional Costs on Quote | M-10 | Not Started | |
