@@ -13,7 +13,7 @@ Developers set In Progress / Review. Claude sets **Verified**. Only Eid sets **R
 | A-07 | Ammar | Shared helpers: business hours, Books ID, E.164, notify | A-01, A-06 | **Ready** | shr_bh_add_hours + shr_e164 verified 2026-11-04. shr_ensure_books_id UNTESTED → A07-T2 = first step of G-02 |
 | A-08 | Ammar | Accounts: fields, Prospect/Customer, validations, dedup | A-03, A-04, A-05 | **Ready** | Eid 2026-11-05 (rating 4). Follow-ups: ammar/reviews/A-08_review-2026-11-05.md + Q4 Billing Street only |
 | A-09 | Ammar | Account_Change_Requests (pattern P-003) | A-08, A-05 | **Ready** | Eid 2026-11-08 (rating 4). Verified via MCP 2026-11-08: Import/Export/Mass Update OFF (Procurement), lock rule ACR Lock After Submit (Admin excluded), ACR-0006 Locked + Account unchanged + log Account_Change_Invalid. A09-T6 (non-Admin buttons under lock) when a Commercial_Manager user exists — ammar/reviews/A-09_review2-2026-11-08.md |
-| A-10 | Ammar | Contacts | A-07, A-08 | Not Started | |
+| A-10 | Ammar | Contacts | A-07, A-08 | Review | Built 2026-11-08: con_normalize_phone + WF_Contacts_CreateEdit_NormalizePhone, con_validate_mobile, con_validate_email. A10-T1 PASS. Open: Email field has "Do not allow duplicate values" ON (Zoho's own message shows for capitals), API/Import not tested — see reports/A-10_report.md |
 | A-11 | Ammar | Leads: fields, statuses, questionnaire, dedup | A-03, A-04, A-07 | Not Started | |
 | A-12 | Ammar | Lead round-robin + 4h SLA reclaim | A-11, A-07 | Not Started | |
 | A-13 | Ammar | Lead Blueprint + conversion | A-11, M-01, G-07 | Not Started | |
