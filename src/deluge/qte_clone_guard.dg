@@ -1,0 +1,149 @@
+string standalone.qte_clone_guard(string quote_id)
+{
+// Task: M-13 | Author: Marwan | Status: UNTESTED
+// Server guard for negotiation clones (Client Script = UI only). Called by qte_evaluate_approval on every Draft save.
+// Clone = quote with Parent_Quote. Per line matched to the parent line (same Product + Source BoM):
+//   Vendor, Vendor_Unit_Price, List_Price (cost) changed -> restored from the parent (vendor / cost locked, M-13);
+//   Purchase_Qty = Quantity x (1 + Waste_Percent / 100), rounded 2 (same formula as bom_calculate).
+// Lines not in the parent (added from a BoM) keep their values; only Purchase_Qty is recalculated.
+// Writes with "trigger": [] -> the save workflow does not run again (no loop). Logs Clone_Guard when something was restored.
+q_resp = invokeurl
+[
+	url :"https://www.zohoapis.com/crm/v6/Quotes/" + quote_id
+	type :GET
+	connection:"conn_crm"
+];
+if(q_resp.get("data") == null || q_resp.get("data").size() == 0)
+{
+	return "ERROR: quote not found.";
+}
+quote = q_resp.get("data").get(0);
+if(quote.get("Parent_Quote") == null)
+{
+	return "not a clone";
+}
+parent_id = quote.get("Parent_Quote").get("id").toString();
+p_resp = invokeurl
+[
+	url :"https://www.zohoapis.com/crm/v6/Quotes/" + parent_id
+	type :GET
+	connection:"conn_crm"
+];
+parent_lines = Map();
+if(p_resp.get("data") != null && p_resp.get("data").size() > 0)
+{
+	for each  pl in ifnull(p_resp.get("data").get(0).get("Quoted_Items"),List())
+	{
+		p_key = "";
+		if(pl.get("Product_Name") != null)
+		{
+			p_key = pl.get("Product_Name").get("id").toString();
+		}
+		if(pl.get("Source_BoM") != null)
+		{
+			p_key = p_key + "|" + pl.get("Source_BoM").get("id").toString();
+		}
+		parent_lines.put(p_key,pl);
+	}
+}
+rows = List();
+restored = List();
+changed = false;
+line_no = 0;
+for each  line in ifnull(quote.get("Quoted_Items"),List())
+{
+	line_no = line_no + 1;
+	row = Map();
+	row.put("id",line.get("id").toString());
+	c_key = "";
+	if(line.get("Product_Name") != null)
+	{
+		c_key = line.get("Product_Name").get("id").toString();
+	}
+	if(line.get("Source_BoM") != null)
+	{
+		c_key = c_key + "|" + line.get("Source_BoM").get("id").toString();
+	}
+	pl = parent_lines.get(c_key);
+	if(pl != null)
+	{
+		if(ifnull(line.get("List_Price"),0).toDecimal() != ifnull(pl.get("List_Price"),0).toDecimal())
+		{
+			row.put("List_Price",pl.get("List_Price"));
+			restored.add("Line " + line_no + " List Price");
+		}
+		if(ifnull(line.get("Vendor_Unit_Price"),0).toDecimal() != ifnull(pl.get("Vendor_Unit_Price"),0).toDecimal())
+		{
+			row.put("Vendor_Unit_Price",pl.get("Vendor_Unit_Price"));
+			restored.add("Line " + line_no + " Vendor Unit Price");
+		}
+		c_vendor = "";
+		if(line.get("Vendor") != null)
+		{
+			c_vendor = line.get("Vendor").get("id").toString();
+		}
+		p_vendor = "";
+		if(pl.get("Vendor") != null)
+		{
+			p_vendor = pl.get("Vendor").get("id").toString();
+		}
+		if(c_vendor != p_vendor)
+		{
+			if(p_vendor != "")
+			{
+				vendor_ref = Map();
+				vendor_ref.put("id",p_vendor);
+				row.put("Vendor",vendor_ref);
+			}
+			else
+			{
+				row.put("Vendor",null);
+			}
+			restored.add("Line " + line_no + " Vendor");
+		}
+	}
+	qty = ifnull(line.get("Quantity"),0).toDecimal();
+	waste = ifnull(line.get("Waste_Percent"),0).toDecimal();
+	purchase = (qty * (1 + waste / 100)).round(2);
+	if(line.get("Purchase_Qty") == null || line.get("Purchase_Qty").toDecimal() != purchase)
+	{
+		row.put("Purchase_Qty",purchase);
+		changed = true;
+	}
+	rows.add(row);
+}
+if(restored.size() > 0)
+{
+	changed = true;
+}
+if(!changed)
+{
+	return "OK: nothing to change";
+}
+// Every line is sent with its id (unchanged lines only carry the id) so no line is removed
+upd = Map();
+upd.put("Quoted_Items",rows);
+data_list = List();
+data_list.add(upd);
+body = Map();
+body.put("data",data_list);
+body.put("trigger",List());
+put_resp = invokeurl
+[
+	url :"https://www.zohoapis.com/crm/v6/Quotes/" + quote_id
+	type :PUT
+	parameters:body.toString()
+	connection:"conn_crm"
+];
+ok = put_resp.get("data") != null && put_resp.get("data").size() > 0 && put_resp.get("data").get(0).get("status") == "success";
+if(!ok)
+{
+	info "qte_clone_guard: update failed: " + put_resp;
+	return "ERROR: update failed: " + put_resp;
+}
+if(restored.size() > 0)
+{
+	standalone.shr_gov_log_event("Quotes",quote_id,"Clone_Guard","Vendor / cost restored from the parent: " + restored.toString(", "),null,null);
+}
+return "OK: restored " + restored.size() + ", purchase qty recalculated";
+}

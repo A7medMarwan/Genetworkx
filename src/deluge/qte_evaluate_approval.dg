@@ -1,6 +1,6 @@
 void automation.qte_evaluate_approval(Int quote_id)
 {
-// Task: M-12 (+ follow-up F1/F2 2026-11-08) | Author: Marwan | Status: TESTED
+// Task: M-12 (+ follow-up F1/F2 2026-11-08, + M-13 clone guard) | Author: Marwan | Status: UNTESTED
 // Called by WF_Quotes_Save_EvaluateApproval (Quotes create / edit while Quote_Stage = Draft).
 // Writes Margin_Reduction_Percent, Effective_Margin_Percent and Required_Approver_Role (empty = no approval).
 // Quote_Stage is NOT written here (Blueprint field): the Draft transitions "Submit" (Required_Approver_Role is empty -> Approved)
@@ -30,6 +30,19 @@ quote = q_resp.get("data").get(0);
 if(ifnull(quote.get("Quote_Stage"),"") != "Draft")
 {
 	return;
+}
+// M-13: negotiation clone -> restore locked vendor / cost and recalculate Purchase Qty first, then read the quote again
+if(quote.get("Parent_Quote") != null)
+{
+	guard_res = standalone.qte_clone_guard(quote_id.toString());
+	info "qte_evaluate_approval: clone guard: " + guard_res;
+	q_resp = invokeurl
+	[
+		url :"https://www.zohoapis.com/crm/v6/Quotes/" + quote_id.toString()
+		type :GET
+		connection:"conn_crm"
+	];
+	quote = q_resp.get("data").get(0);
 }
 // Totals over the lines
 cost_total = 0.0;
