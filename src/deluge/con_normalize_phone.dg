@@ -1,0 +1,37 @@
+void automation.con_normalize_phone(Int contact_id)
+{
+	// Task: A-10 | Author: Ammar | Status: TESTED 2026-11-08 (Mobile 01001234567/01223334445/01112223334 and Phone 01223334445 -> +20...; visible after refresh; Edit not tested)
+	// Called by workflow WF_Contacts_CreateEdit_NormalizePhone (Create or Edit, Mobile or Phone modified): saves Mobile and Phone in E.164 through shr_e164.
+	// Loop guard: the update is made ONLY when a normalised value differs from the stored one, so the workflow's second run changes nothing.
+	// default_country "+20": given in the task text (shr_e164(phone, '+20')); no Cfg_Settings key exists - see the report, Questions (same as A-08).
+	con = zoho.crm.getRecordById("Contacts",contact_id.toLong());
+	if(con == null || con.get("id") == null)
+	{
+		info "con_normalize_phone: Contact not found: " + contact_id;
+		return;
+	}
+	upd = Map();
+	mobile_now = ifnull(con.get("Mobile"),"").toString().trim();
+	if(mobile_now != "")
+	{
+		mobile_e164 = standalone.shr_e164(mobile_now,"+20");
+		if(mobile_e164 != mobile_now)
+		{
+			upd.put("Mobile",mobile_e164);
+		}
+	}
+	phone_now = ifnull(con.get("Phone"),"").toString().trim();
+	if(phone_now != "")
+	{
+		phone_e164 = standalone.shr_e164(phone_now,"+20");
+		if(phone_e164 != phone_now)
+		{
+			upd.put("Phone",phone_e164);
+		}
+	}
+	if(upd.size() > 0)
+	{
+		res = zoho.crm.updateRecord("Contacts",contact_id.toLong(),upd);
+		info res;
+	}
+}

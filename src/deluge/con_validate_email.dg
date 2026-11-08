@@ -1,0 +1,28 @@
+map validation_rule.con_validate_email(string crmAPIRequest)
+{
+	// Task: A-10 | Author: Ammar | Status: TESTED 2026-11-08 for same-case Email (A10-T1: "Exists: TEST_A10_1 (id)"); case-insensitivity NOT VERIFIED (capitals were blocked by Zoho's own unique check on Email)
+	// Rule for Email (Create only, no record id): another Contact with the same Email (case-insensitive) -> blocked "Exists: <name> (<id>)".
+	// NOT VERIFIED: that searchRecords Email:equals ignores upper/lower case -> test A10-T3 decides; if it does not, compare in the function instead.
+	// NOT VERIFIED: that the rule also runs on API / import writes (A-08: it does not).
+	entityMap = crmAPIRequest.toMap().get("record");
+	response = Map();
+	contact_id = ifnull(entityMap.get("id"),"").toString().trim();
+	email_raw = ifnull(entityMap.get("Email"),"").toString().trim();
+	if(contact_id == "" && email_raw != "")
+	{
+		found = zoho.crm.searchRecords("Contacts","(Email:equals:" + email_raw + ")");
+		if(found != null && found.size() > 0)
+		{
+			existing_name = ifnull(found.get(0).get("Full_Name"),"").toString();
+			if(existing_name.length() > 60)
+			{
+				existing_name = existing_name.subString(0,60);
+			}
+			response.put("status","error");
+			response.put("message","Exists: " + existing_name + " (" + found.get(0).get("id") + ")");
+			return response;
+		}
+	}
+	response.put("status","success");
+	return response;
+}
