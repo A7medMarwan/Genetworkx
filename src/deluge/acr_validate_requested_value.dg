@@ -1,0 +1,36 @@
+map validation_rule.acr_validate_requested_value(string crmAPIRequest)
+{
+	// Task: A-09 rework | Author: Ammar | Status: TESTED 2026-11-08 (Tax Card 12345 refused with "Tax Card must be exactly 9 digits"; Commercial Registration 12345 refused with "Commercial Registration must be exactly 10 digits")
+	// Validation rule on Account_Change_Requests.Requested_Value (Save Only; one rule per field in Zoho).
+	// Request Type Tax Card -> exactly 9 digits; Commercial Registration -> exactly 10 digits (same rules as A-08).
+	entityMap = crmAPIRequest.toMap().get("record");
+	response = Map();
+	req_type = ifnull(entityMap.get("Request_Type"),"").toString().trim();
+	value = ifnull(entityMap.get("Requested_Value"),"").toString().trim();
+	acr_id = ifnull(entityMap.get("id"),"").toString().trim();
+	if(req_type == "" && acr_id != "")
+	{
+		current = zoho.crm.getRecordById("Account_Change_Requests",acr_id.toLong());
+		if(current != null)
+		{
+			req_type = ifnull(current.get("Request_Type"),"").toString().trim();
+		}
+	}
+	if(value != "")
+	{
+		if(req_type == "Tax Card" && !value.matches("[0-9]{9}"))
+		{
+			response.put("status","error");
+			response.put("message","Tax Card must be exactly 9 digits");
+			return response;
+		}
+		if(req_type == "Commercial Registration" && !value.matches("[0-9]{10}"))
+		{
+			response.put("status","error");
+			response.put("message","Commercial Registration must be exactly 10 digits");
+			return response;
+		}
+	}
+	response.put("status","success");
+	return response;
+}

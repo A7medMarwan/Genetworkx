@@ -12,7 +12,7 @@ Developers set In Progress / Review. Claude sets **Verified**. Only Eid sets **R
 | A-06 | Ammar | Integration_Log + retry helpers | A-04 | **Ready** | Verified via MCP 2026-11-04. Follow-ups: shr_notify stub until Eid verifies gnetworx@outlook.com; A06-T1 non-Admin check PASS (with Eid, 2026-11-04) |
 | A-07 | Ammar | Shared helpers: business hours, Books ID, E.164, notify | A-01, A-06 | **Ready** | shr_bh_add_hours + shr_e164 verified 2026-11-04. shr_ensure_books_id UNTESTED → A07-T2 = first step of G-02 |
 | A-08 | Ammar | Accounts: fields, Prospect/Customer, validations, dedup | A-03, A-04, A-05 | **Ready** | Eid 2026-11-05 (rating 4). Follow-ups: ammar/reviews/A-08_review-2026-11-05.md + Q4 Billing Street only |
-| A-09 | Ammar | Account_Change_Requests (pattern P-003) | A-08, A-05 | Rework | T1–T3 PASS via MCP (ACR-0002…0005). Fix: Import/Export/Mass Update OFF, lock after Submit, 9/10-digit + duplicate check, Submit owner — ammar/reviews/A-09_review-2026-11-05.md |
+| A-09 | Ammar | Account_Change_Requests (pattern P-003) | A-08, A-05 | Review | Rework done 2026-11-08: Import/Export/Mass Update/Merge OFF (9 profiles), lock after Submit, 9/10-digit validation + duplicate Tax Card check (ACR-0006 PASS), Submit owner = Record Owner. Not run: Approve/Reject buttons for a non-Admin user under the lock (needs Eid) |
 | A-10 | Ammar | Contacts | A-07, A-08 | Not Started | |
 | A-11 | Ammar | Leads: fields, statuses, questionnaire, dedup | A-03, A-04, A-07 | Not Started | |
 | A-12 | Ammar | Lead round-robin + 4h SLA reclaim | A-11, A-07 | Not Started | |
