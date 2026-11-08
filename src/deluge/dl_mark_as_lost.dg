@@ -1,8 +1,7 @@
 void automation.dl_mark_as_lost(Int deal_id)
 {
-// Task: M-02 | Author: Marwan | Status: UNTESTED
+// Task: M-02 (+ M-16: quotes closed by dl_close_open_quotes) | Author: Marwan | Status: UNTESTED
 // Called by BP_Deals_Stage common transition Mark as Lost (after transition).
-// Quote statuses below are interim until M-12 defines Quote_Status (accepted by Eid).
 deal_rec = zoho.crm.getRecordById("Deals",deal_id.toLong());
 if(deal_rec == null)
 {
@@ -11,19 +10,8 @@ if(deal_rec == null)
 loss_reason = ifnull(deal_rec.get("Reason_For_Loss__s"),"").trim();
 loss_comp = ifnull(deal_rec.get("Loss_Competitor"),"").trim();
 opp_type = ifnull(deal_rec.get("Opportunity_Type"),"").trim();
-// 1. Close open Quotes related to this Deal
-related_quotes = zoho.crm.getRelatedRecords("Quotes","Deals",deal_id.toLong());
-for each  q in related_quotes
-{
-	q_status = ifnull(q.get("Quote_Stage"),"").trim();
-	if(q_status != "Closed Lost" && q_status != "Rejected" && q_status != "Superseded" && q_status != "Negotiated" && q_status != "Edited")
-	{
-		q_id = q.get("id").toString();
-		q_upd = Map();
-		q_upd.put("Quote_Stage","Closed Lost");
-		zoho.crm.updateRecord("Quotes",q_id.toLong(),q_upd);
-	}
-}
+// 1. Close open Quotes related to this Deal (M-16: one copy of the rule in dl_close_open_quotes, via the Quote Blueprint)
+closed_count = standalone.dl_close_open_quotes(deal_id.toString());
 // 2. Tender -> Lost (call tnd_sync_from_deal)
 if(opp_type == "Tender")
 {
@@ -35,5 +23,6 @@ after_map = Map();
 after_map.put("Stage","Closed Lost");
 after_map.put("Reason_For_Loss__s",loss_reason);
 after_map.put("Loss_Competitor",loss_comp);
+after_map.put("Quotes_Closed",closed_count);
 standalone.shr_gov_log_event("Deals",deal_id.toString(),"Mark_as_Lost",loss_reason,before_map,after_map);
 }
