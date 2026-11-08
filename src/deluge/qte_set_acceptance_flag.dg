@@ -1,0 +1,152 @@
+void automation.qte_set_acceptance_flag(Int quote_id)
+{
+// Task: G-03 | Author: Gad | Status: TESTED (2026-11-08, G03-T1/T2/T3)
+// Automation function. Argument quote_id = Quotes > Quote Id.
+// Called by workflow WF_Quotes_Edit_AcceptanceFlag (Quotes, on edit, criteria Quote Status = Sent).
+// Same pattern as G-07 tnd_set_phase_flags: validation rules do not run on Blueprint transitions (Observed 2026-11-04),
+// so this function sets the RO flag Acceptance_Document_Uploaded and the Accept transition has Before criteria
+// "Acceptance Document Uploaded = true". The flag is true only when the whole acceptance is complete:
+//   - Acceptance_Document_Type filled + Acceptance_Document (file) uploaded
+//   - Customer PO -> PO_No, PO_Date, PO_Amount, PO_Amount_Basis filled and PO_Amount matches the quote total within tolerance
+//     (Cfg_Settings PO_Amount_Tolerance_Type = Amount | Percent, PO_Amount_Tolerance_Value)
+//     quote total = Grand_Total when PO_Amount_Basis = After Tax;
+//     Before Tax = Grand_Total - sum of line Tax - header Tax.
+//     Observed 2026-11-05 (G03-S1, quote "TEST G03 Tax 1"): line tax 14 % is inside Sub_Total (Amount 200, line Tax 28,
+//     Sub Total 228, Grand Total 228), so Sub_Total cannot be used as "before tax".
+//     NOT VERIFIED: v6 line key "Tax" (the UI column "Tax(EGP)") — the function logs the line keys (test G03-S3).
+//   - Award Letter -> the Deal's Tender has Tender_Phase = Awarded
+// Only on Sent: after Accept the flag is frozen (never recalculated, never copied).
+// No loop: zoho.crm.updateRecord does not fire workflows by default, and the flag is written only when it changes.
+// NOT VERIFIED: updateRecord of Acceptance_Document_Uploaded on a locked Sent quote (Record Locking, M-12) — test G03-S2.
+if(quote_id == null)
+{
+	return;
+}
+// Quote with its line items: API v6 (same as M-12 qte_evaluate_approval)
+q_resp = invokeurl
+[
+	url :"https://www.zohoapis.com/crm/v6/Quotes/" + quote_id.toString()
+	type :GET
+	connection:"conn_crm"
+];
+if(q_resp.get("data") == null || q_resp.get("data").size() == 0)
+{
+	info "qte_set_acceptance_flag: quote not found: " + q_resp;
+	return;
+}
+quote = q_resp.get("data").get(0);
+if(ifnull(quote.get("Quote_Stage"),"") != "Sent")
+{
+	return;
+}
+reasons = List();
+doc_type = ifnull(quote.get("Acceptance_Document_Type"),"").toString().trim();
+file_text = ifnull(quote.get("Acceptance_Document"),"").toString().trim();
+if(doc_type == "")
+{
+	reasons.add("no Acceptance Document Type");
+}
+if(file_text == "" || file_text == "[]")
+{
+	reasons.add("no Acceptance Document file");
+}
+if(doc_type == "Customer PO")
+{
+	po_no = ifnull(quote.get("PO_No"),"").toString().trim();
+	po_date = ifnull(quote.get("PO_Date"),"").toString().trim();
+	basis = ifnull(quote.get("PO_Amount_Basis"),"").toString().trim();
+	if(po_no == "" || po_date == "" || basis == "" || quote.get("PO_Amount") == null)
+	{
+		reasons.add("PO No / PO Date / PO Amount / PO Amount Basis missing");
+	}
+	else
+	{
+		tol_type = standalone.shr_get_setting("PO_Amount_Tolerance_Type");
+		tol_value_text = standalone.shr_get_setting("PO_Amount_Tolerance_Value");
+		if(tol_type == "" || tol_value_text == "")
+		{
+			reasons.add("PO tolerance settings missing in Cfg_Settings");
+		}
+		else
+		{
+			if(basis == "After Tax")
+			{
+				quote_total = ifnull(quote.get("Grand_Total"),0).toDecimal();
+			}
+			else
+			{
+				// Before Tax: Sub_Total already contains the line tax (Observed G03-S1)
+				line_tax = 0.0;
+				line_keys_logged = false;
+				for each  line in ifnull(quote.get("Quoted_Items"),List())
+				{
+					if(!line_keys_logged)
+					{
+						info "qte_set_acceptance_flag: line keys " + line.keys();
+						line_keys_logged = true;
+					}
+					line_tax = line_tax + ifnull(line.get("Tax"),0).toDecimal();
+				}
+				quote_total = ifnull(quote.get("Grand_Total"),0).toDecimal() - line_tax - ifnull(quote.get("Tax"),0).toDecimal();
+			}
+			diff = (quote.get("PO_Amount").toDecimal() - quote_total).abs();
+			tol_value = tol_value_text.toDecimal();
+			// Deluge fixes the type at the first assignment (null -> STRING), so a decimal + flag instead of null
+			allowed = 0.0;
+			type_known = false;
+			if(tol_type == "Amount")
+			{
+				allowed = tol_value;
+				type_known = true;
+			}
+			else if(tol_type == "Percent")
+			{
+				allowed = quote_total * tol_value / 100.0;
+				type_known = true;
+			}
+			if(!type_known)
+			{
+				reasons.add("unknown PO_Amount_Tolerance_Type '" + tol_type + "'");
+			}
+			else if(diff > allowed)
+			{
+				reasons.add("PO Amount " + quote.get("PO_Amount") + " differs from quote total " + quote_total + " (" + basis + ") by " + diff + ", allowed " + allowed);
+			}
+		}
+	}
+}
+else if(doc_type == "Award Letter")
+{
+	tender_awarded = false;
+	if(quote.get("Deal_Name") != null)
+	{
+		deal_id = quote.get("Deal_Name").get("id").toString();
+		tenders = zoho.crm.searchRecords("Tenders","(Deals:equals:" + deal_id + ")");
+		for each  t in ifnull(tenders,List())
+		{
+			if(ifnull(t.get("Tender_Phase"),"") == "Awarded")
+			{
+				tender_awarded = true;
+			}
+		}
+	}
+	if(!tender_awarded)
+	{
+		reasons.add("Award Letter needs the Deal's Tender in phase Awarded");
+	}
+}
+complete = reasons.size() == 0;
+old_flag = ifnull(quote.get("Acceptance_Document_Uploaded"),false).toString();
+info "qte_set_acceptance_flag: id=" + quote_id + " complete=" + complete + " reasons=" + reasons;
+if(old_flag == complete.toString())
+{
+	return;
+}
+upd = Map();
+upd.put("Acceptance_Document_Uploaded",complete);
+resp = zoho.crm.updateRecord("Quotes",quote_id.toLong(),upd);
+if(resp.get("id") == null)
+{
+	info "qte_set_acceptance_flag: not updated: " + resp;
+}
+}
