@@ -1,0 +1,110 @@
+string standalone.qte_create_negotiation_clone(string quote_id)
+{
+// Task: M-13 | Author: Marwan | Status: UNTESTED
+// Called by qte_after_transition when a quote moves to Negotiated (transition "Negotiate").
+// Creates the negotiation clone (Draft): Subject = <parent subject>-Clone-V<n> (n = existing children of the parent + 1),
+// Parent_Quote = parent, same Deal / Account / Contact / Payment Terms / Quote_Base_No / Version_No / quote discount and all lines
+// (incl. custom line fields). NOT copied (M-13 clarification): Acceptance_*, PO_*, Quote_Stage (= Draft), Required_Approver_Role;
+// Negotiation_Reason / Customer_Feedback stay on the parent. Margin fields are recalculated by WF_Quotes_Save_EvaluateApproval on create.
+if(ifnull(quote_id,"").trim() == "")
+{
+	return "ERROR: no quote.";
+}
+// Parent with its custom line fields: API v6 (getRecordById uses the old API without custom line fields)
+p_resp = invokeurl
+[
+	url :"https://www.zohoapis.com/crm/v6/Quotes/" + quote_id
+	type :GET
+	connection:"conn_crm"
+];
+if(p_resp.get("data") == null || p_resp.get("data").size() == 0)
+{
+	info "qte_create_negotiation_clone: parent not found: " + p_resp;
+	return "ERROR: quote not found.";
+}
+parent = p_resp.get("data").get(0);
+parent_subject = ifnull(parent.get("Subject"),"");
+// Clone number = children of this parent + 1
+children = zoho.crm.searchRecords("Quotes","(Parent_Quote:equals:" + quote_id + ")");
+n = ifnull(children,List()).size() + 1;
+subject = parent_subject + "-Clone-V" + n;
+// Lines: copy every line with its custom fields (lookups as {"id": …})
+lines = List();
+for each  line in ifnull(parent.get("Quoted_Items"),List())
+{
+	row = Map();
+	if(line.get("Product_Name") != null)
+	{
+		product_ref = Map();
+		product_ref.put("id",line.get("Product_Name").get("id").toString());
+		row.put("Product_Name",product_ref);
+	}
+	row.put("Quantity",line.get("Quantity"));
+	row.put("List_Price",line.get("List_Price"));
+	row.put("Markup_Percent",line.get("Markup_Percent"));
+	row.put("Discount",ifnull(line.get("Discount"),0));
+	row.put("Waste_Percent",line.get("Waste_Percent"));
+	row.put("Purchase_Qty",line.get("Purchase_Qty"));
+	if(line.get("Vendor") != null)
+	{
+		vendor_ref = Map();
+		vendor_ref.put("id",line.get("Vendor").get("id").toString());
+		row.put("Vendor",vendor_ref);
+	}
+	row.put("Vendor_Unit_Price",line.get("Vendor_Unit_Price"));
+	row.put("Item_Type",line.get("Item_Type"));
+	row.put("Billing_Type",line.get("Billing_Type"));
+	if(line.get("Source_BoM") != null)
+	{
+		bom_ref = Map();
+		bom_ref.put("id",line.get("Source_BoM").get("id").toString());
+		row.put("Source_BoM",bom_ref);
+	}
+	lines.add(row);
+}
+if(lines.size() == 0)
+{
+	return "ERROR: " + parent_subject + " has no lines to clone.";
+}
+clone = Map();
+clone.put("Subject",subject);
+parent_ref = Map();
+parent_ref.put("id",quote_id);
+clone.put("Parent_Quote",parent_ref);
+for each  f in {"Deal_Name","Account_Name","Contact_Name","Payment_Terms"}
+{
+	if(parent.get(f) != null)
+	{
+		ref = Map();
+		ref.put("id",parent.get(f).get("id").toString());
+		clone.put(f,ref);
+	}
+}
+clone.put("Quote_Base_No",parent.get("Quote_Base_No"));
+clone.put("Version_No",parent.get("Version_No"));
+clone.put("Discount",ifnull(parent.get("Discount"),0));
+clone.put("Quote_Stage","Draft");
+clone.put("Quoted_Items",lines);
+data_list = List();
+data_list.add(clone);
+body = Map();
+body.put("data",data_list);
+create_resp = invokeurl
+[
+	url :"https://www.zohoapis.com/crm/v6/Quotes"
+	type :POST
+	parameters:body.toString()
+	connection:"conn_crm"
+];
+created_row = null;
+if(create_resp.get("data") != null && create_resp.get("data").size() > 0)
+{
+	created_row = create_resp.get("data").get(0);
+}
+if(created_row == null || created_row.get("status") != "success")
+{
+	info "qte_create_negotiation_clone: create failed: " + create_resp;
+	return "ERROR: the clone could not be created: " + create_resp;
+}
+return "OK: " + subject;
+}
