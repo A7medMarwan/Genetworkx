@@ -1,0 +1,37 @@
+string standalone.qte_check_picklist_values(String field_api)
+{
+// Task: M-10 | Author: Marwan | Status: TESTED
+// Check only (review 2 2026-11-05): lists a Quotes picklist as "label = stored value [used/unused]" from the fields API,
+// so the report can show that every stored value equals its label. Run with Execute (field_api e.g. Negotiation_Reason); changes nothing.
+if(ifnull(field_api,"").trim() == "")
+{
+	return "Give the field API name, e.g. Negotiation_Reason.";
+}
+resp = invokeurl
+[
+	url :"https://www.zohoapis.com/crm/v6/settings/fields?module=Quotes"
+	type :GET
+	connection:"conn_crm"
+];
+out = List();
+for each  f in ifnull(resp.get("fields"),List())
+{
+	if(f.get("api_name") == field_api.trim())
+	{
+		for each  v in ifnull(f.get("pick_list_values"),List())
+		{
+			mark = "";
+			if(v.get("display_value") != v.get("actual_value"))
+			{
+				mark = "  <-- DIFFERENT";
+			}
+			out.add(v.get("display_value") + " = " + v.get("actual_value") + " [" + ifnull(v.get("type"),"") + "]" + mark);
+		}
+	}
+}
+if(out.size() == 0)
+{
+	return field_api + " not found or has no picklist values.";
+}
+return out.toString(" | ");
+}

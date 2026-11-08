@@ -31,6 +31,23 @@ Developer: Marwan · Date: 2026-11-05 · Status: Review
 | Lock from Sent | NOT RUN | Configured; edit try by a non-Admin user not run. |
 | Re-test after the Quote_Stage rework (M-10) | PASS | 2026-11-05, full chain on `TEST M09 Deal 2`: BOM-0008 Submit → Approve (Completed) → Ready for Quotation → Kiosk twice → `QT-2026-0040-V1` / `-V2` (List Price 110, Markup 40 %, Qty 1; markup amount 44). **T1:** V1 Discount 8 → Reduction 18.18, Effective 32.73, role empty → only Submit → Approved. **T2:** V2 Discount 10 → Reduction 22.73, Effective 30.91, role Sales_Manager → Submit for Approval → Pending Approval, only Approve SM / Reject SM shown → Approve SM → Approved. **T3:** V1 and V2 Send to Customer (Sent), V1 Accept → V1 Accepted, V2 Superseded automatically. Numbers differ from the task (20 % / 25 %) only because List Price is 110, not 100; each discount falls on the same side of the approval threshold as in the task. |
 
+## Follow-up F1–F3 (marwan/reviews/M-12_followup-2026-11-05.md) — 2026-11-08
+| # | Built | Notes |
+|---|---|---|
+| F1 | `qte_evaluate_approval`: Margin Reduction row match is now `reduction > From && reduction <= To` (exception for 0 % removed) | A 0 % reduction matches no row → no approval (Tender without discount no longer goes to the GM). |
+| F2 | `qte_evaluate_approval`: Below Minimum Margin row of the Deal's Opportunity_Type first; else the row with empty Opportunity_Type | New Cfg_Approval_Matrix row: Below Minimum Margin · Tender · Commercial_Manager · Active. Cfg_Markup_Rules: Minimum_Margin_Percent was already 15 on every Tender row (Observed) — no change needed. |
+| F3 | `BP_Quotes_Status`: **Approve CM** (Pending Approval → Approved) and **Reject CM** (Pending Approval → Draft), owner role Commercial_Manager, criteria Required_Approver_Role = Commercial_Manager, During / After as SM / GM | Republished. |
+
+| Test | Result | Note |
+|---|---|---|
+| (a) Tender, discount 0 | PASS | `TEST M12 F Tender` (Deal `TEST M12 Tender Deal`, Tender, Managed IT Services & Outtasking), line Cable Qty 1 List 100 Markup 40: Reduction 0, Effective 40, role empty. |
+| (b) Tender, discount > 0 | PASS | Discount 10 → Reduction 25, Effective 30, role Managing_Director_GM. |
+| (c) Tender, effective < 15 % | PASS | Discount 30 → Reduction 75, Effective 10, role **Commercial_Manager** (wins over the GM reduction row). Submit for Approval → Pending Approval, only **Approve CM / Reject CM** (+ Supersede) shown. Left Pending (no Commercial_Manager user). |
+| (d) ITSM 0 % and > 20 % | PASS | `TEST M12 F ITSM` (Deal `TEST M09 Deal 2`, ITSM), same line: discount 0 → 0 / 40 / empty; discount 10.12 → 25.3 / 29.88 / Sales_Manager — same as before. |
+| Approve CM / Reject CM by a real user | NOT RUN | No Commercial_Manager user yet. |
+
+Test records (not deleted, for the cleanup task): Deal `TEST M12 Tender Deal` + the Tender record created for it automatically by `WF_Deals_Create_Tender` (G-07), quotes `TEST M12 F Tender`, `TEST M12 F ITSM` (manual quotes, not from BoMs).
+
 ## Questions / blockers
 1. **Existing quotes created before the Blueprint** (test quotes only) are not in the process — OK, or move them in by an edit?
 2. **`dl_mark_as_lost` (M-02) writes Quote_Stage with updateRecord** → refused now that Quotes are in a Blueprint. Moving it to `shr_bp_transition` is part of M-16 (`dl_close_open_quotes`) — a "Close Lost" transition will be needed then.
