@@ -1,10 +1,10 @@
 void automation.qte_after_transition(Int quote_id)
 {
-// Task: M-12 | Author: Marwan | Status: TESTED
+// Task: M-12 (+ M-13 Negotiated -> clone) | Author: Marwan | Status: TESTED
 // Called by BP_Quotes_Status, After of the transitions (one function, acts on the new Quote_Stage).
 // Pending Approval -> notify the approver role (shr_role_emails + shr_notify) + log; Approved -> notify owner + log;
 // Draft (after Reject) -> notify owner + log; Accepted -> other open quotes of the Deal -> Superseded (transition "Supersede" via shr_bp_transition) + log;
-// Sent / Rejected / Superseded -> log.
+// Negotiated (M-13) -> qte_create_negotiation_clone + log; Sent / Rejected / Superseded -> log.
 if(quote_id == null)
 {
 	return;
@@ -58,6 +58,13 @@ else if(stage == "Accepted")
 		}
 	}
 	standalone.shr_gov_log_event("Quotes",q_id,"Quote_Accept",subject + ". Superseded: " + superseded.toString(", "),null,after_map);
+}
+else if(stage == "Negotiated")
+{
+	// M-13: the parent stays Negotiated (locked by Record Locking); the clone is the new Draft
+	clone_res = standalone.qte_create_negotiation_clone(q_id);
+	after_map.put("Clone",clone_res);
+	standalone.shr_gov_log_event("Quotes",q_id,"Quote_Negotiate",subject + " (" + ifnull(quote.get("Negotiation_Reason"),"") + ") -> " + clone_res,null,after_map);
 }
 else if(stage == "Sent" || stage == "Rejected")
 {
