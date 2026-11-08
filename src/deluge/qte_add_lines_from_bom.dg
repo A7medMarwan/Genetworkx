@@ -1,6 +1,167 @@
 string standalone.qte_add_lines_from_bom(string quote_id, string bom_id)
 {
-// Task: M-07 | Author: Marwan | Status: STUB until M-13
-// Called by bom_after_transition when a Supplementary BoM is Completed. M-13 replaces this body (add the BoM lines to the Draft clone quote).
-return "STUB qte_add_lines_from_bom: quote " + quote_id + " bom " + bom_id;
+// Task: M-13 (was STUB from M-07) | Author: Marwan | Status: UNTESTED
+// Adds the lines of one Completed BoM to a Draft quote (negotiation clone). Called by:
+//  - bom_after_transition when a Supplementary BoM is Completed (Target_Quote = the clone);
+//  - qte_add_lines_from_boms_kiosk (clone: add lines from Completed Standard BoMs of the Deal).
+// Checks: quote Draft; BoM Completed and of the quote's Deal; Supplementary -> Target_Quote = this quote. A BoM already on the quote
+// (a line with Source_BoM = this BoM) is not added twice. Line values as qte_create_from_boms (M-11): List Price = Line_Cost / Qty,
+// Markup % = default from Cfg_Markup_Rules, Waste / Purchase Qty / Vendor / Vendor Unit Price / Item Type / Billing Type / Source BoM.
+// Writes with PUT v6 (existing lines sent with their id only -> kept); the save workflow runs -> qte_evaluate_approval recalculates.
+q_resp = invokeurl
+[
+	url :"https://www.zohoapis.com/crm/v6/Quotes/" + quote_id
+	type :GET
+	connection:"conn_crm"
+];
+if(q_resp.get("data") == null || q_resp.get("data").size() == 0)
+{
+	return "ERROR: quote not found.";
+}
+quote = q_resp.get("data").get(0);
+q_subject = ifnull(quote.get("Subject"),quote_id);
+if(ifnull(quote.get("Quote_Stage"),"") != "Draft")
+{
+	return "ERROR: " + q_subject + " is not Draft.";
+}
+q_deal = "";
+if(quote.get("Deal_Name") != null)
+{
+	q_deal = quote.get("Deal_Name").get("id").toString();
+}
+bom = zoho.crm.getRecordById("BoMs",bom_id.toLong());
+if(bom == null || bom.get("id") == null)
+{
+	return "ERROR: BoM not found.";
+}
+b_name = ifnull(bom.get("Name"),bom_id);
+b_type = ifnull(bom.get("BoM_Type"),"Standard");
+b_deal = "";
+if(bom.get("Deal") != null)
+{
+	b_deal = bom.get("Deal").get("id").toString();
+}
+if(ifnull(bom.get("BoM_Status"),"") != "Completed")
+{
+	return "ERROR: " + b_name + " is not Completed.";
+}
+if(b_deal == "" || b_deal != q_deal)
+{
+	return "ERROR: " + b_name + " is not a BoM of this quote's Deal.";
+}
+if(b_type == "Supplementary")
+{
+	tq = "";
+	if(bom.get("Target_Quote") != null)
+	{
+		tq = bom.get("Target_Quote").get("id").toString();
+	}
+	if(tq != quote_id)
+	{
+		return "ERROR: " + b_name + " belongs to another quote.";
+	}
+}
+// Existing lines (sent back with their id only) + skip a BoM already on the quote
+rows = List();
+for each  line in ifnull(quote.get("Quoted_Items"),List())
+{
+	if(line.get("Source_BoM") != null && line.get("Source_BoM").get("id").toString() == bom_id)
+	{
+		return "OK: " + b_name + " is already on " + q_subject + ".";
+	}
+	keep = Map();
+	keep.put("id",line.get("id").toString());
+	rows.add(keep);
+}
+// Default markup from config (Business Line values contain "&" -> match in code)
+deal_rec = zoho.crm.getRecordById("Deals",q_deal.toLong());
+business_line = ifnull(deal_rec.get("Business_Line"),"");
+opp_type = ifnull(deal_rec.get("Opportunity_Type"),"");
+markup = null;
+for each  r in ifnull(zoho.crm.getRecords("Cfg_Markup_Rules",1,200),List())
+{
+	if(markup == null && ifnull(r.get("Business_Line"),"") == business_line && ifnull(r.get("Opportunity_Type"),"") == opp_type && r.get("Default_Markup_Percent") != null)
+	{
+		markup = r.get("Default_Markup_Percent").toDecimal();
+	}
+}
+if(markup == null)
+{
+	return "ERROR: no default markup in Cfg Markup Rules for " + business_line + " / " + opp_type + ".";
+}
+errors = List();
+added = 0;
+product_cache = Map();
+for each  item in ifnull(bom.get("BoM_Items"),List())
+{
+	qty = ifnull(item.get("Qty"),0).toDecimal();
+	line_cost = item.get("Line_Cost");
+	if(qty <= 0 || line_cost == null)
+	{
+		errors.add(b_name + " line " + ifnull(item.get("Line_No"),"") + ": no Qty or Line Cost.");
+	}
+	else
+	{
+		p_id = item.get("Product").get("id").toString();
+		if(product_cache.get(p_id) == null)
+		{
+			product_cache.put(p_id,zoho.crm.getRecordById("Products",p_id.toLong()));
+		}
+		product = product_cache.get(p_id);
+		row = Map();
+		product_ref = Map();
+		product_ref.put("id",p_id);
+		row.put("Product_Name",product_ref);
+		row.put("Quantity",qty);
+		row.put("List_Price",(line_cost.toDecimal() / qty).round(2));
+		row.put("Markup_Percent",markup);
+		row.put("Waste_Percent",ifnull(item.get("Waste_Percent"),0));
+		row.put("Purchase_Qty",item.get("Qty_incl_Waste"));
+		if(item.get("Selected_Vendor") != null)
+		{
+			vendor_ref = Map();
+			vendor_ref.put("id",item.get("Selected_Vendor").get("id").toString());
+			row.put("Vendor",vendor_ref);
+		}
+		row.put("Vendor_Unit_Price",item.get("Vendor_Unit_Price"));
+		row.put("Item_Type",product.get("Item_Type"));
+		row.put("Billing_Type",ifnull(product.get("Default_Billing_Type"),"One-time"));
+		bom_ref = Map();
+		bom_ref.put("id",bom_id);
+		row.put("Source_BoM",bom_ref);
+		rows.add(row);
+		added = added + 1;
+	}
+}
+if(errors.size() > 0)
+{
+	return "ERROR: " + errors.toString(" | ");
+}
+if(added == 0)
+{
+	return "ERROR: " + b_name + " has no lines.";
+}
+upd = Map();
+upd.put("Quoted_Items",rows);
+data_list = List();
+data_list.add(upd);
+body = Map();
+body.put("data",data_list);
+put_resp = invokeurl
+[
+	url :"https://www.zohoapis.com/crm/v6/Quotes/" + quote_id
+	type :PUT
+	parameters:body.toString()
+	connection:"conn_crm"
+];
+ok = put_resp.get("data") != null && put_resp.get("data").size() > 0 && put_resp.get("data").get(0).get("status") == "success";
+if(!ok)
+{
+	info "qte_add_lines_from_bom: update failed: " + put_resp;
+	return "ERROR: the lines could not be added: " + put_resp;
+}
+after_map = Map();
+after_map.put("BoM",b_name);
+standalone.shr_gov_log_event("Quotes",quote_id,"Quote_Lines_Added",added + " line(s) from " + b_name + " (" + b_type + ")",null,after_map);
+return "OK: " + added + " line(s) from " + b_name + " added to " + q_subject + ".";
 }

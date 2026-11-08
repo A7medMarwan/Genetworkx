@@ -10,6 +10,10 @@ Developer: Marwan · Date: 2026-11-08 · Status: In Progress (draft)
 | qte_clone_guard | function (standalone, `string quote_id`) | `qte_clone_guard` | Server guard on every Draft save of a clone (called first by `qte_evaluate_approval`). Each clone line is matched to the parent line (Product + Source BoM): List_Price, Vendor, Vendor_Unit_Price changed → restored from the parent + Governance_Log `Clone_Guard`; Purchase_Qty = Quantity × (1 + Waste_Percent / 100), round 2 (as `bom_calculate`). `PUT /crm/v6/Quotes/{id}` with every line id and `"trigger": []` (no loop). Code: `src/deluge/qte_clone_guard.dg`. |
 | qte_evaluate_approval | function (automation) — changed | `qte_evaluate_approval` | If Parent_Quote is set: `qte_clone_guard` first, then the quote is read again and the margins are calculated. |
 | qte_validate_lines / _edit / _clone | Client Script — changed | (same 3 scripts) | Clone (Parent Quote set): each page line is compared with the parent line of the same Product + Source BoM → List Price / Vendor / Vendor Unit Price changed → save blocked; a line without Source BoM and not in the parent → "new lines cannot be added by hand". Page rows have no line id (Observed) → match by Product + Source BoM. Code: `marwan/client_scripts/qte_validate_lines.js`. |
+| qte_add_lines_from_bom | function (standalone, `string quote_id, string bom_id`) — STUB replaced | `qte_add_lines_from_bom` | Adds the lines of one Completed BoM to a Draft quote: BoM of the quote's Deal; Supplementary → Target_Quote must be this quote; a BoM already on the quote (Source_BoM) is not added twice. Line values as M-11 (List Price = Line_Cost / Qty, default Markup from Cfg_Markup_Rules, Waste, Purchase Qty, Vendor, Vendor Unit Price, Item / Billing Type, Source BoM). `PUT /crm/v6/Quotes/{id}` (existing lines sent with their id) → save workflow recalculates. Governance_Log `Quote_Lines_Added`. Code: `src/deluge/qte_add_lines_from_bom.dg`. |
+| bom_after_transition | function (automation) — changed | `bom_after_transition` | The add-lines result is written into the `BoM_Approve` log ("<BoM> approved \| OK: …"). |
+| Add Item via BoM | button (Quotes, In Record › Details, all profiles) | `BTN_Quotes_AddItemViaBoM` (Description) | Calls `qte_add_item_via_bom(quote_id)`: only a Draft negotiation clone; creates BoM (Deal = quote's Deal, BoM_Type Supplementary, Target_Quote = clone, Draft, Owner = clicking user); Governance_Log `Supplementary_BoM_Created`. Code: `src/deluge/qte_add_item_via_bom.dg`. |
+| qte_submit_gate | Client Script (Quotes, Detail Page, Blueprint beforeTransition) | `qte_submit_gate` | Submit / Submit for Approval on a clone blocked while a BoM with Target_Quote = this quote is Draft / Pending Approval (`ZDK.Apps.CRM.BoMs.searchByCriteria` — works, Observed). UI only (see Deviations). Code: `marwan/client_scripts/qte_submit_gate.js`. |
 
 ## Tests
 | Test ID | Result | Note |
@@ -22,6 +26,10 @@ Developer: Marwan · Date: 2026-11-08 · Status: In Progress (draft)
 | Purchase Qty (c) | PASS | Qty 10 → 20, Waste 10 % → Purchase Qty 22 (written by the guard, Modified By GNetworkx). |
 | Manual line (d) | PASS | New line added by hand → "Line 2: new lines cannot be added by hand on a negotiation clone (add them from a BoM)." |
 | Remove a line | NOT RUN | Clone has one line — to run in phase 3 with BoM lines. |
+| M13-T3 (a) | PASS | V4-Clone-V1 → Add Item via BoM → "Supplementary BoM BOM-0009 created. Open it from the BoMs list on this quote and add the items." |
+| Submit blocked (b) | PASS | Submit on the clone → "This clone cannot be submitted while its Supplementary BoM is open: BOM-0009 (Draft)." |
+| M13-T3 (c, d) | PASS | BOM-0009: Switch Qty 2, vendor A 2,650 → Submit → Approve → Completed. Clone now 2 lines: Line 2 Switch Qty 2, List Price 2,650, Markup 40, Selling 3,710, Purchase Qty 2, Vendor A, Source BoM BOM-0009 (Line 1 unchanged). Governance_Log `BoM_Approve` "BOM-0009 approved \| OK: 1 line(s) from BOM-0009 added to QT-2026-0040-V4-Clone-V1." |
+| Submit after Completed (e) | PASS | Submit on the clone → Approved (no approval role). |
 
 ## Questions / blockers
 1. The reverse related list of Parent_Quote on Quotes is labelled "Parent Quote" (Zoho default) but lists the **clones** — rename it to "Negotiation Clones"?
@@ -30,7 +38,7 @@ Developer: Marwan · Date: 2026-11-08 · Status: In Progress (draft)
 3. Event type names `Quote_Negotiate`, `Clone_Guard` — OK?
 
 ## Test records (not deleted)
-`QT-2026-0040-V3` (Negotiated, no clone), `QT-2026-0040-V4` (Negotiated), `QT-2026-0040-V4-Clone-V1` (Draft).
+`QT-2026-0040-V3` (Negotiated, no clone), `QT-2026-0040-V4` (Negotiated), `QT-2026-0040-V4-Clone-V1` (Approved, 2 lines), `BOM-0009` (Supplementary, Completed).
 
 ## Placeholders still open
 - (none)

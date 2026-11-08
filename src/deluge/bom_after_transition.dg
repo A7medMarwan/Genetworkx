@@ -1,6 +1,6 @@
 void automation.bom_after_transition(Int bom_id)
 {
-// Task: M-07 | Author: Marwan | Status: TESTED
+// Task: M-07 (+ M-13: log the add-lines result) | Author: Marwan | Status: UNTESTED
 // Called by BP_BoMs_Status, After of every transition (Submit, Approve, Reject, Cancel).
 // Reads the new BoM_Status: Completed -> notify owner + log + (Supplementary) add lines to the Target Quote;
 // Draft (after Reject) -> notify owner with the reason + log; Cancelled -> log.
@@ -32,12 +32,13 @@ if(status == "Pending Approval")
 else if(status == "Completed")
 {
 	standalone.shr_notify(owner_email,"BoM approved: " + bom_no,"Your BoM " + bom_no + " was approved and is now Completed.","");
-	standalone.shr_gov_log_event("BoMs",bom_id.toString(),"BoM_Approve",bom_no + " approved",null,after_map);
-	// Supplementary BoM: its lines go to the Target Quote (function owned by M-13)
+	// Supplementary BoM: its lines go to the Target Quote (function owned by M-13); the result is logged with the approval
+	add_result = "";
 	if(ifnull(bom_rec.get("BoM_Type"),"") == "Supplementary" && bom_rec.get("Target_Quote") != null)
 	{
-		standalone.qte_add_lines_from_bom(bom_rec.get("Target_Quote").get("id").toString(),bom_id.toString());
+		add_result = " | " + standalone.qte_add_lines_from_bom(bom_rec.get("Target_Quote").get("id").toString(),bom_id.toString());
 	}
+	standalone.shr_gov_log_event("BoMs",bom_id.toString(),"BoM_Approve",bom_no + " approved" + add_result,null,after_map);
 }
 else if(status == "Draft")
 {
