@@ -1,0 +1,188 @@
+string standalone.ord_check_so_gates(String quote_id)
+{
+// Task: G-03 | Author: Gad | Status: TESTED (2026-11-08, G03-T1/T2/T3)
+// Standalone function, read only (writes nothing, logs nothing). Called by ord_create_sales_order (G-04) before it creates
+// anything, and by cor_fill_snapshot for the credit snapshot. The caller logs a block with shr_gov_log_event.
+// Returns the result map as JSON text (Observed 2026-11-08: Zoho CRM standalone functions may only return string -> callers use .toMap()):
+//   result        "OK" | "BLOCKED"
+//   reasons       List of text (empty when OK)
+//   credit_ok     true | false (true also when an Approved Credit_Override_Request exists for THIS quote)
+//   override_id   id of the Approved Credit_Override_Request used ("" if none)
+//   account_id, exposure, outstanding, credit_limit  (credit snapshot)
+//   not_checked   List of gates not built yet
+// Gates (CRM_DESIGN_SPEC §8, task G-03):
+//   0. Quote_Stage = Accepted
+//   1. E-invoice: Account.Requires_E_Invoice -> Tax_Card_Number + Commercial_Registration_No filled
+//   2. Credit: Outstanding_Balance + Exposure <= Credit_Limit, Exposure = one-time total x (1 - Advance_Percent/100)
+//      Advance_Percent from Cfg_Payment_Terms of the quote's Payment_Terms.
+//      Credit_Scope = Shared with Parent -> parent's Credit_Limit; outstanding = parent + all its children (FIELD_DICTIONARY §4).
+//      Else -> Credit_Override_Requests row for this quote with Request_Status = Approved.
+//   3. Tender performance bond -> G-08 (not built, see not_checked)
+// One-time total = sum of line Net_Total (after discount + tax) where Billing_Type <> Recurring.
+// NOT VERIFIED: the v6 line key "Net_Total" — test G03-S3 logs the line keys. Before / after tax is Question Q1 in the report.
+out = Map();
+reasons = List();
+not_checked = List();
+out.put("result","BLOCKED");
+out.put("credit_ok",false);
+out.put("override_id","");
+out.put("account_id","");
+out.put("exposure",0);
+out.put("outstanding",0);
+out.put("credit_limit",0);
+out.put("not_checked",not_checked);
+// reasons is put into out right before every return (no reliance on list references inside a map)
+if(ifnull(quote_id,"").trim() == "")
+{
+	reasons.add("no quote id");
+	out.put("reasons",reasons);
+	return out.toString();
+}
+// Quote with its custom line fields: API v6 (getRecordById uses the old API without custom line fields — M-12)
+q_resp = invokeurl
+[
+	url :"https://www.zohoapis.com/crm/v6/Quotes/" + quote_id.trim()
+	type :GET
+	connection:"conn_crm"
+];
+if(q_resp.get("data") == null || q_resp.get("data").size() == 0)
+{
+	reasons.add("quote not found");
+	info "ord_check_so_gates: quote not found: " + q_resp;
+	out.put("reasons",reasons);
+	return out.toString();
+}
+quote = q_resp.get("data").get(0);
+// 0. Accepted
+if(ifnull(quote.get("Quote_Stage"),"") != "Accepted")
+{
+	reasons.add("Quote Status is not Accepted");
+}
+if(quote.get("Account_Name") == null)
+{
+	reasons.add("quote has no Account");
+	out.put("reasons",reasons);
+	return out.toString();
+}
+account_id = quote.get("Account_Name").get("id").toString();
+out.put("account_id",account_id);
+acc = zoho.crm.getRecordById("Accounts",account_id.toLong());
+// 1. E-invoice
+if(acc.get("Requires_E_Invoice") == true)
+{
+	if(ifnull(acc.get("Tax_Card_Number"),"").toString().trim() == "" || ifnull(acc.get("Commercial_Registration_No"),"").toString().trim() == "")
+	{
+		reasons.add("E-invoice: Tax Card Number and Commercial Registration No required on the Account");
+	}
+}
+// 2. Credit — exposure
+// Deluge fixes a variable's type at its first assignment (null -> STRING, Observed 2026-11-05: "BIGINT - STRING" on save),
+// so advance starts as a decimal and a separate flag says whether it was found.
+advance = 0.0;
+advance_found = false;
+if(quote.get("Payment_Terms") == null)
+{
+	reasons.add("Credit: quote has no Payment Terms");
+}
+else
+{
+	pt = zoho.crm.getRecordById("Cfg_Payment_Terms",quote.get("Payment_Terms").get("id").toLong());
+	if(pt.get("Advance_Percent") == null)
+	{
+		reasons.add("Credit: Advance Percent empty on Payment Terms " + ifnull(pt.get("Name"),""));
+	}
+	else
+	{
+		advance = pt.get("Advance_Percent").toDecimal();
+		advance_found = true;
+	}
+}
+if(advance_found)
+{
+	one_time_total = 0.0;
+	line_keys_logged = false;
+	for each  line in ifnull(quote.get("Quoted_Items"),List())
+	{
+		if(!line_keys_logged)
+		{
+			info "ord_check_so_gates: line keys " + line.keys();
+			line_keys_logged = true;
+		}
+		if(ifnull(line.get("Billing_Type"),"") != "Recurring")
+		{
+			one_time_total = one_time_total + ifnull(line.get("Net_Total"),0).toDecimal();
+		}
+	}
+	exposure = (one_time_total * (1.0 - advance / 100.0)).round(2);
+	// Credit scope
+	limit_acc = acc;
+	group_ids = List();
+	group_ids.add(account_id);
+	if(ifnull(acc.get("Credit_Scope"),"") == "Shared with Parent" && acc.get("Parent_Account") != null)
+	{
+		parent_id = acc.get("Parent_Account").get("id").toString();
+		limit_acc = zoho.crm.getRecordById("Accounts",parent_id.toLong());
+		group_ids = List();
+		group_ids.add(parent_id);
+		children = zoho.crm.searchRecords("Accounts","(Parent_Account:equals:" + parent_id + ")");
+		for each  ch in ifnull(children,List())
+		{
+			if(!group_ids.contains(ch.get("id").toString()))
+			{
+				group_ids.add(ch.get("id").toString());
+			}
+		}
+	}
+	outstanding = 0.0;
+	for each  gid in group_ids
+	{
+		if(gid == account_id)
+		{
+			g_acc = acc;
+		}
+		else if(gid == limit_acc.get("id").toString())
+		{
+			g_acc = limit_acc;
+		}
+		else
+		{
+			g_acc = zoho.crm.getRecordById("Accounts",gid.toLong());
+		}
+		outstanding = outstanding + ifnull(g_acc.get("Outstanding_Balance"),0).toDecimal();
+	}
+	credit_limit = ifnull(limit_acc.get("Credit_Limit"),0).toDecimal();
+	out.put("exposure",exposure);
+	out.put("outstanding",outstanding);
+	out.put("credit_limit",credit_limit);
+	credit_ok = (outstanding + exposure) <= credit_limit;
+	if(!credit_ok)
+	{
+		// Override: Approved request for THIS quote only
+		cors = zoho.crm.searchRecords("Credit_Override_Requests","(Quote:equals:" + quote_id.trim() + ")");
+		for each  c in ifnull(cors,List())
+		{
+			if(!credit_ok && ifnull(c.get("Request_Status"),"") == "Approved")
+			{
+				credit_ok = true;
+				out.put("override_id",c.get("id").toString());
+			}
+		}
+	}
+	out.put("credit_ok",credit_ok);
+	if(!credit_ok)
+	{
+		reasons.add("Credit: outstanding " + outstanding + " + exposure " + exposure + " > credit limit " + credit_limit + " — create a Credit Override Request");
+	}
+}
+// 3. Tender performance bond: G-08 (Creator bank guarantees, C6) — not built yet
+// TODO G-08
+not_checked.add("Tender performance bond (G-08)");
+out.put("not_checked",not_checked);
+out.put("reasons",reasons);
+if(reasons.size() == 0)
+{
+	out.put("result","OK");
+}
+info "ord_check_so_gates: quote " + quote_id + " -> " + out;
+return out.toString();
+}
