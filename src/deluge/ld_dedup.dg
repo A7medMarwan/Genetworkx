@@ -1,0 +1,229 @@
+void automation.ld_dedup(Int lead_id)
+{
+	// Task: A-11 | Author: Ammar | Status: TESTED 2026-11-08 (A11-T1/T2/T3: Contact target, domain, Mobile, import with the automation option ticked); Task Due_Date open (report Question 1)
+	// Called by workflow WF_Leads_Create_Dedup (Create only, all channels: manual, import, web form, API).
+	// Match order (A-11 Clarifications): Email (lower case) -> Mobile (E.164) -> domain (email domain or Company_Domain, free domains skipped).
+	// Searched: Email + Mobile in Leads and Contacts; domain in Leads (Company_Domain) and Accounts (Website). FIRST match wins; Leads = not Converted, not the new lead itself.
+	// NOT BUILT (sources do not say which field): Mobile against Accounts (Accounts have Phone, no Mobile), domain against Contacts. See report Questions 4.
+	// On match: Note on the existing record, Task for its owner (Due_Date NOT set - "next working day" is open, report Question 1),
+	//           new lead -> Lead_Status = Non-Qualified, Non_Qualified_Reason = Duplicate, Owner = existing owner, shr_gov_log_event.
+	// No match -> nothing. Loop guard: a lead already Non-Qualified / Duplicate is skipped.
+	// default_country "+20": given in the task text; no Cfg_Settings key. Free domains: shr_get_setting("Free_Email_Domains") (comma separated).
+	// Observed: Note + Task on a Contact target, Lead update, Governance_Log row. NOT VERIFIED: Email search ignoring upper/lower case; "Website:contains:" (Accounts); Task on a Lead target (Who_Id); the Owner change (same owner in the tests); Task on a Lead / Account target (What_Id + $se_module - being retested after the Who_Id version failed on a Lead).
+	lead = zoho.crm.getRecordById("Leads",lead_id.toLong());
+	if(lead == null || lead.get("id") == null)
+	{
+		info "ld_dedup: Lead not found: " + lead_id;
+		return;
+	}
+	if(ifnull(lead.get("Lead_Status"),"").toString() == "Non-Qualified" && ifnull(lead.get("Non_Qualified_Reason"),"").toString() == "Duplicate")
+	{
+		return;
+	}
+	lead_text_id = lead_id.toString();
+	email = ifnull(lead.get("Email"),"").toString().trim().toLowerCase();
+	mobile_raw = ifnull(lead.get("Mobile"),"").toString().trim();
+	mobile_e164 = "";
+	if(mobile_raw != "")
+	{
+		mobile_e164 = standalone.shr_e164(mobile_raw,"+20");
+	}
+	// ---- domains to check (free domains skipped, read from Cfg_Settings) ----
+	domains = List();
+	free_text = ifnull(standalone.shr_get_setting("Free_Email_Domains"),"").toString().trim().toLowerCase();
+	free_list = List();
+	candidates = List();
+	if(free_text != "")
+	{
+		for each  fd in free_text.toList(",")
+		{
+			free_list.add(fd.trim());
+		}
+		if(email.contains("@"))
+		{
+			email_parts = email.toList("@");
+			candidates.add(email_parts.get(email_parts.size() - 1));
+		}
+		candidates.add(ifnull(lead.get("Company_Domain"),"").toString().trim().toLowerCase());
+	}
+	else
+	{
+		info "ld_dedup: Free_Email_Domains missing - domain check skipped";
+	}
+	for each  cand in candidates
+	{
+		dom = cand.trim();
+		if(dom.startsWith("www."))
+		{
+			dom = dom.substring(4);
+		}
+		if(dom != "")
+		{
+			if(!free_list.contains(dom))
+			{
+				if(!domains.contains(dom))
+				{
+					domains.add(dom);
+				}
+			}
+		}
+	}
+	// ---- checks in the required order ----
+	checks = List();
+	if(email != "")
+	{
+		c1 = Map();
+		c1.put("by","Email");
+		c1.put("module","Leads");
+		c1.put("criteria","(Email:equals:" + email + ")");
+		checks.add(c1);
+		c2 = Map();
+		c2.put("by","Email");
+		c2.put("module","Contacts");
+		c2.put("criteria","(Email:equals:" + email + ")");
+		checks.add(c2);
+	}
+	if(mobile_raw != "" && mobile_raw.matches("[0-9+ -]+"))
+	{
+		mob_criteria = "(Mobile:equals:" + mobile_raw + ")";
+		if(mobile_e164 != mobile_raw)
+		{
+			mob_criteria = "((Mobile:equals:" + mobile_raw + ")or(Mobile:equals:" + mobile_e164 + "))";
+		}
+		c3 = Map();
+		c3.put("by","Mobile");
+		c3.put("module","Leads");
+		c3.put("criteria",mob_criteria);
+		checks.add(c3);
+		c4 = Map();
+		c4.put("by","Mobile");
+		c4.put("module","Contacts");
+		c4.put("criteria",mob_criteria);
+		checks.add(c4);
+	}
+	for each d in domains
+	{
+		c5 = Map();
+		c5.put("by","Domain");
+		c5.put("module","Leads");
+		c5.put("criteria","(Company_Domain:equals:" + d + ")");
+		checks.add(c5);
+		c6 = Map();
+		c6.put("by","Domain");
+		c6.put("module","Accounts");
+		c6.put("criteria","(Website:contains:" + d + ")");
+		checks.add(c6);
+	}
+	// ---- find the first match ----
+	match_id = "";
+	match_module = "";
+	match_by = "";
+	match_owner = "";
+	match_name = "";
+	for each chk in checks
+	{
+		if(match_id == "")
+		{
+			found = zoho.crm.searchRecords(chk.get("module"),chk.get("criteria"));
+			if(found != null)
+			{
+				for each rec in found
+				{
+					rec_id = rec.get("id").toString();
+					skip_rec = false;
+					if(chk.get("module") == "Leads")
+					{
+						rec_status = ifnull(rec.get("Lead_Status"),"").toString();
+						rec_reason = ifnull(rec.get("Non_Qualified_Reason"),"").toString();
+						// the new lead itself, Converted leads, and leads that are themselves duplicates (so the Note + Task go to the ORIGINAL record)
+						if(rec_id == lead_text_id || rec_status == "Converted" || (rec_status == "Non-Qualified" && rec_reason == "Duplicate"))
+						{
+							skip_rec = true;
+						}
+					}
+					if(match_id == "" && !skip_rec)
+					{
+						match_id = rec_id;
+						match_module = chk.get("module");
+						match_by = chk.get("by");
+						owner_map = rec.get("Owner");
+						if(owner_map != null)
+						{
+							match_owner = ifnull(owner_map.get("id"),"").toString();
+						}
+						if(match_module == "Accounts")
+						{
+							match_name = ifnull(rec.get("Account_Name"),"").toString();
+						}
+						else
+						{
+							match_name = ifnull(rec.get("Full_Name"),"").toString();
+						}
+					}
+				}
+			}
+		}
+	}
+	if(match_id == "")
+	{
+		return;
+	}
+	// ---- 1) Note on the existing record ----
+	new_name = ifnull(lead.get("Full_Name"),"").toString();
+	source = ifnull(lead.get("Lead_Source"),"").toString();
+	today = zoho.currentdate.toString("yyyy-MM-dd");
+	detail = new_name;
+	if(email != "")
+	{
+		detail = detail + ", " + email;
+	}
+	if(mobile_raw != "")
+	{
+		detail = detail + ", " + mobile_raw;
+	}
+	note_text = "Duplicate inquiry via " + source + " on " + today + ": " + detail;
+	note = Map();
+	note.put("Note_Title","Duplicate inquiry");
+	note.put("Note_Content",note_text);
+	note.put("Parent_Id",match_id);
+	note.put("$se_module",match_module);
+	note_res = zoho.crm.createRecord("Notes",note);
+	info note_res;
+	// ---- 2) follow-up Task for the existing record's owner (Due_Date: open, report Question 1) ----
+	task = Map();
+	task.put("Subject","Follow up duplicate inquiry");
+	if(match_owner != "")
+	{
+		task.put("Owner",match_owner);
+	}
+	if(match_module == "Contacts")
+	{
+		task.put("Who_Id",match_id);
+	}
+	else
+	{
+		// Leads and Accounts: related through What_Id + $se_module (a Task on a Lead with Who_Id was NOT created - Observed on TEST_A11_I3)
+		task.put("$se_module",match_module);
+		task.put("What_Id",match_id);
+	}
+	task_res = zoho.crm.createRecord("Tasks",task);
+	info task_res;
+	// ---- 3) the new lead becomes a Non-Qualified / Duplicate, owned by the existing record's owner ----
+	upd = Map();
+	upd.put("Lead_Status","Non-Qualified");
+	upd.put("Non_Qualified_Reason","Duplicate");
+	if(match_owner != "")
+	{
+		upd.put("Owner",match_owner);
+	}
+	upd_res = zoho.crm.updateRecord("Leads",lead_id.toLong(),upd);
+	info upd_res;
+	// ---- 4) log ----
+	before_map = Map();
+	before_map.put("Lead_Status",ifnull(lead.get("Lead_Status"),"").toString());
+	after_map = Map();
+	after_map.put("Lead_Status","Non-Qualified");
+	after_map.put("Non_Qualified_Reason","Duplicate");
+	after_map.put("Duplicate_Of",match_module + " " + match_id + " (" + match_name + ") by " + match_by);
+	standalone.shr_gov_log_event("Leads",lead_text_id,"Lead_Duplicate","Duplicate of " + match_module + " " + match_id + " matched by " + match_by,before_map,after_map);
+}
