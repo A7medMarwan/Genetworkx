@@ -1,15 +1,16 @@
 string standalone.ord_create_sales_order(String quote_id)
 {
-// Task: G-04 | Author: Gad | Status: TESTED 2026-11-09 (G04-T1, G04-T2 on QT-2026-0045-V1) — PART 3 not built
+// Task: G-04 | Author: Gad | Status: TESTED 2026-11-09 (G04-T1, G04-T2 on QT-2026-0045-V1); G-04 Rework TESTED 2026-11-09 (quote 7668347000001242028 -> SO 7668347000001242047)
 // PART 1 TESTED 2026-11-09 (dry run: EXISTS on TEST G03 Tax 2, BLOCKED + Governance_Log on QT-2026-0026-V5-Clone-V1).
 // PART 2 TESTED 2026-11-09: Account -> Customer + shr_ensure_books_id + SO + one PO per Vendor.
-// PART 3 (not built yet): Recurring lines -> Agreement Draft (Q1) + Create Sales Order button (Q5).
+// G-04 Rework (TESTED, gad/reviews/G-04_review-2026-11-09.md): fix 1 SO lines copy quote line Discount + Line_Tax,
+// fix 2 Owner of SO + POs = quote Owner, Q1 Recurring lines -> agr_create_draft (STUB until G-10 Phase C).
 // G-05 change (UNTESTED): step 8b - no POs -> ord_release_so_if_pos_approved.
 // Quotes / Sales_Orders / Purchase_Orders are read and written through API v6 (conn_crm):
 // zoho.crm.getRecordById uses the old API without custom line fields (Observed 2026-11-09, test_g04_read_quote).
 // Standalone functions may only return string (Observed G-03) -> result is a JSON text; callers use .toMap().
-// PROPOSALS waiting for Eid (gad/reports/G-04_report.md Questions): Subject format (Q2), no Discount/Tax copy (Q3),
-// no SO when the quote has no One-time lines (Q4), unclassified line -> create nothing (Q6). Owner not set (Q8).
+// Answered (review 2026-11-09): Subject format (Q2), no SO when the quote has no One-time lines (Q4),
+// unclassified line -> create nothing (Q6) accepted as built.
 out = Map();
 out.put("result","ERROR");
 out.put("message","");
@@ -47,6 +48,12 @@ if(quote.get("Account_Name") == null)
 }
 account_id = quote.get("Account_Name").get("id").toString();
 quote_subject = ifnull(quote.get("Subject"),"");
+// Rework 2026-11-09 fix 2 (Q8): SO and POs are owned by the quote's Owner (not the conn_crm user)
+owner_ref = Map();
+if(quote.get("Owner") != null)
+{
+	owner_ref.put("id",quote.get("Owner").get("id").toString());
+}
 // 3. SO gates (G-03 ord_check_so_gates) - only before the first SO. Blocked -> log the block and stop
 gates = Map();
 if(so_id == "")
@@ -120,6 +127,8 @@ if(missing.size() > 0)
 if(one_time_lines.size() == 0)
 {
 	out.put("result","NO_SO");
+	// Recurring lines -> Agreement Draft (G-10 agr_create_draft - STUB until G-10 Phase C, review Q1)
+	out.put("agreement",standalone.agr_create_draft(recurring_lines.toString()));
 	out.put("message","Quote has no One-time lines - no Sales Order. Recurring lines: " + recurring_lines.size());
 	return out.toString();
 }
@@ -160,6 +169,20 @@ if(so_id == "")
 		so_line.put("Product_Name",prod_ref);
 		so_line.put("Quantity",line.get("Quantity"));
 		so_line.put("List_Price",line.get("Selling_Unit_Price"));
+		// Rework 2026-11-09 fix 1 (Q3): copy the quote line's standard Discount (amount) and line taxes
+		so_line.put("Discount",ifnull(line.get("Discount"),0));
+		line_taxes = List();
+		for each  lt in ifnull(line.get("Line_Tax"),List())
+		{
+			tax_row = Map();
+			tax_row.put("name",lt.get("name"));
+			tax_row.put("percentage",lt.get("percentage"));
+			line_taxes.add(tax_row);
+		}
+		if(line_taxes.size() > 0)
+		{
+			so_line.put("Line_Tax",line_taxes);
+		}
 		so_lines.add(so_line);
 	}
 	acc_ref = Map();
@@ -169,6 +192,10 @@ if(so_id == "")
 	so = Map();
 	so.put("Subject",quote_subject);
 	so.put("Account_Name",acc_ref);
+	if(owner_ref.get("id") != null)
+	{
+		so.put("Owner",owner_ref);
+	}
 	if(quote.get("Deal_Name") != null)
 	{
 		deal_ref = Map();
@@ -236,6 +263,10 @@ for each  vid in vendor_lines.keys()
 		po = Map();
 		po.put("Subject",quote_subject + " - " + vendor_names.get(vid));
 		po.put("Vendor_Name",vendor_ref);
+		if(owner_ref.get("id") != null)
+		{
+			po.put("Owner",owner_ref);
+		}
 		po.put("Status","Draft");
 		po.put("Related_Sales_Order",so_ref);
 		po.put("Books_Sync_Status","Pending");
@@ -267,6 +298,11 @@ for each  vid in vendor_lines.keys()
 if(vendor_lines.keys().size() == 0)
 {
 	out.put("release",standalone.ord_release_so_if_pos_approved(so_id));
+}
+// 8c. Recurring lines -> Agreement Draft (G-10 agr_create_draft - STUB until G-10 Phase C, review Q1; G04-T3 NOT RUN)
+if(recurring_lines.size() > 0)
+{
+	out.put("agreement",standalone.agr_create_draft(recurring_lines.toString()));
 }
 // 9. Log + result
 after_map = Map();
