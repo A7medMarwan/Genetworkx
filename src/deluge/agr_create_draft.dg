@@ -1,0 +1,9 @@
+string standalone.agr_create_draft(String quote_lines)
+{
+// Task: G-10 (STUB, created by G-04 rework) | Author: Gad | Status: STUB
+// Called by ord_create_sales_order (G-04) with the quote's Recurring lines (JSON list text).
+// STUB until G-10 Phase C (HOW_WE_WORK step 4, G-04 review 2026-11-09 Q1): creates nothing, only an info line.
+// G-10 Phase C replaces the body (Service_Agreements Draft from the Recurring lines).
+info "agr_create_draft STUB (G-10 Phase C): recurring lines = " + ifnull(quote_lines,"");
+return "STUB";
+}

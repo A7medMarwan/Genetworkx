@@ -1,5 +1,17 @@
 # Report — G-04 — ord_create_sales_order
-Developer: Gad · Date: 2026-11-09 · Status: **Review** (fields + function + button TESTED: G04-T1, G04-T2 PASS; G04-T3 Recurring → Agreement NOT RUN — waits Q1)
+Developer: Gad · Date: 2026-11-09 · Status: **Review** (rework of `gad/reviews/G-04_review-2026-11-09.md` done: fix 1 + fix 2 PASS, header re-saved, `agr_create_draft` stub; G04-T3 NOT RUN until G-10 Phase C)
+
+## Rework 2026-11-09 (fix list of the 13:00 review)
+| Fix | Done | Test |
+|---|---|---|
+| 1. SO lines copy the quote line `Discount` + `Line_Tax` (Q3) | `ord_create_sales_order` step 7: `Discount` (amount) + `Line_Tax` (name + percentage of each line tax) | **PASS** — quote `QT-2026-0045-V1` (id 7668347000001242028, owner Mohamed Gad, line 1 discount 20 % = 61.60, line 3 VAT 14 % = 39.20, Grand Total 1,909.60) → `CREATED`, 3 POs; SO line 1 Discount 61.60 / Total 246.40, line 3 Tax 39.20 / Total 319.20, Sub Total 1,909.60 = quote (writing `Line_Tax` with name + percentage on create works — Observed) |
+| 2. `Owner` of SO + every PO = quote `Owner` (Q8) | step 2 `owner_ref` → `Owner` on the SO and PO create calls; connection not re-authorised | **PASS** — SO 7668347000001242047 (`QT-2026-0045-V1`, Waiting for POs) Sales Order Owner = Mohamed Gad; its 3 POs (`- A` 370, `- B`, `- TEST G04 Vendor C`, Draft) Purchase Order Owner = Mohamed Gad (conn_crm user = Ahmed marwan) |
+| 3. Org header = repo | function re-saved with the repo code (incl. the G-05 step 8b) | Done |
+| G04-T2 after the rework | second click on quote 7668347000001242028 | **PASS** — "Sales Order ready (EXISTS), Purchase Orders: 3", no new SO / PO |
+| Q1 → stub | `agr_create_draft` (standalone, `String quote_lines`) STUB created (`src/deluge/agr_create_draft.dg`), called for Recurring lines (step 8c and the NO_SO path). G04-T3 NOT RUN until G-10 Phase C | — |
+| Q9 | Sales_Orders standard `Quote_Name` → Unused (not deleted) — done in layout Standard 2026-11-09 | — |
+
+Observed during the rework (not G-04 — for Eid / M-11): a second Create Quote on `TEST G04 Deal 1` (BOM-0011, first quote Accepted) gave the subject **`QT-2026-0045-V1` again** (id 7668347000001242028) instead of `-V2` → two quotes and two SOs with the same subject. Quote line tax can be chosen only when the Product has a tax (Zoho: "No tax associated with this product").
 
 ## Built
 | Item | Type | Actual API name | Notes |
