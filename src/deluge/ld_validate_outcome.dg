@@ -1,0 +1,65 @@
+map validation_rule.ld_validate_outcome(string crmAPIRequest)
+{
+	// Task: A-12 | Author: Ammar | Status: TESTED 2026-11-09 (TEST_A12_2: New -> Busy refused without a Call, saved after a Call by the owner). NOT RUN: Create / Edit form, Call by another user, Meetings / Emails.
+	// Rule on Leads (Create + Edit): Lead_Status in No Answer, Busy, Callback Requested, Not Interested, Qualified, Non-Qualified
+	// requires a Call with Owner = the Lead owner and Created_Time > Assigned_At (A-12 Clarifications).
+	// Not blocked here (no Call can exist yet / system sets them): Create without an id, a lead without Assigned_At, and the Duplicate case of ld_dedup
+	// (Lead_Status Non-Qualified + Non_Qualified_Reason Duplicate is written by the function, not by the rep).
+	// NOT VERIFIED: that the rule runs on API / import writes (A-08: it does not) and that it runs for writes made by workflow functions.
+	// NOT VERIFIED: related list name "Calls" for Leads in getRelatedRecords, and the format of Created_Time / Assigned_At (both read through the API, same offset assumed).
+	entityMap = crmAPIRequest.toMap().get("record");
+	response = Map();
+	lead_id = ifnull(entityMap.get("id"),"").toString().trim();
+	status = ifnull(entityMap.get("Lead_Status"),"").toString().trim();
+	outcome_statuses = {"No Answer","Busy","Callback Requested","Not Interested","Qualified","Non-Qualified"};
+	if(lead_id == "" || !outcome_statuses.contains(status))
+	{
+		response.put("status","success");
+		return response;
+	}
+	lead = zoho.crm.getRecordById("Leads",lead_id.toLong());
+	if(lead == null || lead.get("id") == null)
+	{
+		response.put("status","success");
+		return response;
+	}
+	if(status == "Non-Qualified" && ifnull(lead.get("Non_Qualified_Reason"),"").toString() == "Duplicate")
+	{
+		response.put("status","success");
+		return response;
+	}
+	assigned_text = ifnull(lead.get("Assigned_At"),"").toString().trim();
+	owner_map = lead.get("Owner");
+	if(assigned_text == "" || owner_map == null)
+	{
+		response.put("status","success");
+		return response;
+	}
+	owner_id = owner_map.get("id").toString();
+	assigned_time = assigned_text.subString(0,19).toTime("yyyy-MM-dd'T'HH:mm:ss");
+	found_call = false;
+	calls = zoho.crm.getRelatedRecords("Calls","Leads",lead_id.toLong());
+	if(calls != null)
+	{
+		for each  c in calls
+		{
+			c_owner = c.get("Owner");
+			c_created = ifnull(c.get("Created_Time"),"").toString();
+			if(c_owner != null && c_owner.get("id").toString() == owner_id && c_created.length() >= 19)
+			{
+				if(c_created.subString(0,19).toTime("yyyy-MM-dd'T'HH:mm:ss") > assigned_time)
+				{
+					found_call = true;
+				}
+			}
+		}
+	}
+	if(!found_call)
+	{
+		response.put("status","error");
+		response.put("message","Log a Call as the lead owner before setting this status.");
+		return response;
+	}
+	response.put("status","success");
+	return response;
+}
