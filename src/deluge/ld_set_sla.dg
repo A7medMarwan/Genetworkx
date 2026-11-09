@@ -1,0 +1,35 @@
+void automation.ld_set_sla(Int lead_id)
+{
+	// Task: A-12 | Author: Ammar | Status: TESTED 2026-11-09 (Create: Mon 13:08:30 -> Tue 09:08:30; owner change: 13:15:51 -> Tue 09:15:51; no change on a Company-only edit). A12-T1 (Thursday -> Sunday) NOT RUN.
+	// Called by workflow WF_Leads_CreateEdit_SetSLA (Leads, Create or Edit, Lead Owner is modified).
+	// Sets Assigned_At = now and SLA_Due_At = shr_bh_add_hours(now, Lead_SLA_Working_Hours). Every owner change restarts the SLA (CRM_DESIGN_SPEC §3).
+	// Hours are read from Cfg_Settings through shr_get_setting (no hardcoded number). Empty -> stop (shr_get_setting already logged Missing_Setting).
+	// Loop guard: this function writes ONLY Assigned_At and SLA_Due_At, never the Owner, so the "Owner is modified" workflow does not fire again.
+	// NOT VERIFIED: that the script time zone = org time zone (Cairo). now is passed to shr_bh_add_hours as local text; the result is saved in UTC like dl_update_last_progress.
+	// NOT VERIFIED: that the workflow fires when the Assignment Rule sets the owner on Create.
+	lead = zoho.crm.getRecordById("Leads",lead_id.toLong());
+	if(lead == null || lead.get("id") == null)
+	{
+		info "ld_set_sla: Lead not found: " + lead_id;
+		return;
+	}
+	hours_text = ifnull(standalone.shr_get_setting("Lead_SLA_Working_Hours"),"").toString().trim();
+	if(hours_text == "")
+	{
+		info "ld_set_sla: Lead_SLA_Working_Hours is empty, nothing changed";
+		return;
+	}
+	now_time = zoho.currenttime;
+	due_text = standalone.shr_bh_add_hours(now_time.toString("yyyy-MM-dd HH:mm:ss"),hours_text.toDecimal());
+	if(ifnull(due_text,"").trim() == "")
+	{
+		info "ld_set_sla: shr_bh_add_hours returned empty, nothing changed";
+		return;
+	}
+	due_time = due_text.toTime("yyyy-MM-dd HH:mm:ss");
+	upd = Map();
+	upd.put("Assigned_At",now_time.toString("yyyy-MM-dd'T'HH:mm:ss","UTC") + "Z");
+	upd.put("SLA_Due_At",due_time.toString("yyyy-MM-dd'T'HH:mm:ss","UTC") + "Z");
+	res = zoho.crm.updateRecord("Leads",lead_id.toLong(),upd);
+	info res;
+}
