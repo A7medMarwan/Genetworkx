@@ -1,0 +1,6 @@
+// Task: G-04 | Author: Gad | Status: TESTED 2026-11-09 (button on QT-2026-0045-V1 -> EXISTS message; on QT-2026-0026-V5-Clone-V1 -> blocked message)
+// Button function for "Create Sales Order" (Quotes, Detail Page). Argument quote_id = Quotes - Quote Id.
+// Thin wrapper: all logic is in standalone.ord_create_sales_order (returns JSON text); the button shows only its message.
+// Body to paste into the button function created from Links and Buttons (the signature line is written by Zoho).
+res = standalone.ord_create_sales_order(quote_id.toString()).toMap();
+return ifnull(res.get("message"),"Unexpected result: " + res);
