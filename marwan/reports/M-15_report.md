@@ -1,5 +1,5 @@
 # Report — M-15 — Tender Additional Costs on Quote
-Developer: Marwan · Date: 2026-11-09 · Status: In Progress — waiting for Eid (Q3: Tender layout needs a 2nd Blueprint)
+Developer: Marwan · Date: 2026-11-09 · Status: In Progress (building — Q3 answered)
 
 ## First step (Clarification): 2nd subform on Quotes + shown only for Tender
 | Check | Result (Observed 2026-11-08) |
@@ -40,3 +40,13 @@ Q1 → (a) Tender layout · Q2 → uplift on List Price, recalculated from the B
 | `ZDK.Page.getSubform("Quoted_Items").getField("Markup_Percent").setVisibility(false)` | **Works** — the Markup % column is hidden |
 
 → A whole subform **cannot** be hidden; only its **columns** can. Option (b) with a Client Script therefore hides every Additional Costs column on non-Tender quotes, but the subform title and an empty grid stay visible (put it in its own section "Additional Costs (Tender only)"). Still one Blueprint. The test script was removed after the test.
+
+### Q3 answered — Eid (to Marwan, 2026-11-09): option (c)
+"هننقل الفيلد بتاع تايب الديل جوه الكوتيشن ونعمل ال layout rule" → copy the Deal's **Opportunity Type** onto the Quote and show Additional Costs with a **layout rule** (Opportunity Type = Tender). One layout, one Blueprint. (New Quote field — to be added to FIELD_DICTIONARY §7 by Eid.)
+
+### Build plan
+1. Quotes field **Opportunity Type** (`Opportunity_Type`, Pick List from the same Global Set as Deals, RO for non-Admin, section System Info).
+2. Subform **Additional Costs** (`Additional_Costs`) in its own section: Cost Type (Lookup → Cfg_Cost_Types, Req) · Amount (Currency, Req) · Notes (Single Line 255).
+3. Layout rule: Opportunity Type is Tender → show the Additional Costs section.
+4. `qte_create_from_boms` writes Opportunity_Type from the Deal; `qte_create_negotiation_clone` copies Opportunity_Type + Additional_Costs.
+5. Uplift on every Draft save (in `qte_evaluate_approval`, after the clone guard): base line cost = Vendor_Unit_Price × Purchase_Qty ÷ Quantity (= BoM Line_Cost ÷ Qty, FIELD_DICTIONARY §7 "List Price = effective unit cost incl. waste + tender uplift"); uplift % = Σ Amount ÷ Σ (base × Quantity); List Price = base × (1 + uplift). Recomputed from the base each time → never applied twice.
