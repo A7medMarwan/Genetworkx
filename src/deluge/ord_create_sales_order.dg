@@ -1,0 +1,293 @@
+string standalone.ord_create_sales_order(String quote_id)
+{
+// Task: G-04 | Author: Gad | Status: TESTED 2026-11-09 (G04-T1, G04-T2 on QT-2026-0045-V1) — PART 3 not built
+// PART 1 TESTED 2026-11-09 (dry run: EXISTS on TEST G03 Tax 2, BLOCKED + Governance_Log on QT-2026-0026-V5-Clone-V1).
+// PART 2 TESTED 2026-11-09: Account -> Customer + shr_ensure_books_id + SO + one PO per Vendor.
+// PART 3 (not built yet): Recurring lines -> Agreement Draft (Q1) + Create Sales Order button (Q5).
+// Quotes / Sales_Orders / Purchase_Orders are read and written through API v6 (conn_crm):
+// zoho.crm.getRecordById uses the old API without custom line fields (Observed 2026-11-09, test_g04_read_quote).
+// Standalone functions may only return string (Observed G-03) -> result is a JSON text; callers use .toMap().
+// PROPOSALS waiting for Eid (gad/reports/G-04_report.md Questions): Subject format (Q2), no Discount/Tax copy (Q3),
+// no SO when the quote has no One-time lines (Q4), unclassified line -> create nothing (Q6). Owner not set (Q8).
+out = Map();
+out.put("result","ERROR");
+out.put("message","");
+qid = ifnull(quote_id,"").trim();
+if(qid == "")
+{
+	out.put("message","quote_id is empty");
+	return out.toString();
+}
+// 1. Idempotent: an SO already made from this quote -> use it (G04-T2). Gates are not run again:
+//    they passed when the SO was made. Only missing POs are created (repairs a run that stopped half way).
+so_id = "";
+existing = zoho.crm.searchRecords("Sales_Orders","(Source_Quote:equals:" + qid + ")");
+if(existing != null && existing.size() > 0)
+{
+	so_id = existing.get(0).get("id").toString();
+}
+// 2. Quote with its custom line fields (API v6)
+q_resp = invokeurl
+[
+	url :"https://www.zohoapis.com/crm/v6/Quotes/" + qid
+	type :GET
+	connection:"conn_crm"
+];
+if(q_resp.get("data") == null || q_resp.get("data").size() == 0)
+{
+	out.put("message","Quote not found: " + qid);
+	return out.toString();
+}
+quote = q_resp.get("data").get(0);
+if(quote.get("Account_Name") == null)
+{
+	out.put("message","Quote has no Account");
+	return out.toString();
+}
+account_id = quote.get("Account_Name").get("id").toString();
+quote_subject = ifnull(quote.get("Subject"),"");
+// 3. SO gates (G-03 ord_check_so_gates) - only before the first SO. Blocked -> log the block and stop
+gates = Map();
+if(so_id == "")
+{
+	gates = standalone.ord_check_so_gates(qid).toMap();
+	if(ifnull(gates.get("result"),"") != "OK")
+	{
+		reasons_text = ifnull(gates.get("reasons"),List()).toString();
+		standalone.shr_gov_log_event("Quotes",qid,"SO_Create_Blocked",reasons_text,null,gates);
+		out.put("result","BLOCKED");
+		out.put("message","Cannot create Sales Order: " + reasons_text);
+		return out.toString();
+	}
+}
+// 4. Split the quote lines (FIELD_DICTIONARY §9):
+//    One-time -> SO lines; One-time + Goods -> PO lines grouped by Vendor; Service -> SO only; Recurring -> Agreement (PART 3)
+one_time_lines = List();
+vendor_lines = Map();
+vendor_names = Map();
+recurring_lines = List();
+missing = List();
+for each  line in ifnull(quote.get("Quoted_Items"),List())
+{
+	product_name = "";
+	if(line.get("Product_Name") != null)
+	{
+		product_name = ifnull(line.get("Product_Name").get("name"),"");
+	}
+	billing = ifnull(line.get("Billing_Type"),"");
+	item_type = ifnull(line.get("Item_Type"),"");
+	if(billing == "" || item_type == "")
+	{
+		missing.add(product_name + " (Item Type / Billing Type empty)");
+	}
+	else if(billing == "Recurring")
+	{
+		recurring_lines.add(line);
+	}
+	else if(billing == "One-time")
+	{
+		one_time_lines.add(line);
+		if(item_type == "Goods")
+		{
+			if(line.get("Vendor") == null || line.get("Purchase_Qty") == null || line.get("Vendor_Unit_Price") == null)
+			{
+				missing.add(product_name + " (Goods line without Vendor / Purchase Qty / Vendor Unit Price)");
+			}
+			else
+			{
+				vid = line.get("Vendor").get("id").toString();
+				vl = ifnull(vendor_lines.get(vid),List());
+				vl.add(line);
+				vendor_lines.put(vid,vl);
+				vendor_names.put(vid,ifnull(line.get("Vendor").get("name"),""));
+			}
+		}
+	}
+	else
+	{
+		missing.add(product_name + " (Billing Type " + billing + ")");
+	}
+}
+// Proposal Q6: a line we cannot classify -> create nothing, list the lines
+if(missing.size() > 0)
+{
+	out.put("result","BLOCKED");
+	out.put("message","Fix these quote lines first: " + missing.toString());
+	return out.toString();
+}
+// Proposal Q4: no One-time lines -> no SO (Recurring lines -> Agreement in PART 3)
+if(one_time_lines.size() == 0)
+{
+	out.put("result","NO_SO");
+	out.put("message","Quote has no One-time lines - no Sales Order. Recurring lines: " + recurring_lines.size());
+	return out.toString();
+}
+created_now = false;
+if(so_id == "")
+{
+	// 5. Customer in Books (A-07 shr_ensure_books_id). Nothing is created in CRM if this fails
+	books_id = standalone.shr_ensure_books_id("Accounts",account_id);
+	if(ifnull(books_id,"") == "")
+	{
+		out.put("message","Account could not be imported to Books - Sales Order not created (see Integration_Log)");
+		return out.toString();
+	}
+	// 6. Account -> Customer (CRM_DESIGN_SPEC §4: set by ord_create_sales_order). updateRecord works on the RO field (Observed 2026-11-09)
+	acc = zoho.crm.getRecordById("Accounts",account_id.toLong());
+	old_type = ifnull(acc.get("Account_Type"),"");
+	if(old_type != "Customer")
+	{
+		acc_upd = Map();
+		acc_upd.put("Account_Type","Customer");
+		acc_resp = zoho.crm.updateRecord("Accounts",account_id.toLong(),acc_upd);
+		if(acc_resp.get("id") == null)
+		{
+			out.put("message","Account Type could not be set to Customer: " + acc_resp);
+			return out.toString();
+		}
+		before_map = Map();
+		before_map.put("Account_Type",old_type);
+		standalone.shr_gov_log_event("Accounts",account_id,"Account_Became_Customer","First Sales Order from quote " + quote_subject,before_map,acc_upd);
+	}
+	// 7. Sales Order: One-time lines, List Price = Selling_Unit_Price, Quantity = customer Qty (FIELD_DICTIONARY §9)
+	so_lines = List();
+	for each  line in one_time_lines
+	{
+		so_line = Map();
+		prod_ref = Map();
+		prod_ref.put("id",line.get("Product_Name").get("id").toString());
+		so_line.put("Product_Name",prod_ref);
+		so_line.put("Quantity",line.get("Quantity"));
+		so_line.put("List_Price",line.get("Selling_Unit_Price"));
+		so_lines.add(so_line);
+	}
+	acc_ref = Map();
+	acc_ref.put("id",account_id);
+	quote_ref = Map();
+	quote_ref.put("id",qid);
+	so = Map();
+	so.put("Subject",quote_subject);
+	so.put("Account_Name",acc_ref);
+	if(quote.get("Deal_Name") != null)
+	{
+		deal_ref = Map();
+		deal_ref.put("id",quote.get("Deal_Name").get("id").toString());
+		so.put("Deal_Name",deal_ref);
+	}
+	if(quote.get("Contact_Name") != null)
+	{
+		contact_ref = Map();
+		contact_ref.put("id",quote.get("Contact_Name").get("id").toString());
+		so.put("Contact_Name",contact_ref);
+	}
+	so.put("Status","Waiting for POs");
+	so.put("Source_Quote",quote_ref);
+	so.put("Books_Sync_Status","Pending");
+	so.put("Ordered_Items",so_lines);
+	so_data = List();
+	so_data.add(so);
+	so_body = Map();
+	so_body.put("data",so_data);
+	so_resp = invokeurl
+	[
+		url :"https://www.zohoapis.com/crm/v6/Sales_Orders"
+		type :POST
+		parameters:so_body.toString()
+		connection:"conn_crm"
+	];
+	if(so_resp.get("data") == null || so_resp.get("data").get(0).get("code") != "SUCCESS")
+	{
+		info "ord_create_sales_order: SO create failed: " + so_resp;
+		out.put("message","Sales Order not created: " + so_resp);
+		return out.toString();
+	}
+	so_id = so_resp.get("data").get(0).get("details").get("id").toString();
+	created_now = true;
+}
+// 8. One PO per Vendor (Goods One-time lines): Quantity = Purchase_Qty, List Price = Vendor_Unit_Price.
+//    A PO that already exists for this SO + Vendor is kept (no duplicates on a second click).
+so_ref = Map();
+so_ref.put("id",so_id);
+po_ids = List();
+po_failed = List();
+for each  vid in vendor_lines.keys()
+{
+	po_found = zoho.crm.searchRecords("Purchase_Orders","((Related_Sales_Order:equals:" + so_id + ")and(Vendor_Name:equals:" + vid + "))");
+	if(po_found != null && po_found.size() > 0)
+	{
+		po_ids.add(po_found.get(0).get("id").toString());
+	}
+	else
+	{
+		po_lines = List();
+		for each  line in vendor_lines.get(vid)
+		{
+			po_line = Map();
+			prod_ref = Map();
+			prod_ref.put("id",line.get("Product_Name").get("id").toString());
+			po_line.put("Product_Name",prod_ref);
+			po_line.put("Quantity",line.get("Purchase_Qty"));
+			po_line.put("List_Price",line.get("Vendor_Unit_Price"));
+			po_lines.add(po_line);
+		}
+		vendor_ref = Map();
+		vendor_ref.put("id",vid);
+		po = Map();
+		po.put("Subject",quote_subject + " - " + vendor_names.get(vid));
+		po.put("Vendor_Name",vendor_ref);
+		po.put("Status","Draft");
+		po.put("Related_Sales_Order",so_ref);
+		po.put("Books_Sync_Status","Pending");
+		po.put("Purchase_Items",po_lines);
+		po_data = List();
+		po_data.add(po);
+		po_body = Map();
+		po_body.put("data",po_data);
+		po_resp = invokeurl
+		[
+			url :"https://www.zohoapis.com/crm/v6/Purchase_Orders"
+			type :POST
+			parameters:po_body.toString()
+			connection:"conn_crm"
+		];
+		if(po_resp.get("data") != null && po_resp.get("data").get(0).get("code") == "SUCCESS")
+		{
+			po_ids.add(po_resp.get("data").get(0).get("details").get("id").toString());
+		}
+		else
+		{
+			info "ord_create_sales_order: PO create failed for vendor " + vid + ": " + po_resp;
+			po_failed.add(vendor_names.get(vid));
+		}
+	}
+}
+// 9. Log + result
+after_map = Map();
+after_map.put("so_id",so_id);
+after_map.put("po_ids",po_ids);
+after_map.put("po_failed",po_failed);
+if(gates.get("override_id") != null)
+{
+	after_map.put("credit_override_id",gates.get("override_id"));
+}
+if(created_now)
+{
+	standalone.shr_gov_log_event("Quotes",qid,"SO_Created","Sales Order + " + po_ids.size() + " PO(s) from quote " + quote_subject,null,after_map);
+	out.put("result","CREATED");
+}
+else
+{
+	out.put("result","EXISTS");
+}
+out.put("so_id",so_id);
+out.put("po_ids",po_ids);
+out.put("po_failed",po_failed);
+out.put("recurring_count",recurring_lines.size());
+msg = "Sales Order ready (" + out.get("result") + "), Purchase Orders: " + po_ids.size();
+if(po_failed.size() > 0)
+{
+	msg = msg + ". NOT created for vendor(s): " + po_failed.toString() + " - press the button again";
+}
+out.put("message",msg);
+return out.toString();
+}
