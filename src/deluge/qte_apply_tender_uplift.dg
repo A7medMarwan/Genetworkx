@@ -1,0 +1,106 @@
+string standalone.qte_apply_tender_uplift(string quote_id)
+{
+// Task: M-15 | Author: Marwan | Status: UNTESTED
+// Called by qte_evaluate_approval on every Draft save (after the clone guard). Only for Opportunity_Type = Tender.
+// Tender additional costs go inside the price, not as lines (CRM_DESIGN_SPEC §7, FIELD_DICTIONARY §7: List Price = effective unit
+// cost incl. waste + tender uplift):
+//   base unit cost = Vendor_Unit_Price x Purchase_Qty / Quantity  (= BoM Line_Cost / Qty, cost incl. waste)
+//   uplift = sum(Additional_Costs.Amount) / sum(base x Quantity)
+//   List_Price = base x (1 + uplift), round 2   -> recalculated from the base every time, so never applied twice.
+// No costs -> uplift 0 -> List Price back to the base. Vendor_Unit_Price is never changed (POs use it).
+// Lines without Vendor_Unit_Price / Purchase_Qty / Quantity cannot be recalculated -> left as they are (info).
+// Writes with "trigger": [] -> the save workflow does not run again (no loop).
+q_resp = invokeurl
+[
+	url :"https://www.zohoapis.com/crm/v6/Quotes/" + quote_id
+	type :GET
+	connection:"conn_crm"
+];
+if(q_resp.get("data") == null || q_resp.get("data").size() == 0)
+{
+	return "ERROR: quote not found.";
+}
+quote = q_resp.get("data").get(0);
+if(ifnull(quote.get("Opportunity_Type"),"") != "Tender")
+{
+	return "not a Tender quote";
+}
+costs_total = 0.0;
+for each  c in ifnull(quote.get("Additional_Costs"),List())
+{
+	costs_total = costs_total + ifnull(c.get("Amount"),0).toDecimal();
+}
+// Item cost total from the base costs
+items_total = 0.0;
+skipped = List();
+line_no = 0;
+for each  line in ifnull(quote.get("Quoted_Items"),List())
+{
+	line_no = line_no + 1;
+	qty = ifnull(line.get("Quantity"),0).toDecimal();
+	vup = line.get("Vendor_Unit_Price");
+	pq = line.get("Purchase_Qty");
+	if(qty > 0 && vup != null && pq != null)
+	{
+		items_total = items_total + vup.toDecimal() * pq.toDecimal();
+	}
+	else
+	{
+		skipped.add("Line " + line_no);
+	}
+}
+if(items_total <= 0)
+{
+	return "no item cost to uplift";
+}
+uplift = costs_total / items_total;
+rows = List();
+changed = 0;
+for each  line in ifnull(quote.get("Quoted_Items"),List())
+{
+	row = Map();
+	row.put("id",line.get("id").toString());
+	qty = ifnull(line.get("Quantity"),0).toDecimal();
+	vup = line.get("Vendor_Unit_Price");
+	pq = line.get("Purchase_Qty");
+	if(qty > 0 && vup != null && pq != null)
+	{
+		new_price = (vup.toDecimal() * pq.toDecimal() / qty * (1 + uplift)).round(2);
+		if(ifnull(line.get("List_Price"),0).toDecimal() != new_price)
+		{
+			row.put("List_Price",new_price);
+			changed = changed + 1;
+		}
+	}
+	rows.add(row);
+}
+if(skipped.size() > 0)
+{
+	info "qte_apply_tender_uplift: no base cost for " + skipped.toString(", ");
+}
+if(changed == 0)
+{
+	return "OK: uplift " + (uplift * 100).round(2) + " %, nothing to change";
+}
+upd = Map();
+upd.put("Quoted_Items",rows);
+data_list = List();
+data_list.add(upd);
+body = Map();
+body.put("data",data_list);
+body.put("trigger",List());
+put_resp = invokeurl
+[
+	url :"https://www.zohoapis.com/crm/v6/Quotes/" + quote_id
+	type :PUT
+	parameters:body.toString()
+	connection:"conn_crm"
+];
+ok = put_resp.get("data") != null && put_resp.get("data").size() > 0 && put_resp.get("data").get(0).get("status") == "success";
+if(!ok)
+{
+	info "qte_apply_tender_uplift: update failed: " + put_resp;
+	return "ERROR: update failed: " + put_resp;
+}
+return "OK: uplift " + (uplift * 100).round(2) + " %, " + changed + " line(s) updated";
+}

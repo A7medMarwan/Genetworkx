@@ -1,6 +1,6 @@
 string standalone.qte_create_negotiation_clone(string quote_id)
 {
-// Task: M-13 | Author: Marwan | Status: TESTED
+// Task: M-13 (+ M-15 Opportunity_Type + Additional_Costs copied) | Author: Marwan | Status: UNTESTED
 // Called by qte_after_transition when a quote moves to Negotiated (transition "Negotiate").
 // Creates the negotiation clone (Draft): Subject = <parent subject>-Clone-V<n> (n = existing children of the parent + 1),
 // Parent_Quote = parent, same Deal / Account / Contact / Payment Terms / Quote_Base_No / Version_No / quote discount and all lines
@@ -84,6 +84,26 @@ clone.put("Quote_Base_No",parent.get("Quote_Base_No"));
 clone.put("Version_No",parent.get("Version_No"));
 clone.put("Discount",ifnull(parent.get("Discount"),0));
 clone.put("Quote_Stage","Draft");
+// M-15: Deal type + tender additional costs are copied to the clone (never to SO / PO)
+clone.put("Opportunity_Type",parent.get("Opportunity_Type"));
+costs = List();
+for each  c in ifnull(parent.get("Additional_Costs"),List())
+{
+	c_row = Map();
+	if(c.get("Cost_Type") != null)
+	{
+		ct_ref = Map();
+		ct_ref.put("id",c.get("Cost_Type").get("id").toString());
+		c_row.put("Cost_Type",ct_ref);
+	}
+	c_row.put("Amount",c.get("Amount"));
+	c_row.put("Additional_Notes",c.get("Additional_Notes"));
+	costs.add(c_row);
+}
+if(costs.size() > 0)
+{
+	clone.put("Additional_Costs",costs);
+}
 clone.put("Quoted_Items",lines);
 data_list = List();
 data_list.add(clone);

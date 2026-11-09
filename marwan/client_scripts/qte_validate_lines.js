@@ -1,4 +1,4 @@
-// Task: M-10 (+ M-13 clone lock) | Author: Marwan | Status: TESTED
+// Task: M-10 (+ M-13 clone lock, + M-15 Tender List Price) | Author: Marwan | Status: UNTESTED
 // Client Script: Quotes, layout Standard, Create page (qte_validate_lines), Edit page (qte_validate_lines_edit), Clone page (qte_validate_lines_clone), Page Event onSave.
 // Validation rules cannot use Quoted Items fields (Observed) -> the below-cost guard runs here. UI only (API / import not covered).
 // Per line: Markup % >= 0 and Discount <= (Selling Unit Price - List Price) x Quantity, Selling Unit Price = List Price x (1 + Markup % / 100).
@@ -31,6 +31,7 @@ try {
     // (page rows have no line id — Observed: row.id undefined — so lines cannot be matched to the saved record by id)
     var parentQuote = ZDK.Page.getField('Parent_Quote').getValue();
     var parentId = parentQuote ? String(pick(parentQuote, ['id'])) : '';
+    var isTender = String(ZDK.Page.getField('Opportunity_Type').getValue() || '') === 'Tender';
     if (parentId) {
         var parent = ZDK.Apps.CRM.Quotes.fetchById(parentId);
         var parentRows = pick(parent, ['Quoted_Items', '_Quoted_Items']);
@@ -54,7 +55,8 @@ try {
                 }
                 return; // line added from a BoM: no parent line to compare
             }
-            if (Math.abs((Number(pick(r, ['List_Price'])) || 0) - (Number(pick(p, ['List_Price', '_List_Price'])) || 0)) > 0.005) {
+            // M-15: on a Tender quote List Price is set by the server (base cost x tender uplift) -> not compared
+            if (!isTender && Math.abs((Number(pick(r, ['List_Price'])) || 0) - (Number(pick(p, ['List_Price', '_List_Price'])) || 0)) > 0.005) {
                 lockErrors.push('Line ' + (i + 1) + ': List Price (cost) is locked.');
             }
             if (Math.abs((Number(pick(r, ['Vendor_Unit_Price'])) || 0) - (Number(pick(p, ['Vendor_Unit_Price', '_Vendor_Unit_Price'])) || 0)) > 0.005) {

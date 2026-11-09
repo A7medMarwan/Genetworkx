@@ -1,6 +1,6 @@
 string standalone.qte_clone_guard(string quote_id)
 {
-// Task: M-13 | Author: Marwan | Status: TESTED
+// Task: M-13 (+ M-15: List Price not checked on Tender quotes) | Author: Marwan | Status: UNTESTED
 // Server guard for negotiation clones (Client Script = UI only). Called by qte_evaluate_approval on every Draft save.
 // Clone = quote with Parent_Quote. Per line matched to the parent line (same Product + Source BoM):
 //   Vendor, Vendor_Unit_Price, List_Price (cost) changed -> restored from the parent (vendor / cost locked, M-13);
@@ -23,6 +23,7 @@ if(quote.get("Parent_Quote") == null)
 	return "not a clone";
 }
 parent_id = quote.get("Parent_Quote").get("id").toString();
+is_tender = ifnull(quote.get("Opportunity_Type"),"") == "Tender";
 p_resp = invokeurl
 [
 	url :"https://www.zohoapis.com/crm/v6/Quotes/" + parent_id
@@ -67,7 +68,8 @@ for each  line in ifnull(quote.get("Quoted_Items"),List())
 	pl = parent_lines.get(c_key);
 	if(pl != null)
 	{
-		if(ifnull(line.get("List_Price"),0).toDecimal() != ifnull(pl.get("List_Price"),0).toDecimal())
+		// M-15: on a Tender quote List Price = base cost x (1 + uplift), set by qte_apply_tender_uplift from the locked vendor fields
+		if(!is_tender && ifnull(line.get("List_Price"),0).toDecimal() != ifnull(pl.get("List_Price"),0).toDecimal())
 		{
 			row.put("List_Price",pl.get("List_Price"));
 			restored.add("Line " + line_no + " List Price");

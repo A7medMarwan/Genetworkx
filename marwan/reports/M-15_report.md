@@ -50,3 +50,26 @@ Q1 → (a) Tender layout · Q2 → uplift on List Price, recalculated from the B
 3. Layout rule: Opportunity Type is Tender → show the Additional Costs section.
 4. `qte_create_from_boms` writes Opportunity_Type from the Deal; `qte_create_negotiation_clone` copies Opportunity_Type + Additional_Costs.
 5. Uplift on every Draft save (in `qte_evaluate_approval`, after the clone guard): base line cost = Vendor_Unit_Price × Purchase_Qty ÷ Quantity (= BoM Line_Cost ÷ Qty, FIELD_DICTIONARY §7 "List Price = effective unit cost incl. waste + tender uplift"); uplift % = Σ Amount ÷ Σ (base × Quantity); List Price = base × (1 + uplift). Recomputed from the base each time → never applied twice.
+
+## Built (2026-11-09)
+| Item | Type | Actual API name | Notes |
+|---|---|---|---|
+| Opportunity Type | field (Quotes, Pick List, same Global Set as Deals) | `Opportunity_Type` | Section System Info, RO for non-Admin. Written by `qte_create_from_boms` from the Deal; copied by `qte_create_negotiation_clone`. |
+| Additional Costs | subform (Quotes, own section) | `Additional_Costs` | Cost Type (Lookup → Cfg_Cost_Types, Req) `Cost_Type` · Amount (Currency, Req) `Amount` · Additional Notes (Single Line 255) `Additional_Notes`. Max rows 10; Quoted Items max rows 200 → 190 (Zoho: max 200 rows over all subforms of a module — Observed). |
+| LRQuotesTender | layout rule (Quotes) | `LRQuotesTender` | Opportunity Type is Tender → show section Additional Costs. Works (Observed). |
+| qte_apply_tender_uplift | function (standalone, `string quote_id`) | `qte_apply_tender_uplift` | Tender only. base = Vendor_Unit_Price × Purchase_Qty ÷ Quantity; uplift = Σ Amount ÷ Σ (base × Quantity); List_Price = base × (1 + uplift), round 2; PUT v6 with `"trigger": []`. Vendor_Unit_Price unchanged. Code: `src/deluge/qte_apply_tender_uplift.dg`. |
+| qte_evaluate_approval | function — changed | | Tender quote → `qte_apply_tender_uplift` after the clone guard, quote read again, then margins. |
+| qte_create_from_boms / qte_create_negotiation_clone | functions — changed | | Opportunity_Type written / copied; the clone also copies the Additional_Costs rows. |
+| qte_clone_guard / qte_validate_lines | function / Client Script — changed | | On a Tender quote List Price is not compared with the parent (it is set by the uplift from the locked vendor fields). |
+
+## Deviations from the task
+- **Opportunity Type field on Quotes** (not in FIELD_DICTIONARY §7) — Eid's Q3 decision; to be added to the dictionary.
+- **Notes column = `Additional_Notes`** — Zoho refuses the reserved label "Notes" (as on BoMs).
+- **Quoted Items row limit 190** (was 200) — Zoho allows 200 rows over all subforms of a module; Additional Costs = 10. Numbers to confirm (Q4).
+
+## Tests
+| Test ID | Result | Note |
+|---|---|---|
+| M15-T1 | PASS | TEST M12 Tender Deal → BoM Switch 10 × 2,650 + Cable 10 (waste 10 %) × 100 → `QT-2026-0042-V2`, Opportunity Type Tender, Additional Costs shown. Additional Costs: Customs 2,760 (= 10 % of 27,600 item cost) → Switch List Price 2,650 → **2,915.00**, Cable 110 → **121.00** (+10 % each); Selling 4,081.00 / 169.40 (Markup 40); Margin Reduction 0, Effective Margin 40. |
+
+4. **Q4 — row limits:** Quoted Items 190 + Additional Costs 10 (Zoho max 200 per module). OK?
