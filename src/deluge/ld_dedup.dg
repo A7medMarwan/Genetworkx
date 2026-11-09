@@ -1,15 +1,18 @@
 void automation.ld_dedup(Int lead_id)
 {
-	// Task: A-11 | Author: Ammar | Status: TESTED 2026-11-08 (A11-T1/T2/T3: Contact target, domain, Mobile, import with the automation option ticked); Task Due_Date open (report Question 1)
+	// Task: A-11 | Author: Ammar | Status: TESTED 2026-11-09 (Due_Date, Accounts.Phone, Accounts.Website equals, Email case, Owner change); the Contacts-domain COQL check is NOT RUN (COQL answers 401 on conn_crm, report Question 1). A11-T1/T2/T3 PASS.
 	// Called by workflow WF_Leads_Create_Dedup (Create only, all channels: manual, import, web form, API).
 	// Match order (A-11 Clarifications): Email (lower case) -> Mobile (E.164) -> domain (email domain or Company_Domain, free domains skipped).
-	// Searched: Email + Mobile in Leads and Contacts; domain in Leads (Company_Domain) and Accounts (Website). FIRST match wins; Leads = not Converted, not the new lead itself.
-	// NOT BUILT (sources do not say which field): Mobile against Accounts (Accounts have Phone, no Mobile), domain against Contacts. See report Questions 4.
-	// On match: Note on the existing record, Task for its owner (Due_Date NOT set - "next working day" is open, report Question 1),
-	//           new lead -> Lead_Status = Non-Qualified, Non_Qualified_Reason = Duplicate, Owner = existing owner, shr_gov_log_event.
+	// Searched (A-11_answers Q4): Email -> Leads, Contacts. Mobile -> Leads.Mobile, Contacts.Mobile, Accounts.Phone. Domain -> Leads.Company_Domain, Accounts.Website (equals, Website holds only the domain - Eid 2026-11-08),
+	//   Contacts: Email ends with @domain (COQL, Zoho search has no ends_with). FIRST match wins; Leads = not Converted, not the new lead itself, not a lead already marked Duplicate.
+	// On match: Note on the existing record, Task for its owner (Due_Date = next working day), new lead -> Lead_Status = Non-Qualified, Non_Qualified_Reason = Duplicate, Owner = existing owner, shr_gov_log_event.
+	// Due_Date (A-11_answers Q1): shr_bh_add_hours(<today> 23:59:00, 0.02) -> after closing time -> next working day at opening time, date part only. 0.02 h = 1 minute is a TECHNICAL step
+	//   (shr_bh_add_hours returns the start unchanged for 0 hours), not a business value. If the result equals the start (function could not read the business hours) the Task gets no Due_Date.
 	// No match -> nothing. Loop guard: a lead already Non-Qualified / Duplicate is skipped.
 	// default_country "+20": given in the task text; no Cfg_Settings key. Free domains: shr_get_setting("Free_Email_Domains") (comma separated).
-	// Observed: Note + Task on a Contact target, Lead update, Governance_Log row. NOT VERIFIED: Email search ignoring upper/lower case; "Website:contains:" (Accounts); Task on a Lead target (Who_Id); the Owner change (same owner in the tests); Task on a Lead / Account target (What_Id + $se_module - being retested after the Who_Id version failed on a Lead).
+	// Observed 2026-11-08: Note + Task on a Contact target (Who_Id) and on a Lead target (What_Id + $se_module), Lead update, Governance_Log row.
+	// Observed 2026-11-09: Due_Date (Mon -> Tue), Accounts.Phone + Accounts.Website matches (Note + Task on an Account), Email upper-case vs Contact, Owner = existing owner.
+	// NOT VERIFIED: Thursday -> Sunday Due_Date; the Contacts-domain COQL check (401 = scope of conn_crm).
 	lead = zoho.crm.getRecordById("Leads",lead_id.toLong());
 	if(lead == null || lead.get("id") == null)
 	{
@@ -57,7 +60,8 @@ void automation.ld_dedup(Int lead_id)
 		{
 			dom = dom.substring(4);
 		}
-		if(dom != "")
+		// only plain domain characters (the domain goes into a COQL query)
+		if(dom != "" && dom.matches("[a-z0-9.-]+"))
 		{
 			if(!free_list.contains(dom))
 			{
@@ -100,6 +104,17 @@ void automation.ld_dedup(Int lead_id)
 		c4.put("module","Contacts");
 		c4.put("criteria",mob_criteria);
 		checks.add(c4);
+		// Accounts keep the number in Phone (A-08, E.164)
+		phone_criteria = "(Phone:equals:" + mobile_raw + ")";
+		if(mobile_e164 != mobile_raw)
+		{
+			phone_criteria = "((Phone:equals:" + mobile_raw + ")or(Phone:equals:" + mobile_e164 + "))";
+		}
+		c7 = Map();
+		c7.put("by","Mobile");
+		c7.put("module","Accounts");
+		c7.put("criteria",phone_criteria);
+		checks.add(c7);
 	}
 	for each d in domains
 	{
@@ -108,11 +123,19 @@ void automation.ld_dedup(Int lead_id)
 		c5.put("module","Leads");
 		c5.put("criteria","(Company_Domain:equals:" + d + ")");
 		checks.add(c5);
+		// Accounts.Website holds only the domain (lower case, no www) - Eid 2026-11-08
 		c6 = Map();
 		c6.put("by","Domain");
 		c6.put("module","Accounts");
-		c6.put("criteria","(Website:contains:" + d + ")");
+		c6.put("criteria","(Website:equals:" + d + ")");
 		checks.add(c6);
+		// Contacts: Email ends with @domain -> COQL
+		c8 = Map();
+		c8.put("by","Domain");
+		c8.put("module","Contacts");
+		c8.put("kind","coql");
+		c8.put("criteria","select id, Full_Name, Owner from Contacts where Email like '%@" + d + "'");
+		checks.add(c8);
 	}
 	// ---- find the first match ----
 	match_id = "";
@@ -124,7 +147,31 @@ void automation.ld_dedup(Int lead_id)
 	{
 		if(match_id == "")
 		{
-			found = zoho.crm.searchRecords(chk.get("module"),chk.get("criteria"));
+			found = List();
+			if(ifnull(chk.get("kind"),"") == "coql")
+			{
+				coql_body = Map();
+				coql_body.put("select_query",chk.get("criteria"));
+				coql_resp = invokeurl
+				[
+					url :"https://www.zohoapis.com/crm/v6/coql"
+					type :POST
+					parameters:coql_body.toString()
+					connection:"conn_crm"
+				];
+				if(coql_resp != null && coql_resp.toString().trim().startsWith("{"))
+				{
+					found = coql_resp.get("data");
+				}
+				else
+				{
+					info "ld_dedup: COQL gave no data: " + ifnull(coql_resp,"").toString();
+				}
+			}
+			else
+			{
+				found = zoho.crm.searchRecords(chk.get("module"),chk.get("criteria"));
+			}
 			if(found != null)
 			{
 				for each rec in found
@@ -146,10 +193,18 @@ void automation.ld_dedup(Int lead_id)
 						match_id = rec_id;
 						match_module = chk.get("module");
 						match_by = chk.get("by");
+						// Owner comes as {id, name} from search; COQL may give a map or the id text
 						owner_map = rec.get("Owner");
 						if(owner_map != null)
 						{
-							match_owner = ifnull(owner_map.get("id"),"").toString();
+							if(owner_map.toString().trim().startsWith("{"))
+							{
+								match_owner = ifnull(owner_map.get("id"),"").toString();
+							}
+							else
+							{
+								match_owner = owner_map.toString().trim();
+							}
 						}
 						if(match_module == "Accounts")
 						{
@@ -189,9 +244,24 @@ void automation.ld_dedup(Int lead_id)
 	note.put("$se_module",match_module);
 	note_res = zoho.crm.createRecord("Notes",note);
 	info note_res;
-	// ---- 2) follow-up Task for the existing record's owner (Due_Date: open, report Question 1) ----
+	// ---- 2) follow-up Task for the existing record's owner, due the next working day ----
+	due_start = today + " 23:59:00";
+	due_result = standalone.shr_bh_add_hours(due_start,0.02);
+	due_date = "";
+	if(due_result != "" && due_result != due_start && due_result.length() >= 10)
+	{
+		due_date = due_result.subString(0,10);
+	}
+	else
+	{
+		info "ld_dedup: next working day not available, Task without Due_Date: " + due_result;
+	}
 	task = Map();
 	task.put("Subject","Follow up duplicate inquiry");
+	if(due_date != "")
+	{
+		task.put("Due_Date",due_date);
+	}
 	if(match_owner != "")
 	{
 		task.put("Owner",match_owner);

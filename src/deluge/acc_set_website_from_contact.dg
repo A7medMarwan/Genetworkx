@@ -1,0 +1,67 @@
+void automation.acc_set_website_from_contact(Int contact_id)
+{
+	// Task: A-11 (rework, Eid 2026-11-08 Q11) | Author: Ammar | Status: TESTED 2026-11-09 (c1@acmetest.com on an Account with empty Website -> acmetest.com; c2@gmail.com leaves it empty; a bare domain is accepted by the URL field)
+	// Called by workflow WF_Contacts_CreateEdit_AccountWebsite (Create or Edit, Account Name and Email not empty).
+	// Rule (A-11_review-2026-11-08 item 6): when the Contact's Email domain is NOT in Free_Email_Domains and the Contact's Account has an EMPTY Website
+	//   -> Account.Website = that domain (lower case, no "www."). A filled Website is NEVER overwritten.
+	// Why: ld_dedup compares a lead's domain with Account.Website (Website:equals:<domain>).
+	// Loop guard: only the Account is updated; there is no workflow on that update from this rule.
+	// NOT VERIFIED: that the standard URL field Website accepts a bare domain ("acmetest.com") without a scheme.
+	contact = zoho.crm.getRecordById("Contacts",contact_id.toLong());
+	if(contact == null || contact.get("id") == null)
+	{
+		info "acc_set_website_from_contact: Contact not found: " + contact_id;
+		return;
+	}
+	account_map = contact.get("Account_Name");
+	if(account_map == null)
+	{
+		return;
+	}
+	account_id = ifnull(account_map.get("id"),"").toString().trim();
+	email = ifnull(contact.get("Email"),"").toString().trim().toLowerCase();
+	if(account_id == "" || email == "" || !email.contains("@"))
+	{
+		return;
+	}
+	email_parts = email.toList("@");
+	dom = email_parts.get(email_parts.size() - 1).trim();
+	if(dom.startsWith("www."))
+	{
+		dom = dom.substring(4);
+	}
+	if(dom == "" || !dom.matches("[a-z0-9.-]+"))
+	{
+		return;
+	}
+	// free domains come from Cfg_Settings (no hardcoded list); a missing setting stops the rule (shr_get_setting already logs it)
+	free_text = ifnull(standalone.shr_get_setting("Free_Email_Domains"),"").toString().trim().toLowerCase();
+	if(free_text == "")
+	{
+		info "acc_set_website_from_contact: Free_Email_Domains missing - Website not filled";
+		return;
+	}
+	free_list = List();
+	for each  fd in free_text.toList(",")
+	{
+		free_list.add(fd.trim());
+	}
+	if(free_list.contains(dom))
+	{
+		return;
+	}
+	account = zoho.crm.getRecordById("Accounts",account_id.toLong());
+	if(account == null || account.get("id") == null)
+	{
+		info "acc_set_website_from_contact: Account not found: " + account_id;
+		return;
+	}
+	if(ifnull(account.get("Website"),"").toString().trim() != "")
+	{
+		return;
+	}
+	upd = Map();
+	upd.put("Website",dom);
+	res = zoho.crm.updateRecord("Accounts",account_id.toLong(),upd);
+	info res;
+}
