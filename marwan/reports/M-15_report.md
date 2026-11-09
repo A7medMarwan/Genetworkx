@@ -31,3 +31,12 @@ Q1 → (a) Tender layout · Q2 → uplift on List Price, recalculated from the B
 - Every later Blueprint change (as in M-12, M-13, M-16) would have to be done **twice**.
 
 3. **Q3 — keep (a) with the cloned Blueprint and copies above, or switch to (b)?** **(b) — Marwan's proposal:** Additional Costs subform on the **Standard** layout, **shown / hidden by a Client Script** (Create / Edit / Clone / Detail pages, on load and when Deal Name changes) from the Deal's Opportunity Type — visible only for Tender. Server side: the uplift runs only when the Deal is Tender (rows on a non-Tender quote are ignored). One Blueprint, no copies. Not Verified: hiding a **subform** with ZDK (`ZDK.Page.getField(...).setVisibility`) — first build step = small test, report before the uplift. API / import do not run Client Scripts, but the server check covers the price. Recommendation: **(b)**.
+
+### Q3 feasibility test — hiding a subform with a Client Script (Observed 2026-11-09, test script on Quotes Edit page, onLoad)
+| Call | Result |
+|---|---|
+| `ZDK.Page.getSubform("Quoted_Items").setVisibility(false)` | Error "setVisibility is not a function" |
+| `ZDK.Page.getField("Quoted_Items").setVisibility(false)` | Error **"visibility action cannot be applied for subform"** |
+| `ZDK.Page.getSubform("Quoted_Items").getField("Markup_Percent").setVisibility(false)` | **Works** — the Markup % column is hidden |
+
+→ A whole subform **cannot** be hidden; only its **columns** can. Option (b) with a Client Script therefore hides every Additional Costs column on non-Tender quotes, but the subform title and an empty grid stay visible (put it in its own section "Additional Costs (Tender only)"). Still one Blueprint. The test script was removed after the test.
