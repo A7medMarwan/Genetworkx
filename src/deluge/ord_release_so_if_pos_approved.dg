@@ -1,0 +1,55 @@
+string standalone.ord_release_so_if_pos_approved(String so_id)
+{
+// Task: G-05 | Author: Gad | Status: TESTED 2026-11-09 (G05-T1, G05-T2)
+// "When all POs of an SO are Approved (or SO has none) -> SO Status Draft" (gad/tasks/G-05.md).
+// Called by ord_po_after_transition (after a PO Approve) and by ord_create_sales_order (SO without Goods lines = no POs).
+// Moves the SO Waiting for POs -> Draft with the Blueprint transition "POs Approved" through shr_bp_transition
+// (updateRecord on Status is refused: RECORD_IN_BLUEPRINT). Probe P1/P3 2026-11-09: the API runs the transition, After runs too.
+// POs with Status "Cancelled - Edited" are ignored (they belong to an edited quote, G-09).
+// Returns: "RELEASED" / "WAITING: <POs not Approved>" / "SKIP: <reason>" / shr_bp_transition text / "ERROR: ...".
+sid = ifnull(so_id,"").trim();
+if(sid == "")
+{
+	return "ERROR: so_id is required";
+}
+so = zoho.crm.getRecordById("Sales_Orders",sid.toLong());
+if(so == null || so.get("id") == null)
+{
+	return "ERROR: Sales Order not found: " + sid;
+}
+so_status = ifnull(so.get("Status"),"");
+if(so_status != "Waiting for POs")
+{
+	return "SKIP: Sales Order Status is " + so_status;
+}
+// Every PO of this SO must be Approved. Status is read per record (getRecordById), not from the search result.
+not_ready = List();
+found = zoho.crm.searchRecords("Purchase_Orders","(Related_Sales_Order:equals:" + sid + ")");
+if(found != null)
+{
+	for each  hit in found
+	{
+		if(hit.get("id") != null)
+		{
+			po = zoho.crm.getRecordById("Purchase_Orders",hit.get("id").toLong());
+			po_status = ifnull(po.get("Status"),"");
+			if(po_status != "Approved" && po_status != "Cancelled - Edited")
+			{
+				not_ready.add(ifnull(po.get("Subject"),hit.get("id").toString()) + " (" + po_status + ")");
+			}
+		}
+	}
+}
+if(not_ready.size() > 0)
+{
+	return "WAITING: " + not_ready.toString();
+}
+// shr_bp_transition logs BP_Transition in Governance_Log on success (A-16).
+res = standalone.shr_bp_transition("Sales_Orders",sid,"POs Approved",Map());
+if(res != "OK")
+{
+	info "ord_release_so_if_pos_approved: " + sid + " -> " + res;
+	return res;
+}
+return "RELEASED";
+}

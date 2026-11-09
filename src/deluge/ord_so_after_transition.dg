@@ -1,0 +1,53 @@
+void automation.ord_so_after_transition(Int so_id, String step)
+{
+// Task: G-05 | Author: Gad | Status: TESTED 2026-11-09 (G05-T1, G05-T2)
+// Automation function. Arguments: so_id = Sales Orders > Sales Order Id; step = text typed in each transition's argument mapping
+// (Probe P3 2026-11-09: a typed static value arrives). Needed because two transitions end in Draft (SM Reject, Accountant Reject).
+// Called from the After of the BP_Sales_Orders_Status transitions:
+//   Submit -> "Submit" · Sales Manager Approve -> "SM_Approve" · Sales Manager Reject -> "SM_Reject"
+//   Accountant Approve -> "Confirm" · Accountant Reject -> "Acc_Reject"
+// NOT attached to "POs Approved" (run only by ord_release_so_if_pos_approved; shr_bp_transition already logs BP_Transition).
+// Only logs (SHARED_FUNCTIONS rule: every approval / reject is logged). SO Confirmed -> Books + Closed Won = G-06, not here.
+if(so_id == null)
+{
+	return;
+}
+clean_step = ifnull(step,"").trim();
+event_type = "";
+if(clean_step == "Submit")
+{
+	event_type = "SO_Submit";
+}
+else if(clean_step == "SM_Approve")
+{
+	event_type = "SO_SM_Approve";
+}
+else if(clean_step == "SM_Reject")
+{
+	event_type = "SO_SM_Reject";
+}
+else if(clean_step == "Confirm")
+{
+	event_type = "SO_Confirmed";
+}
+else if(clean_step == "Acc_Reject")
+{
+	event_type = "SO_Accountant_Reject";
+}
+if(event_type == "")
+{
+	info "ord_so_after_transition: unknown step '" + clean_step + "' on " + so_id;
+	return;
+}
+so = zoho.crm.getRecordById("Sales_Orders",so_id.toLong());
+if(so == null || so.get("id") == null)
+{
+	info "ord_so_after_transition: SO not found: " + so_id;
+	return;
+}
+after_map = Map();
+after_map.put("Status",ifnull(so.get("Status"),""));
+after_map.put("step",clean_step);
+after_map.put("Grand_Total",so.get("Grand_Total"));
+standalone.shr_gov_log_event("Sales_Orders",so_id.toString(),event_type,ifnull(so.get("Subject"),""),null,after_map);
+}
