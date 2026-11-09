@@ -1,4 +1,4 @@
-// Task: M-10 (+ M-13 clone lock, + M-15 Tender List Price) | Author: Marwan | Status: UNTESTED
+// Task: M-10 (+ M-13 clone lock, + M-15 Tender List Price) | Author: Marwan | Status: TESTED
 // Client Script: Quotes, layout Standard, Create page (qte_validate_lines), Edit page (qte_validate_lines_edit), Clone page (qte_validate_lines_clone), Page Event onSave.
 // Validation rules cannot use Quoted Items fields (Observed) -> the below-cost guard runs here. UI only (API / import not covered).
 // Per line: Markup % >= 0 and Discount <= (Selling Unit Price - List Price) x Quantity, Selling Unit Price = List Price x (1 + Markup % / 100).

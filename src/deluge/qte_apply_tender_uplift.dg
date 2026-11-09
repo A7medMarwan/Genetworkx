@@ -1,6 +1,6 @@
 string standalone.qte_apply_tender_uplift(string quote_id)
 {
-// Task: M-15 | Author: Marwan | Status: UNTESTED
+// Task: M-15 | Author: Marwan | Status: TESTED
 // Called by qte_evaluate_approval on every Draft save (after the clone guard). Only for Opportunity_Type = Tender.
 // Tender additional costs go inside the price, not as lines (CRM_DESIGN_SPEC §7, FIELD_DICTIONARY §7: List Price = effective unit
 // cost incl. waste + tender uplift):

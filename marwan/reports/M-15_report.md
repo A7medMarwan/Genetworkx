@@ -1,5 +1,5 @@
 # Report — M-15 — Tender Additional Costs on Quote
-Developer: Marwan · Date: 2026-11-09 · Status: In Progress (building — Q3 answered)
+Developer: Marwan · Date: 2026-11-09 · Status: Review
 
 ## First step (Clarification): 2nd subform on Quotes + shown only for Tender
 | Check | Result (Observed 2026-11-08) |
@@ -71,5 +71,13 @@ Q1 → (a) Tender layout · Q2 → uplift on List Price, recalculated from the B
 | Test ID | Result | Note |
 |---|---|---|
 | M15-T1 | PASS | TEST M12 Tender Deal → BoM Switch 10 × 2,650 + Cable 10 (waste 10 %) × 100 → `QT-2026-0042-V2`, Opportunity Type Tender, Additional Costs shown. Additional Costs: Customs 2,760 (= 10 % of 27,600 item cost) → Switch List Price 2,650 → **2,915.00**, Cable 110 → **121.00** (+10 % each); Selling 4,081.00 / 169.40 (Markup 40); Margin Reduction 0, Effective Margin 40. |
+| Clone copies costs | PASS | `QT-2026-0042-V2` → Submit → Send → Negotiate → `QT-2026-0042-V2-Clone-V1`: Opportunity Type Tender, Additional Costs Customs 2,760, List Price 2,915 / 121, Grand Total 42,504. |
+| M15-T2 | PASS | Clone → Submit → Send → acceptance (Signed Quote + file → flag set by G-03 `qte_set_acceptance_flag`) → Accept → Convert › Sales Order: Ordered Items = 2 lines (Switch, Cable), **no additional-cost line and no Additional Costs section**. |
 
 4. **Q4 — row limits:** Quoted Items 190 + Additional Costs 10 (Zoho max 200 per module). OK?
+
+## Finding for Eid / Gad (Observed 2026-11-09, not an M-15 change)
+The native **Convert › Sales Order** copies the line **List Price** (= cost incl. tender uplift: Switch 2,915, Cable 121) and the SO **Amount = Qty × List Price** (29,150 / 1,210) — i.e. the SO shows the **cost**, not the selling price (quote Selling 4,081 / 169.40, Grand Total 42,504). Selling Unit Price / Markup are quote-only fields. Whoever owns the SO (G-03 / G-04, Gad) should decide how the SO gets the selling price; POs keep using Vendor_Unit_Price (unchanged).
+
+## Test records (not deleted)
+Deal `TEST M12 Tender Deal`, its BoM (Switch + Cable), `QT-2026-0042-V1/V2` (Tender), `QT-2026-0042-V2-Clone-V1` (Accepted), its Sales Order (Waiting for POs).

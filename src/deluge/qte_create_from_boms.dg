@@ -1,6 +1,6 @@
 string standalone.qte_create_from_boms(string deal_id, string bom_ids)
 {
-// Task: M-11 (+ M-15 Opportunity_Type) | Author: Marwan | Status: UNTESTED
+// Task: M-11 (+ M-15 Opportunity_Type) | Author: Marwan | Status: TESTED
 // Called by the Kiosk of BTN_Deals_CreateQuote (selected Completed BoMs of the Deal).
 // bom_ids: the selected BoM ids — comma-separated text or a JSON list text (Kiosk format Not Verified).
 // One Quote (Draft) with the lines of every selected BoM. Naming: Quote_Base_No = QT-<year of the deal's first quote>-<Deal_No>,
