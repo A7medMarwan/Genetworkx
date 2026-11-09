@@ -1,5 +1,5 @@
 # Report — M-15 — Tender Additional Costs on Quote
-Developer: Marwan · Date: 2026-11-08 · Status: In Progress — **stopped after the first step (question for Eid)**
+Developer: Marwan · Date: 2026-11-09 · Status: In Progress — waiting for Eid (Q3: Tender layout needs a 2nd Blueprint)
 
 ## First step (Clarification): 2nd subform on Quotes + shown only for Tender
 | Check | Result (Observed 2026-11-08) |
@@ -16,3 +16,18 @@ Nothing built (task: "If not allowed → stop and ask Eid").
    - **(c)** an Opportunity Type field on Quotes (copied from the Deal) + layout rule — a field not in FIELD_DICTIONARY §7.
    Recommendation: (a) — matches "Tender layout only" in FIELD_DICTIONARY / UX_LAYOUT_STANDARD.
 2. **Which line field gets the uplift?** The task says "line Unit_Cost × (1 + uplift)", but FIELD_DICTIONARY §7 has no Unit_Cost line field: the line cost is **List Price** (BoM cost) and Vendor_Unit_Price stays for the PO. Proposal: uplift written into List Price (so Selling Unit Price / Amount follow), Vendor_Unit_Price unchanged. Also: uplift recalculated on every Draft save from the BoM cost, so it is not applied twice — OK?
+
+## Answers received (marwan/reviews/M-15_answers-2026-11-08.md)
+Q1 → (a) Tender layout · Q2 → uplift on List Price, recalculated from the BoM cost on every Draft save.
+
+## New finding before building (Observed 2026-11-09) → Q3
+- **A Blueprint belongs to one layout:** `BP_Quotes_Status` shows "Module: Quotes | Layout: Standard | Field: Quote Stage" with no way to add a layout. Zoho's way to cover another layout is **More › Clone** onto that layout ([Zoho help: Clone Blueprint](https://help.zoho.com/portal/kb/articles/cloning-blueprint)); a Blueprint attached to several layouts at once is not documented.
+- So a quote on a "Tender" layout would be **outside BP_Quotes_Status** (no Submit / Approve / Send / Negotiate / Accept / Supersede / Close Lost) unless we add, on the Tender layout:
+  1. a clone of BP_Quotes_Status (all transitions, criteria, owners, During, After),
+  2. copies of the Client Scripts `qte_validate_lines` (Create / Edit / Clone) and `qte_submit_gate`,
+  3. the layout rules LRQuotesAcceptance and LRQuotesCustomerPO,
+  4. the Tender layout on the buttons (Add Item via BoM),
+  5. the layout choice in `qte_create_from_boms` and `qte_create_negotiation_clone`.
+- Every later Blueprint change (as in M-12, M-13, M-16) would have to be done **twice**.
+
+3. **Q3 — keep (a) with the cloned Blueprint and copies above, or switch to (b)?** (b) = Additional Costs subform on the Standard layout for every quote; the uplift runs only when the Deal's Opportunity Type is Tender; on a non-Tender quote the subform is ignored and the save shows a warning if it has rows. (b) needs no second Blueprint. Recommendation: **(b)** — one process to maintain.
