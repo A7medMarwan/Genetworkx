@@ -1,0 +1,186 @@
+void automation.ld_sla_check(Int lead_id)
+{
+	// Task: A-12 | Author: Ammar | Status: TESTED 2026-11-09 (Date workflow reclaim of TEST_A12_1 and TEST_A12_3 with a Task only, owner Ahmed marwan -> his Reporting To GNetworkx, Governance_Log row). NOT RUN: manager fallback (no Reporting To), notification email, Emails / Meetings with data.
+	// Called by workflow WF_Leads_DateSLA_Check (Leads, Date/Time on SLA_Due_At, on the date, Once).
+	// If the owner has no Call / Meeting / Email on the lead created after Assigned_At -> reclaim: owner = rep's Reporting To (else first active Sales_Manager),
+	// Lead_Status = SLA Breached - Pending Reallocation, notify rep + manager (shr_notify), log (shr_gov_log_event). Tasks do NOT count.
+	// Stale trigger (A12-T3): if SLA_Due_At is still in the future (owner changed, ld_set_sla moved it) -> do nothing.
+	// "Owner unchanged since Assigned_At" is guaranteed by ld_set_sla: every owner change rewrites Assigned_At / SLA_Due_At, so only the current pair can be due.
+	// Reclaim changes the Owner -> ld_set_sla runs again for the manager (new Assigned_At / SLA_Due_At): "every reassignment restarts the SLA".
+	// Role name "Sales_Manager" is the one written in the A-12 Clarifications (same as shr_role_emails callers); not a business number.
+	// Observed 2026-11-09 (first run, lead 7668347000001237209): Calls and Events related lists answer 204 (no records); the Emails related list answers 200 with a shape that is not a list -> "for each" failed (get / BIGINT). Guarded above; Emails are NOT counted until the shape is known.
+	// NOT VERIFIED (each one needs a small test, see the report):
+	//   - related lists "Calls", "Events" (Meetings) and "Emails" of a Lead through getRelatedRecords, and the Owner / Created_Time keys in them (Emails especially);
+	//   - Users API GET /crm/v6/users/{id} returns "Reporting_To" {id, name};
+	//   - Owner can be written as a plain user id with updateRecord;
+	//   - Created_Time vs Assigned_At compare by the first 19 characters (same offset, both read through the API).
+	lead = zoho.crm.getRecordById("Leads",lead_id.toLong());
+	if(lead == null || lead.get("id") == null)
+	{
+		info "ld_sla_check: Lead not found: " + lead_id;
+		return;
+	}
+	owner_map = lead.get("Owner");
+	assigned_text = ifnull(lead.get("Assigned_At"),"").toString().trim();
+	due_text = ifnull(lead.get("SLA_Due_At"),"").toString().trim();
+	if(owner_map == null || assigned_text == "" || due_text == "")
+	{
+		info "ld_sla_check: owner, Assigned_At or SLA_Due_At is empty, nothing changed";
+		return;
+	}
+	if(due_text.subString(0,19).toTime("yyyy-MM-dd'T'HH:mm:ss") > zoho.currenttime)
+	{
+		return;
+	}
+	owner_id = owner_map.get("id").toString();
+	owner_name = ifnull(owner_map.get("name"),"").toString();
+	assigned_time = assigned_text.subString(0,19).toTime("yyyy-MM-dd'T'HH:mm:ss");
+	// ---- contact activity by the owner after Assigned_At (Call, Meeting, Email) ----
+	has_activity = false;
+	related_modules = {"Calls","Events","Emails"};
+	for each  rel in related_modules
+	{
+		rows = zoho.crm.getRelatedRecords(rel,"Leads",lead_id.toLong());
+		if(rows != null && !has_activity)
+		{
+			rows_text = rows.toString().trim();
+			if(!rows_text.startsWith("["))
+			{
+				// Observed 2026-11-09 (Console of this function): the "Emails" related list answers 200 with something that is NOT a list of records,
+				// and "for each" over it failed at r.get("Owner"). Its shape is not known -> not counted, raw answer written to the log to read the shape.
+				// Observed 2026-11-09: no records (204) -> empty text (nothing to log). Emails -> {"email_related_list":[]} (a Map with the key email_related_list; item fields still unknown).
+				if(rows_text != "")
+				{
+					if(rows_text.length() > 600)
+					{
+						rows_text = rows_text.subString(0,600);
+					}
+					info "ld_sla_check: related list " + rel + " is not a list, NOT counted. Shape to verify: " + rows_text;
+				}
+			}
+			else
+			{
+				for each  r in rows
+				{
+					r_owner = r.get("Owner");
+					r_created = ifnull(r.get("Created_Time"),"").toString();
+					if(r_owner != null && r_owner.get("id").toString() == owner_id && r_created.length() >= 19)
+					{
+						if(r_created.subString(0,19).toTime("yyyy-MM-dd'T'HH:mm:ss") > assigned_time)
+						{
+							has_activity = true;
+						}
+					}
+				}
+			}
+		}
+	}
+	if(has_activity)
+	{
+		return;
+	}
+	// ---- reclaim target: Reporting To of the owner, else first active user of role Sales_Manager ----
+	owner_user = invokeurl
+	[
+		url :"https://www.zohoapis.com/crm/v6/users/" + owner_id
+		type :GET
+		connection:"conn_crm"
+	];
+	owner_email = "";
+	target_id = "";
+	target_name = "";
+	target_email = "";
+	if(owner_user != null && owner_user.get("users") != null && owner_user.get("users").size() > 0)
+	{
+		ou = owner_user.get("users").get(0);
+		owner_email = ifnull(ou.get("email"),"").toString();
+		if(ou.get("Reporting_To") != null)
+		{
+			target_id = ifnull(ou.get("Reporting_To").get("id"),"").toString();
+		}
+	}
+	if(target_id == "")
+	{
+		role_id = "";
+		roles_resp = invokeurl
+		[
+			url :"https://www.zohoapis.com/crm/v6/settings/roles"
+			type :GET
+			connection:"conn_crm"
+		];
+		if(roles_resp.get("roles") != null)
+		{
+			for each  ro in roles_resp.get("roles")
+			{
+				if(ro.get("api_name") == "Sales_Manager")
+				{
+					role_id = ro.get("id").toString();
+				}
+			}
+		}
+		users_resp = invokeurl
+		[
+			url :"https://www.zohoapis.com/crm/v6/users?type=ActiveUsers&per_page=200"
+			type :GET
+			connection:"conn_crm"
+		];
+		if(role_id != "" && users_resp.get("users") != null)
+		{
+			for each  u in users_resp.get("users")
+			{
+				if(target_id == "" && u.get("role") != null && u.get("role").get("id").toString() == role_id)
+				{
+					target_id = u.get("id").toString();
+				}
+			}
+		}
+	}
+	if(target_id == "")
+	{
+		info "ld_sla_check: no Reporting To and no active Sales_Manager, lead " + lead_id + " NOT reclaimed (see the A-12 report, Questions)";
+		return;
+	}
+	target_user = invokeurl
+	[
+		url :"https://www.zohoapis.com/crm/v6/users/" + target_id
+		type :GET
+		connection:"conn_crm"
+	];
+	if(target_user != null && target_user.get("users") != null && target_user.get("users").size() > 0)
+	{
+		tu = target_user.get("users").get(0);
+		target_name = ifnull(tu.get("full_name"),"").toString();
+		target_email = ifnull(tu.get("email"),"").toString();
+	}
+	if(target_id == owner_id)
+	{
+		info "ld_sla_check: reclaim target is the owner itself, lead " + lead_id + " NOT reclaimed";
+		return;
+	}
+	// ---- reclaim ----
+	before_map = Map();
+	before_map.put("Owner",owner_name + " (" + owner_id + ")");
+	before_map.put("Lead_Status",ifnull(lead.get("Lead_Status"),"").toString());
+	before_map.put("Assigned_At",assigned_text);
+	upd = Map();
+	upd.put("Owner",target_id);
+	upd.put("Lead_Status","SLA Breached - Pending Reallocation");
+	res = zoho.crm.updateRecord("Leads",lead_id.toLong(),upd);
+	info res;
+	after_map = Map();
+	after_map.put("Owner",target_name + " (" + target_id + ")");
+	after_map.put("Lead_Status","SLA Breached - Pending Reallocation");
+	standalone.shr_gov_log_event("Leads",lead_id.toString(),"Lead_SLA_Breach","No Call, Meeting or Email by the owner after Assigned_At, SLA_Due_At " + due_text,before_map,after_map);
+	// ---- notify rep + manager ----
+	emails = List();
+	if(owner_email != "")
+	{
+		emails.add(owner_email);
+	}
+	if(target_email != "")
+	{
+		emails.add(target_email);
+	}
+	lead_name = ifnull(lead.get("Full_Name"),"").toString();
+	standalone.shr_notify(emails.toString(","),"Lead SLA breached: " + lead_name,"Lead " + lead_name + " (" + ifnull(lead.get("Company"),"").toString() + ") had no Call, Meeting or Email from " + owner_name + " before the SLA due time. Owner is now " + target_name + ", status SLA Breached - Pending Reallocation.","");
+}

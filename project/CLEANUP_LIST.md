@@ -17,3 +17,5 @@ IDs are read via MCP when the cleanup task is written. Nothing here is deleted b
 | ACR-0006 (TEST_A08_1) | record | Ammar (A-09) | A-09 rework test data |
 | qte_check_picklist_values | function | Marwan (M-10) | check helper (M-10 Verified) |
 | Deals TEST M12 Tender Deal + TEST M12 F ITSM, its auto Tender, quotes TEST M12 F Tender / TEST M12 F ITSM | records | Marwan (M-12) | follow-up test data |
+| test_g05_probe_release, test_g05_after_probe, test_g05_check_release, test_g05_read_log | functions | Gad (G-05) | probes |
+| TEST G05 SO 2, TEST G05 PO 2, TEST G05 PO 3 | records | Gad (G-05) | test data |
