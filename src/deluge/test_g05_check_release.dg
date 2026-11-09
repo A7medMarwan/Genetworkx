@@ -1,0 +1,32 @@
+string standalone.test_g05_check_release(String so_id)
+{
+// Task: G-05 | Author: Gad | Status: UNTESTED — diagnosis only, changes nothing (delete from the org after use)
+// Shows what ord_release_so_if_pos_approved sees for one SO: SO Status, every PO found by Related_Sales_Order
+// with its Status, and the Blueprint transitions the API offers on the SO (GET only, no PUT).
+sid = ifnull(so_id,"").trim();
+out = "";
+so = zoho.crm.getRecordById("Sales_Orders",sid.toLong());
+out = out + "SO Status=" + ifnull(so.get("Status"),"<none>") + " | ";
+found = zoho.crm.searchRecords("Purchase_Orders","(Related_Sales_Order:equals:" + sid + ")");
+out = out + "POs found=" + ifnull(found,List()).size() + " | ";
+for each  hit in ifnull(found,List())
+{
+	po = zoho.crm.getRecordById("Purchase_Orders",hit.get("id").toLong());
+	out = out + ifnull(po.get("Subject"),"") + " [" + hit.get("id") + "] Status=" + ifnull(po.get("Status"),"<none>") + " ; ";
+}
+try
+{
+	bp = invokeurl
+	[
+		url :"https://www.zohoapis.com/crm/v6/Sales_Orders/" + sid + "/actions/blueprint"
+		type :GET
+		connection:"conn_crm"
+	];
+	out = out + " | Blueprint GET=" + bp.toString();
+}
+catch (e)
+{
+	out = out + " | Blueprint GET error=" + e.toString();
+}
+return out;
+}

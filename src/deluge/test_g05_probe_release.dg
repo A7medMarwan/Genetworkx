@@ -1,0 +1,19 @@
+string standalone.test_g05_probe_release(String so_id)
+{
+// Task: G-05 | Author: Gad | Status: UNTESTED — probe only, not part of the design (delete from the org after the probes)
+// Probes P1 / P2: can shr_bp_transition run the Sales Orders transition "POs Approved"
+// (Waiting for POs -> Draft) through conn_crm, with the transition owner set as in the probe step?
+// Returns the shr_bp_transition result + the SO Status read back after the call.
+if(ifnull(so_id,"").trim() == "")
+{
+	return "so_id is required";
+}
+res = standalone.shr_bp_transition("Sales_Orders",so_id.trim(),"POs Approved",Map());
+so = zoho.crm.getRecordById("Sales_Orders",so_id.trim().toLong());
+status_now = "";
+if(so != null)
+{
+	status_now = ifnull(so.get("Status"),"");
+}
+return "result=" + res + " | Status now=" + status_now;
+}

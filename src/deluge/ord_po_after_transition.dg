@@ -1,0 +1,67 @@
+void automation.ord_po_after_transition(Int po_id)
+{
+// Task: G-05 | Author: Gad | Status: TESTED 2026-11-09 (G05-T1, G05-T2)
+// Automation function. Argument po_id = Purchase Orders > Purchase Order Id.
+// Called from the After of every BP_Purchase_Orders_Status transition (Submit / Approve / Reject).
+// 1) Logs the step in Governance_Log (SHARED_FUNCTIONS rule: every approval / reject is logged).
+// 2) After Approve -> ord_release_so_if_pos_approved for the Related Sales Order (SO Draft when all its POs are Approved).
+// The status tells the step: Submit -> Pending Approval, Approve -> Approved, Reject -> Draft (only these transitions call it).
+if(po_id == null)
+{
+	return;
+}
+po = zoho.crm.getRecordById("Purchase_Orders",po_id.toLong());
+if(po == null || po.get("id") == null)
+{
+	info "ord_po_after_transition: PO not found: " + po_id;
+	return;
+}
+po_status = ifnull(po.get("Status"),"");
+event_type = "";
+if(po_status == "Pending Approval")
+{
+	event_type = "PO_Submit";
+}
+else if(po_status == "Approved")
+{
+	event_type = "PO_Approve";
+}
+else if(po_status == "Draft")
+{
+	event_type = "PO_Reject";
+}
+if(event_type == "")
+{
+	info "ord_po_after_transition: no event for status '" + po_status + "' on " + po_id;
+	return;
+}
+so_id = "";
+so_name = "";
+if(po.get("Related_Sales_Order") != null)
+{
+	so_id = ifnull(po.get("Related_Sales_Order").get("id"),"").toString();
+	so_name = ifnull(po.get("Related_Sales_Order").get("name"),"");
+}
+terms_name = "";
+if(po.get("Payment_Terms") != null)
+{
+	terms_name = ifnull(po.get("Payment_Terms").get("name"),"");
+}
+after_map = Map();
+after_map.put("Status",po_status);
+after_map.put("Related_Sales_Order",so_name);
+after_map.put("Payment_Terms",terms_name);
+after_map.put("Due_Date",po.get("Due_Date"));
+standalone.shr_gov_log_event("Purchase_Orders",po_id.toString(),event_type,ifnull(po.get("Subject"),"") + " (SO " + so_name + ")",null,after_map);
+if(event_type == "PO_Approve" && so_id != "")
+{
+	release = standalone.ord_release_so_if_pos_approved(so_id);
+	info "ord_po_after_transition: release SO " + so_id + " -> " + release;
+	// RELEASED / WAITING (other POs not Approved yet) / SKIP (SO not Waiting) are normal.
+	// Anything else = the SO should have moved but did not -> visible row (G05-T2 attempt 1, 2026-11-09: no trace).
+	if(release != "RELEASED" && !release.startsWith("WAITING") && !release.startsWith("SKIP"))
+	{
+		standalone.shr_gov_log_event("Sales_Orders",so_id,"SO_Release_Failed","After PO " + ifnull(po.get("Subject"),"") + " Approve: " + release,null,null);
+	}
+}
+}
