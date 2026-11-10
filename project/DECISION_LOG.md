@@ -260,3 +260,4 @@ Append-only. Format: date | decision | basis | evidence status | reversal path
 - 2026-11-10: Profiles (Eid): Import OFF on all non-Admin profiles (Import skips validation/layout rules); no user gets the Standard profile (Export locked by Zoho). A-02 follow-up for Ammar. | Eid | Decided
 - 2026-11-10: Non-Admin session results — A-15 T1/T2 PASS, M-04 2-user Take PASS, M-05 share (a)(b)(c) PASS (Qty blocked, message missing → follow-up), G-05 Q-a PASS. Pre-Sales cannot see Accounts → Eid decision pending. | Eid + MCP | Observed
 - 2026-11-10: Eid: Pre-Sales Engineer sees Accounts of the Sales branch Read Only (sharing rule, A-15 follow-up). A-15 Verified. Profiles restored after the session. | Eid | Decided
+- 2026-11-10: Eid: Service_Agreements permissions — Create Admin only (records come from Create SO); Edit Sales Rep/Sales Manager/Commercial Manager; View all; Delete/Export Admin only (G-10 Q4) — gad/reviews/G-10_Q4-decision-2026-11-10.md | Eid | Decided
