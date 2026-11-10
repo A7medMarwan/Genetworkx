@@ -269,3 +269,4 @@ Append-only. Format: date | decision | basis | evidence status | reversal path
 - 2026-11-10: Eid OK to delete Deals workflow Big Deal Rule (Zoho sample) → Ammar Cleanup Wave 1. | Eid | Decided
 - 2026-11-10: G-05 Ready (Eid, rating 4); its test items join Gad's cleanup now. | Eid | Decided
 - 2026-11-10: Eid: scheduled check-in changed to once a day ~17:00 Cairo, Sun–Thu (was every 2h 9–19). Same task, prompt updated (cleanup PR checks, client questions stay in Review). | Eid | Decided
+- 2026-11-10 16:45: Gad PR #128 (G-06 + G-10 round 2) reviewed + merged. G-06 stays In Progress (Eid items), G-10 Phase B PASS (Observed), Phase C partly blocked. Delegated answers: gad/reviews/G-06_review-2026-11-10.md, G-10_review-2026-11-10.md. | Claude — delegated | Decided
