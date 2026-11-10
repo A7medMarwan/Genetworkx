@@ -1,10 +1,10 @@
 string standalone.qte_create_from_boms(string deal_id, string bom_ids)
 {
-// Task: M-11 (+ M-15 Opportunity_Type) | Author: Marwan | Status: TESTED
+// Task: M-11 (+ M-15 Opportunity_Type, + follow-up 2026-11-09 version from the related list) | Author: Marwan | Status: TESTED
 // Called by the Kiosk of BTN_Deals_CreateQuote (selected Completed BoMs of the Deal).
 // bom_ids: the selected BoM ids — comma-separated text or a JSON list text (Kiosk format Not Verified).
 // One Quote (Draft) with the lines of every selected BoM. Naming: Quote_Base_No = QT-<year of the deal's first quote>-<Deal_No>,
-// Version_No = number of the deal's quotes made from BoMs (no Parent_Quote) + 1, Subject = <Quote_Base_No>-V<Version_No>.
+// Version_No = highest Version_No of the deal's quotes made from BoMs (no Parent_Quote) + 1, Subject = <Quote_Base_No>-V<Version_No>.
 // Line: List Price = BoM Line_Cost / Qty (cost incl. waste), Markup % default from Cfg_Markup_Rules (Business Line + Opportunity Type).
 if(ifnull(deal_id,"").trim() == "")
 {
@@ -135,26 +135,32 @@ if(lines.size() == 0)
 {
 	return "ERROR: the selected BoMs have no lines.";
 }
-// Naming from the deal's existing quotes
-quotes = zoho.crm.searchRecords("Quotes","(Deal_Name:equals:" + deal_id + ")");
+// Naming from the deal's existing quotes.
+// M-11 follow-up 2026-11-09: read the Deals -> Quotes related list (not the search index: searchRecords missed a quote made
+// shortly before -> QT-2026-0045-V1 twice) and take the highest Version_No of the quotes made from BoMs (no Parent_Quote) + 1.
+quotes = zoho.crm.getRelatedRecords("Quotes","Deals",deal_id.toLong());
 base_no = "";
-from_bom_count = 0;
+max_version = 0;
 for each  q in ifnull(quotes,List())
 {
 	if(base_no == "" && ifnull(q.get("Quote_Base_No"),"") != "")
 	{
 		base_no = q.get("Quote_Base_No");
 	}
-	if(q.get("Parent_Quote") == null)
+	if(q.get("Parent_Quote") == null && q.get("Version_No") != null)
 	{
-		from_bom_count = from_bom_count + 1;
+		q_version = q.get("Version_No").toLong();
+		if(q_version > max_version)
+		{
+			max_version = q_version;
+		}
 	}
 }
 if(base_no == "")
 {
 	base_no = "QT-" + zoho.currentdate.getYear() + "-" + ifnull(deal_rec.get("Deal_No"),"");
 }
-version = from_bom_count + 1;
+version = max_version + 1;
 subject = base_no + "-V" + version;
 // Quote — created through API v6: zoho.crm.createRecord uses the old line key Product_Details and
 // custom Quoted Items fields need API 2.1+ (MANDATORY_NOT_FOUND Product_Details — Observed)

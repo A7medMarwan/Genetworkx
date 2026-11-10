@@ -1,0 +1,23 @@
+string standalone.test_m11_probe_quote_count(string deal_id)
+{
+// Task: M-11 follow-up 2026-11-09 | Author: Marwan | Status: TESTED
+// Read-only probe: compares the deal's quotes from searchRecords (index-based, used by qte_create_from_boms)
+// with the Deals -> Quotes related list (used by dl_close_open_quotes). Writes nothing.
+// Run 2026-11-10 on TEST G04 Deal 1 (7668347000001238048): searchRecords 1 (only 7668347000001242028),
+// getRelatedRecords 2 (7668347000001251001 created 2026-11-09 12:05, 7668347000001242028 created 17:57) -> Observed:
+// searchRecords still misses a quote created the day before (not only a short index delay).
+out = List();
+found = ifnull(zoho.crm.searchRecords("Quotes","(Deal_Name:equals:" + deal_id + ")"),List());
+out.add("searchRecords: " + found.size());
+for each  q in found
+{
+	out.add("  S " + q.get("id") + " | " + q.get("Subject") + " | V" + q.get("Version_No") + " | parent " + ifnull(q.get("Parent_Quote"),"-"));
+}
+related = ifnull(zoho.crm.getRelatedRecords("Quotes","Deals",deal_id.toLong()),List());
+out.add("getRelatedRecords: " + related.size());
+for each  q in related
+{
+	out.add("  R " + q.get("id") + " | " + q.get("Subject") + " | V" + q.get("Version_No") + " | parent " + ifnull(q.get("Parent_Quote"),"-") + " | created " + q.get("Created_Time"));
+}
+return out.toString("\n");
+}
