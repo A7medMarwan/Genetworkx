@@ -1,0 +1,60 @@
+void automation.ld_after_conversion(Int deal_id)
+{
+	// Task: A-13 | Author: Ammar | Status: TESTED 2026-11-10 (rename + Is_Existing_Customer false/true by the workflow: TEST_A13_3 / _4 / _5; Tender lead TEST_A13_6 -> exactly 1 Tender). The official A13-T2 / T3 (Qualified lead) are NOT RUN.
+	// Called by workflow WF_Deals_Create_AfterConversion (Deals, on Create, condition Lead Conversion Time is not empty = the Deal was made by the Lead conversion) - INSTANT action.
+	// A-13 Clarifications: Deal Name = "<Company> - <Business_Line>"; Is_Existing_Customer = (Account_Type = Customer); Tender -> tnd_create_for_deal.
+	// The snapshot of the Lead is NOT here: at Create time the converted Lead is not yet searchable (Observed 2026-11-09, TEST_A13_3) -> ld_conversion_snapshot, a scheduled action of the same workflow.
+	// Loop guard: the update writes only Deal_Name and Is_Existing_Customer, never Stage; a Create workflow does not fire on an update.
+	// NOT VERIFIED: a race with WF_Deals_Create_Tender (G-07), which also creates the Tender of a Tender Deal. tnd_create_for_deal is idempotent (returns the existing Tender); A13-T3 must show exactly 1 Tender.
+	deal = zoho.crm.getRecordById("Deals",deal_id.toLong());
+	if(deal == null || deal.get("id") == null)
+	{
+		info "ld_after_conversion: Deal not found: " + deal_id;
+		return;
+	}
+	deal_text_id = deal_id.toString();
+	account_map = deal.get("Account_Name");
+	company = "";
+	account_type = "";
+	account_id = "";
+	if(account_map != null)
+	{
+		company = ifnull(account_map.get("name"),"").toString().trim();
+		account_id = ifnull(account_map.get("id"),"").toString();
+	}
+	if(account_id != "")
+	{
+		account = zoho.crm.getRecordById("Accounts",account_id.toLong());
+		if(account != null && account.get("id") != null)
+		{
+			account_type = ifnull(account.get("Account_Type"),"").toString();
+		}
+	}
+	business_line = ifnull(deal.get("Business_Line"),"").toString().trim();
+	// ---- Deal Name + Is_Existing_Customer ----
+	upd = Map();
+	if(company != "" && business_line != "")
+	{
+		new_name = company + " - " + business_line;
+		if(ifnull(deal.get("Deal_Name"),"").toString() != new_name)
+		{
+			upd.put("Deal_Name",new_name);
+		}
+	}
+	is_existing = (account_type == "Customer");
+	if(deal.get("Is_Existing_Customer") != is_existing)
+	{
+		upd.put("Is_Existing_Customer",is_existing);
+	}
+	if(upd.size() > 0)
+	{
+		res = zoho.crm.updateRecord("Deals",deal_id.toLong(),upd);
+		info res;
+	}
+	// ---- Tender (A-13 Build: Opportunity_Type = Tender -> tnd_create_for_deal) ----
+	if(ifnull(deal.get("Opportunity_Type"),"").toString() == "Tender")
+	{
+		tender_res = standalone.tnd_create_for_deal(deal_text_id);
+		info "ld_after_conversion: tnd_create_for_deal returned " + tender_res;
+	}
+}
