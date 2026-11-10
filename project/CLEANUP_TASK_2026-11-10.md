@@ -14,6 +14,7 @@ Integration_Log rows of the record → POs → SOs → Service Agreements / COR 
 - Functions: `acc_validate_cr`, `test_a08_probe_request`, `test_a08_set_customer`, `test_a07_probe`, `test_a06_nonadmin` + button `TEST_A06_Log` (read IDs in Setup → Functions; write them in the PR).
 - ACR-0001 7668347000001068001 · ACR-0002 7668347000001068030 · ACR-0003 7668347000001068141 · ACR-0004 7668347000001068161 · ACR-0005 7668347000001068168 · ACR-0006 7668347000001108184
 - Accounts TEST_A08_1 7668347000000889403 · _2 7668347000000933104 · _3 7668347000000933118 · _4 7668347000001043037 · _5 7668347000001043064 · _6 7668347000001043067 · _7 7668347000001043069 · _8 7668347000001043108 · _10 7668347000001043175 (after the ACRs)
+- Workflow **Big Deal Rule** 7668347000000254001 (Zoho sample, never executed — Eid OK 2026-11-10; found in A-13 review)
 - Deals TEST_A05_Deal 7668347000000747478 · TEST_A16_1 7668347000000933009 · _2 7668347000000933021 · _3 7668347000000933035 · _4 7668347000000933051 · TEST A15 Admin Deal 7668347000001355018 (name has hidden RLM characters — delete by ID)
 
 **Wave 2 (A-11 / A-12 / A-13 Ready)**
@@ -44,9 +45,6 @@ Integration_Log rows of the record → POs → SOs → Service Agreements / COR 
 - G-06: SO 7668347000001242047 (QT-2026-0045-V1, Books push test)
 - G-06: `test_g06_*` functions + Books SO-00001 1557917000000146090, PO-00001 1557917000000146115, PO-00002 1557917000000135004, item TEST_G06_PROBE_ITEM 1557917000000146097
 - G-10: SA-0001
-
-## Not assigned yet
-- Workflow **Big Deal Rule** 7668347000000254001 (Zoho sample, never executed) — waiting for Eid's OK.
 
 ## Integration_Log (22 rows today)
 Each row is deleted with its record (first in the order). Rows of Wave 2 records stay.
