@@ -1,12 +1,15 @@
 # Report — G-06 — SO Confirmed → Books + Closed Won
-Developer: Gad · Date: 2026-11-09 · Status: **In Progress — waits Eid Q1–Q7** (first step done: probes P1a–P1c; nothing built)
+Developer: Gad · Date: 2026-11-09 · Status: **In Progress — Blocked by Q1b** (built per Eid's answers; G06-T1 run 1: Books SO OK, POs refused 29032; fixes B1/B2 written, B2 PASS; open Q9, Q1b, Q8)
 
 ## Built
 | Item | Type (module/field/function/workflow/blueprint/button/config row) | Actual API name | Notes |
 |---|---|---|---|
-| — | — | — | nothing built yet (probes first) |
+| Push SO | function (standalone, `String so_id` → text) | `ord_books_push_so` | `src/deluge/ord_books_push_so.dg` — UNTESTED. SO Confirmed only. SO without Books_ID → `shr_ensure_books_id` (Account + each Product) → POST Books `salesorders` (customer_id, line_items item_id/quantity/rate) → `shr_integration_log` key `BOOKS_SO_<id>`, Retry_Function `ord_books_push_retry` → Books_ID. Failed → SO `Failed` + `shr_schedule_retry`, POs not sent. Then each **Approved** PO → `ord_books_push_po`. SO `Synced` / `Partial` (Q6 proposal) → Governance_Log `SO_Books_Push` → first time Synced: `shr_notify(Operations_Manager + Accountant)`. No Deal step, no SO link (Eid) |
+| Push PO | function (standalone, `String po_id` → text) | `ord_books_push_po` | `src/deluge/ord_books_push_po.dg` — UNTESTED. Books_ID filled → SYNCED (no call). Vendor + Products via `shr_ensure_books_id` → POST Books `purchaseorders` (vendor_id, line_items) → log key `BOOKS_PO_<id>` → PO Books_ID + `Synced`, or `Failed` + `shr_schedule_retry` |
+| Retry entry | function (standalone, `String log_id` → text) | `ord_books_push_retry` | `src/deluge/ord_books_push_retry.dg` — UNTESTED. Integration_Log row → SO id (PO row → Related_Sales_Order) → `ord_books_push_so` (idempotent). Branch in `shr_retry_dispatch` = Ammar (Eid) |
+| SO After hook | change in G-05 function | `ord_so_after_transition` | UNTESTED. After the `SO_Confirmed` log → `ord_books_push_so` |
 
-Test / probe items (not part of the design → cleanup list, Eid): functions `test_g06_probe_books` (`src/deluge/test_g06_probe_books.dg`, reads Books only) and `test_g06_probe_po_link` (`src/deluge/test_g06_probe_po_link.dg`, created 1 Draft PO in Books); Books PO **PO-00002** (id `1557917000000135004`, Vendor B, Draft, made by P1c); Books SO **SO-00001** (id `1557917000000146090`, Reference# `TEST_G06_PROBE_SO`, Customer `TEST G04 Account 2`, `TEST_Productgad` + `TEST_G06_PROBE_ITEM`, Draft); Books item `TEST_G06_PROBE_ITEM` (id `1557917000000146097`); Books PO **PO-00001** (id `1557917000000146115`, Vendor B, Draft).
+Test / probe items (not part of the design → cleanup list, Eid): functions `test_g06_probe_books` (`src/deluge/test_g06_probe_books.dg`, reads Books only) and `test_g06_probe_po_link` (`src/deluge/test_g06_probe_po_link.dg`, created 1 Draft PO in Books) and `test_g06_so_update` (`src/deluge/test_g06_so_update.dg`, diagnosis B1, wrote Books_ID on SO 7668347000001242047); Books SO **SO-00002** (id `1557917000000170001`, made by G06-T1 run 1 — real flow, Draft); Books PO **PO-00002** (id `1557917000000135004`, Vendor B, Draft, made by P1c); Books SO **SO-00001** (id `1557917000000146090`, Reference# `TEST_G06_PROBE_SO`, Customer `TEST G04 Account 2`, `TEST_Productgad` + `TEST_G06_PROBE_ITEM`, Draft); Books item `TEST_G06_PROBE_ITEM` (id `1557917000000146097`); Books PO **PO-00001** (id `1557917000000146115`, Vendor B, Draft).
 
 ## Observed (2026-11-09)
 - Books SO form has no plain Save: only **Save as Draft** and **Save and Send** → SO-00001 saved as Draft (nothing sent to the customer).
@@ -27,7 +30,8 @@ Test / probe items (not part of the design → cleanup list, Eid): functions `te
   - Item `TEST_G06_PROBE_ITEM`: `item_type` = `sales_and_purchases`, `product_type` = `goods`, `can_be_sold` = true, `can_be_purchased` = true, **`track_inventory` = false**, `initial_stock` = `""`; preferred vendor `B` (`vendor_id` 1557917000000147003) with `item_stock` = 0.0. → no stock figure while inventory tracking is off (→ Q2).
 
 ## Deviations from the task
-- none
+- No PO ↔ SO link in Books (task: "each PO linked to the Books SO") — Eid 2026-11-09, no API link exists (P1b, P1c).
+- No Deal → Closed Won step (task: "Deal Stage → Closed Won") — Eid 2026-11-09, the Deal closes by itself when the SO closes (Not Verified → G06-T1).
 
 ## Tests
 | Test ID | Result (PASS / FAIL / NOT RUN) | Note (optional: test record name) |
@@ -36,19 +40,51 @@ Test / probe items (not part of the design → cleanup list, Eid): functions `te
 | P1a-3 — convert SO → PO in Books UI (Sales and Purchase item) | PASS | PO-00001 from SO-00001, purchase item only, Reference# = SO-00001 |
 | P1b — PO ↔ SO link keys via API (UI-converted PO) | PASS (finding) | no link: PO `salesorders` empty, line `salesorder_item_id` empty, SO `purchaseorders` empty; only `reference_number` = SO-00001 |
 | P1c — PO created via API with `salesorder_item_id` | PASS (finding) | PO-00002 created (201), key dropped: no link on PO or SO |
-| P2 — item stock / item type via API | NOT RUN | |
-| G06-T1 | NOT RUN | |
-| G06-T2 | NOT RUN | |
+| P2 — item stock / item type via API | PASS (finding) | `track_inventory` = false, no stock figure → stock re-check removed (DECISION_LOG 2026-11-05) |
+| Deploy check | FAIL → fixed | 2026-11-10: `ord_books_push_po` Save refused ("No. of arguments mismatch … ord_books_push_po (Line 136)") — the org function held the `ord_books_push_so` code; re-pasted from the repo |
+| G06-T1 prep | PASS | SO `QT-2026-0045-V1` (7668347000001242047, SO Number 7668347000001242055): Draft → Submit → Sales Manager Approve → **Pending Accountant**; Books ID empty, Books Sync Status Pending, 3 POs; Deal `TEST G04 Deal 1` Stage **Solution Design** (before) |
+| G06-T1 run 1 (2026-11-10 11:36) | **FAIL** | Accountant Approve on SO `QT-2026-0045-V1` (7668347000001242047) → Status **Confirmed**. Books: **SO-00002** created (id `1557917000000170001`, TEST G04 Account 2, 7 lines, Total **1,932.00** = Q8 gap vs CRM 1,909.60, Draft); Integration_Log row 17 `Push_SO` **Success**, key `BOOKS_SO_7668347000001242047`, Retry_Function `ord_books_push_retry`. **But the CRM SO kept Books ID empty + Books Sync Status `Pending`** (updateRecord on the SO did not save; result not checked by the code). POs `- A` (7668347000001267001), `- B` (7668347000001241013), `- TEST G04 Vendor C` (7668347000001253006): Books ID empty, Books Sync Status **Failed** (PO update works); no new PO in Books. Integration_Log rows 10–22 at 11:36. Deal `TEST G04 Deal 1` Stage still **Solution Design** (Eid's "closes by itself" not Observed → Q4/Q9) |
+| G06-T1 run 2 (2026-11-10 13:51, `ord_books_push_so("7668347000001242047")` run by hand after fixes B1/B2) | FAIL (Q1b) — idempotency PASS | Return **`PARTIAL`** (12.85 s). Log: **no Books `salesorders` POST** (SO Books_ID filled → not sent again, no duplicate ✔). Each of the 3 POs (7668347000001267001, …1253006, …1241013): `ord_books_logged_id` check → vendor/product ids → **POST purchaseorders 400** (same Q1b refusal) → Integration_Log update → PO update 200 (Failed) → `shr_schedule_retry` (row update 200). SO update 200 (Partial) + Governance_Log `SO_Books_Push` 201 |
+| G06-T2 | PARTIAL — Dead PASS, alert email not yet checked | Real Books rejection (review Q7). Cfg_Settings: `Retry_Max_Attempts` = **3**, `Admin_Alert_Emails` = gnetworx@outlook.com. Run 2 (13:51) → Attempts 2 Retrying; **run 3 (13:56, `ord_books_push_so` by hand, return `PARTIAL`, 12.90 s)** → Integration_Log rows **18** (PO `- B` 7668347000001241013) and **22** (PO `- A` 7668347000001267001): **Attempts 3, Status Dead, Next Retry At empty**, Last Error 29032. SO Partial, POs Failed. Attempts count = 1 Blueprint run (11:36) + 2 runs by hand (13:51, 13:56 — both in the function logs). PO `- TEST G04 Vendor C` (7668347000001253006, lines TEST G04 Goods 5 + 6, 210.00): Books ID empty, Books Sync Status Failed, last update 13:56. Alert email: **not received** — gnetworx@outlook.com Junk (only a Zoho multi-currency mail of 11/1), Inbox Focused list (nothing after 12:10 PM) and search "Integration failed" (no suggestions) → Q15. Not checked: automatic retry (no `shr_retry_dispatch` branch — Q11; retries were run by hand) |
 
-## Questions / blockers (Eid)
-1. **Q1 — Books item type (from G-02 Q7):** Products imported to Books as **Sales Items** cannot go on a Books PO made from an SO (P1a). Which fix: (a) the CRM–Books integration sets Goods products as Sales + Purchase items, (b) the push sets the purchase information on the Books item, (c) other? Until then the PO push cannot work for any product.
+## Eid answers (2026-11-09, via Gad)
+| Q | Eid's answer | What G-06 does |
+|---|---|---|
+| Q1 item type | POs carry **Goods** lines only; Services are not sent to POs | Same as G-04 (POs already hold Goods lines only). The Books item-type problem is **still open** → Q1b |
+| Q3 PO ↔ SO link | **No link between PO and SO in Books** | POs pushed to Books on their own (vendor + lines), no SO link field, no `reference_number` rule. **Deviation from the task text** ("each PO linked to the Books SO") — by Eid's decision |
+| Q4 Closed Won | **Not needed** — the Deal closes by itself when the SO closes | G-06 does **not** change the Deal Stage. **Deviation from the task text** — by Eid's decision. "Closes by itself" = Not Verified → checked in G06-T1 (Deal Stage after SO Confirmed, Observed) |
+| Q5 retry branch | **Ammar adds** the branch in `shr_retry_dispatch` | G-06 passes its function name as `retry_function`; the retry part of G06-T2 waits for Ammar's branch |
 
-2. **Q2 — stock re-check (CRM_DESIGN_SPEC §8 "re-check stock", Not Verified):** Books items come with `track_inventory` = false and no stock figure (P1b). What should "re-check stock" read, and what happens when stock is short (stop the push / alert / push anyway)? Until answered the re-check is skipped and written as NOT RUN.
-3. **Q3 — Books PO ↔ SO link (task first step, P1b + P1c):** no API link exists (UI convert and API create both leave `salesorders` / `purchaseorders` / `salesorder_item_id` empty). Proposal: each pushed PO gets **`reference_number` = the Books SO number** (same as Books' own convert), and the CRM PO keeps its `Related_Sales_Order` lookup + its own `Books_ID`. OK, or another way?
-4. **Q4 — Deal → Closed Won:** the Deal Blueprint (M-02, Marwan) has no transition to Closed Won (only Move to Solution Design + Mark as Lost); spec: "Closed Won set only by system at SO Confirmed". (a) Marwan adds a system transition (e.g. "Mark as Won", owner nobody can click) and G-06 runs it with `shr_bp_transition`, or (b) G-06 updates Stage directly through the API (Not Verified on a Deal inside a Blueprint)? I do not touch M-02.
-5. **Q5 — retry branch:** `shr_retry_dispatch` (Ammar, A-06) needs one branch for the G-06 push function ("each real integration adds ONE branch"). Do I add it, or Ammar?
-6. **Q6 — Books_Sync_Status meaning (proposal):** SO + all POs pushed → Synced · SO pushed, ≥ 1 PO failed → Partial · SO failed → Failed (POs not tried). OK?
-7. **Q7 — G06-T2 "Books down":** how should I simulate it without inventing values (e.g. you pause `conn_books` for a few minutes)?
+## Review answers (`gad/reviews/G-06_answers-2026-11-09.md`, Claude — delegated) — taken where they agree with Eid
+- **Q2 stock re-check:** removed per DECISION_LOG 2026-11-05 (Books items are non-inventory; stock check removed in G-04). Not built.
+- **Q6 Books_Sync_Status:** accepted as built (Synced / Partial / Failed).
+- **Q7 "Books down":** no connection change; G06-T2 uses a real Books rejection (a PO line whose Books item is Sales-only → Partial, Integration_Log row, retry scheduled, admin alert after the last attempt).
+
+## Questions still open (Eid)
+1. **Q9 — two different answers for Q1, Q3, Q4, Q5.** Eid's answers (via Gad, table above) and the review file `G-06_answers-2026-11-09.md` differ. **Built = Eid's answers.** Which one stands?
+
+   | Q | Eid (built) | Review file |
+   |---|---|---|
+   | Q1 item type | POs carry Goods lines only (item-type problem not addressed → Q1b) | Before each PO push, make the Books item purchasable through the API (Sales and Purchase, purchase rate = Vendor_Unit_Price); first check the CRM↔Books sync does not undo it |
+   | Q3 PO ↔ SO link | No link | PO `reference_number` = Books SO number |
+   | Q4 Closed Won | Not needed — Deal closes by itself | Try a Stage update through the API on a TEST Deal; if refused, stop and report |
+   | Q5 retry branch | Ammar adds it | Gad adds the one `if` branch |
+2. **Q1b — BLOCKER, now Observed on the real flow (G06-T1 run 1):** all 3 POs of SO QT-2026-0045-V1 refused by Books, code 29032 "You cannot add items which have only Sales information in a Purchase Order". G06-T1 cannot PASS until this is decided. Earlier finding: `TEST_Productgad` (Goods in CRM) was imported to Books by G-02 as **"Sales Items"**; Books refused it on a PO: *"No Purchase Item present"* (P1a). Only "Sales and Purchase Items" work (P1a-3). Who fixes it: (a) Books / CRM–Books integration imports Goods as "Sales and Purchase Items", (b) items edited in Books, (c) the push does it (review file answer)?
+3. **Q8 — what each Books line carries.** Built: item, quantity, rate only. **Not sent:** line discount and line tax (Books tax ids are not in the sources). Concrete case — test SO `QT-2026-0045-V1` (7668347000001242047): line 1 Discount 61.60, line 3 Tax 39.20 → CRM Grand Total **1,909.60**, Books SO expected **1,932.00** (Σ qty × list price). Send discount + tax (then give me the Books tax mapping) or keep as built?
+4. **Q10 — Deal did NOT close by itself (Observed, G06-T1 run 1).** After SO `QT-2026-0045-V1` became Confirmed (11:36), Deal `TEST G04 Deal 1` (7668347000001238048) is still **Solution Design** (Blueprint shows only Mark as Lost). Eid's Q4 answer ("closes by itself when the SO closes") did not happen. Spec §5: "Closed Won set only by system at SO Confirmed". Choose: (a) G-06 sets Stage = Closed Won through the API (review file — test on this TEST Deal first), (b) Marwan adds a system transition in M-02, (c) the Deal closes at a later step (which one?).
+5. **Q11 — retry rows wait forever until the branch exists.** Integration_Log rows 18 / 22 (+ PO `- TEST G04 Vendor C`) are **Retrying**, Next Retry At 11:51. `shr_retry_dispatch` has no branch for `ord_books_push_retry` → nothing runs and the rows stay Retrying (never Dead, no admin alert). G06-T2 (retry + admin alert) cannot PASS until the branch is added (Q5: Ammar or Gad?).
+6. **Q12 — Books documents stay Draft.** The Books SO SO-00002 was created as **Draft** (Books shows "Mark as Confirmed"); POs would also be Draft. The CRM SO is Confirmed. Should the push also confirm the SO in Books (and issue the POs), or does the accountant do it in Books?
+7. **Q13 — no CRM reference on the Books SO.** SO-00002 has no Reference# → the accountant cannot match it to the CRM SO. Proposal: Books SO `reference_number` = CRM SO Subject (`QT-2026-0045-V1`). OK? (Same field name Observed in P1b.)
+8. **Q14 — test data left by G06-T1 run 1** (→ CLEANUP_LIST, nothing deleted by me): Books SO-00002 (1557917000000170001) · Integration_Log rows 10–22 of 2026-11-10 11:36 · CRM SO 7668347000001242047 Books_ID / Partial. Keep SO-00002 for the re-test after Q1b (the push reuses it, no duplicate — B2), or delete and re-test from zero?
+
+9. **Q15 — Dead alert email not received (G06-T2).** Rows 18 + 22 became Dead at 13:56, so `shr_schedule_retry` called `shr_notify(Admin_Alert_Emails = gnetworx@outlook.com, "Integration failed after 3 attempts: Books / Push_PO", …)`. No such email in gnetworx@outlook.com (Junk, Inbox, search). `shr_notify` (A-06, Ammar) is UNTESTED in its header and sends `from: gnetworx@outlook.com` (Zoho needs a verified "from" address). The same inbox has an unread **"Organization Email Confirm…" from noreply@zohocrm.com at 9:40 AM today** — maybe the address is not confirmed yet in Zoho. Not Verified; I did not open it or change anything. Ammar / Eid: is gnetworx@outlook.com a confirmed Organization Email, and has `shr_notify` ever delivered a mail? G06-T2 alert part stays NOT RUN until then.
+
+## Bugs found in G06-T1 run 1
+- **B1 — SO Books_ID not saved, answer not checked.** Diagnosis 12:16 (`test_g06_so_update`, outside the Blueprint): `zoho.crm.updateRecord` Books_ID = 1557917000000170001 → **OK** (Modified_Time 12:16:31, Modified_By GNetworkx). SO now: Books ID **1557917000000170001**, Books Sync Status **Partial** (the Partial update of run 1 did save; the first screenshot showed Pending — Not Verified whether the page was not yet refreshed or only the Books_ID update was refused inside the Blueprint After → check the SO Timeline at 11:36). **Fix (UNTESTED):** every CRM update after a Books create now checks the answer; a refused SO update → Governance_Log `SO_Books_ID_Not_Saved`.
+- **B2 — duplicate risk** when Books_ID stays empty after a Books create (a re-run would create a 2nd Books record). **Fix (UNTESTED):** new `ord_books_logged_id(key, id_key)` (`src/deluge/ord_books_logged_id.dg`) — before a Books create, `ord_books_push_so` / `ord_books_push_po` read the Success Integration_Log row of the same key and reuse the Books id found in its Response. SO 7668347000001242047 is no longer at risk (Books_ID set 12:16).
+- **Fix B2 check (2026-11-10 13:44):** `ord_books_logged_id("BOOKS_SO_7668347000001242047","salesorder_id")` → **`1557917000000170001`** = the Books SO id → **PASS** (reads row 17's Response text). Fix B1 (answer check) NOT RUN — needs the next real push.
+- **Governance_Log for SO 7668347000001242047 (Observed):** BP_Transition 10:22 · SO_Submit 10:24 · SO_SM_Approve 11:31 · **SO_Confirmed 11:36 · SO_Books_Push 11:36** ✔.
+- **PO failure = Q1b, Observed:** Integration_Log rows 18 (PO `- B` 7668347000001241013, vendor 1557917000000147003) and 22 (PO `- A` 7668347000001267001, vendor 1557917000000161006): Books **code 29032 "You cannot add items which have only Sales information in a Purchase Order."**, Status **Retrying**, Attempts 1, Next Retry At 11:51 (retry branch not in `shr_retry_dispatch` → nothing runs). Payload rates = Vendor_Unit_Price (e.g. 2.2 × 100, 3 × 50) ✔.
 
 ## Placeholders still open
 - none

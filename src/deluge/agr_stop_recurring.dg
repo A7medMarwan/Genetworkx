@@ -1,0 +1,55 @@
+string standalone.agr_stop_recurring(String agreement_id)
+{
+// Task: G-10 Phase C | Author: Gad | Status: UNTESTED
+// Stops the Books recurring invoice of one Service Agreement (Books_Recurring_ID). Called by agr_set_expired (End_Date) and agr_end (today).
+// Books call Observed 2026-11-10 (test_g10_probe_recurring): POST books/v3/recurringinvoices/{id}/status/stop -> 200, code 0.
+// Every call is logged in Integration_Log (shr_integration_log, key BOOKS_RI_STOP_<agreement id>); failure -> shr_schedule_retry.
+// retry_function = "agr_stop_recurring_retry" is NOT built: the retry branch in shr_retry_dispatch is the same open point as G-06 Q5/Q11 (report QC8).
+// Returns text: STOPPED / SKIP: <reason> / FAILED: <reason>
+clean_id = ifnull(agreement_id,"").trim();
+if(clean_id == "")
+{
+	return "FAILED: empty agreement_id";
+}
+rec = zoho.crm.getRecordById("Service_Agreements",clean_id.toLong());
+if(rec == null || rec.get("id") == null)
+{
+	return "FAILED: agreement not found " + clean_id;
+}
+ri_id = ifnull(rec.get("Books_Recurring_ID"),"").toString().trim();
+if(ri_id == "")
+{
+	return "SKIP: no Books_Recurring_ID";
+}
+resp = invokeurl
+[
+	url :"https://www.zohoapis.com/books/v3/recurringinvoices/" + ri_id + "/status/stop?organization_id=944873589"
+	type :POST
+	connection:"conn_books"
+];
+ok = false;
+if(resp != null && resp.toString().trim().startsWith("{") && resp.get("code") == 0)
+{
+	ok = true;
+}
+payload = Map();
+payload.put("agreement_id",clean_id);
+payload.put("recurring_invoice_id",ri_id);
+resp_map = Map();
+resp_map.put("response",ifnull(resp,"").toString());
+log_status = "Failed";
+if(ok)
+{
+	log_status = "Success";
+}
+log_id = standalone.shr_integration_log("Books","Stop_Recurring_Invoice","Service_Agreements",clean_id,"BOOKS_RI_STOP_" + clean_id,payload,resp_map,log_status,"agr_stop_recurring_retry");
+if(!ok)
+{
+	if(ifnull(log_id,"") != "")
+	{
+		standalone.shr_schedule_retry(log_id);
+	}
+	return "FAILED: " + ifnull(resp,"").toString();
+}
+return "STOPPED";
+}

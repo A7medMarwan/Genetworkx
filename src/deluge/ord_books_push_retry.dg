@@ -1,0 +1,38 @@
+string standalone.ord_books_push_retry(String log_id)
+{
+// Task: G-06 | Author: Gad | Status: UNTESTED
+// Retry entry for the G-06 Books push. Called by shr_retry_dispatch when Retry_Function = "ord_books_push_retry"
+// (the branch is added by Ammar - Eid 2026-11-09). Reads the Integration_Log row and re-runs ord_books_push_so
+// for the SO (a PO row -> its Related_Sales_Order). ord_books_push_so is idempotent: only what has no Books_ID is sent,
+// and shr_integration_log updates the same row (same Idempotency_Key, Attempts + 1).
+clean_id = ifnull(log_id,"").trim();
+if(clean_id == "")
+{
+	return "ERROR: empty log_id";
+}
+row = zoho.crm.getRecordById("Integration_Log",clean_id.toLong());
+if(row == null || row.get("id") == null)
+{
+	return "ERROR: Integration_Log row not found " + clean_id;
+}
+src_module = ifnull(row.get("Source_Module"),"");
+src_id = ifnull(row.get("Source_Record_ID"),"").toString().trim();
+so_id = "";
+if(src_module == "Sales_Orders")
+{
+	so_id = src_id;
+}
+else if(src_module == "Purchase_Orders" && src_id != "")
+{
+	po = zoho.crm.getRecordById("Purchase_Orders",src_id.toLong());
+	if(po != null && po.get("Related_Sales_Order") != null)
+	{
+		so_id = po.get("Related_Sales_Order").get("id").toString();
+	}
+}
+if(so_id == "")
+{
+	return "ERROR: no Sales Order for row " + clean_id + " (" + src_module + " " + src_id + ")";
+}
+return standalone.ord_books_push_so(so_id);
+}

@@ -1,0 +1,131 @@
+string standalone.ord_books_push_po(String po_id)
+{
+// Task: G-06 | Author: Gad | Status: UNTESTED (run 1 2026-11-10: Books refused all 3 POs, code 29032 Sales-only items = Q1b; fixes B1 + B2 added)
+// Pushes ONE Approved CRM Purchase Order to Books. Called by ord_books_push_so (after the SO reached Books).
+// Eid 2026-11-09: no link to the Books SO (none exists - P1b/P1c). Lines = the PO's Purchase_Items
+//   (Goods only, made by G-04): Quantity = Purchase_Qty, List Price = Vendor_Unit_Price -> Books rate.
+// Books keys = Observed in P1c (vendor_id, line_items, item_id, quantity, rate; create -> code 0 + purchaseorder.purchaseorder_id).
+// Known blocker Q1b: a product imported as Books "Sales Items" is refused on a PO -> FAILED + retry until fixed.
+// Returns SYNCED / FAILED / SKIP: <reason> / ERROR: <reason>
+clean_id = ifnull(po_id,"").trim();
+if(clean_id == "")
+{
+	return "ERROR: empty po_id";
+}
+po_resp = invokeurl
+[
+	url :"https://www.zohoapis.com/crm/v6/Purchase_Orders/" + clean_id
+	type :GET
+	connection:"conn_crm"
+];
+if(po_resp.get("data") == null || po_resp.get("data").size() == 0)
+{
+	return "ERROR: PO not found " + clean_id;
+}
+po = po_resp.get("data").get(0);
+if(ifnull(po.get("Books_ID"),"").toString().trim() != "")
+{
+	return "SYNCED";
+}
+if(ifnull(po.get("Status"),"") != "Approved")
+{
+	return "SKIP: PO Status is " + ifnull(po.get("Status"),"");
+}
+// Fix B2 (G06-T1 run 1): already created in Books (Success log row) but Books_ID not saved -> reuse, no 2nd create
+logged_id = standalone.ord_books_logged_id("BOOKS_PO_" + clean_id,"purchaseorder_id");
+if(logged_id != "")
+{
+	fix_upd = Map();
+	fix_upd.put("Books_ID",logged_id);
+	fix_upd.put("Books_Sync_Status","Synced");
+	fix_resp = zoho.crm.updateRecord("Purchase_Orders",clean_id.toLong(),fix_upd);
+	if(fix_resp.get("id") == null)
+	{
+		return "ERROR: Books_ID not saved on the PO: " + fix_resp.toString();
+	}
+	return "SYNCED";
+}
+po_error = "";
+vendor_id = "";
+if(po.get("Vendor_Name") == null)
+{
+	po_error = "PO has no Vendor";
+}
+else
+{
+	vendor_id = standalone.shr_ensure_books_id("Vendors",po.get("Vendor_Name").get("id").toString());
+	if(ifnull(vendor_id,"") == "")
+	{
+		po_error = "Vendor could not be imported to Books";
+	}
+}
+books_lines = List();
+if(po_error == "")
+{
+	for each  line in ifnull(po.get("Purchase_Items"),List())
+	{
+		pid = line.get("Product_Name").get("id").toString();
+		item_id = standalone.shr_ensure_books_id("Products",pid);
+		if(ifnull(item_id,"") == "")
+		{
+			po_error = "Product " + ifnull(line.get("Product_Name").get("name"),pid) + " could not be imported to Books";
+			break;
+		}
+		bl = Map();
+		bl.put("item_id",item_id);
+		bl.put("quantity",line.get("Quantity"));
+		bl.put("rate",line.get("List_Price"));
+		books_lines.add(bl);
+	}
+}
+payload = Map();
+payload.put("vendor_id",vendor_id);
+payload.put("line_items",books_lines);
+resp_map = Map();
+new_books_id = "";
+if(po_error == "")
+{
+	b_resp = invokeurl
+	[
+		url :"https://www.zohoapis.com/books/v3/purchaseorders?organization_id=944873589"
+		type :POST
+		parameters:{"JSONString":payload.toString()}
+		connection:"conn_books"
+	];
+	resp_map.put("response",ifnull(b_resp,"").toString());
+	if(b_resp != null && b_resp.get("code") == 0 && b_resp.get("purchaseorder") != null)
+	{
+		new_books_id = ifnull(b_resp.get("purchaseorder").get("purchaseorder_id"),"").toString();
+	}
+}
+else
+{
+	resp_map.put("response",po_error);
+}
+log_status = "Failed";
+if(new_books_id != "")
+{
+	log_status = "Success";
+}
+log_id = standalone.shr_integration_log("Books","Push_PO","Purchase_Orders",clean_id,"BOOKS_PO_" + clean_id,payload,resp_map,log_status,"ord_books_push_retry");
+upd = Map();
+if(new_books_id == "")
+{
+	upd.put("Books_Sync_Status","Failed");
+	zoho.crm.updateRecord("Purchase_Orders",clean_id.toLong(),upd);
+	if(ifnull(log_id,"") != "")
+	{
+		standalone.shr_schedule_retry(log_id);
+	}
+	return "FAILED";
+}
+upd.put("Books_ID",new_books_id);
+upd.put("Books_Sync_Status","Synced");
+upd_resp = zoho.crm.updateRecord("Purchase_Orders",clean_id.toLong(),upd);
+if(upd_resp.get("id") == null)
+{
+	// Fix B1: the PO is in Books; the next run recovers the id from the Success log row (B2)
+	info "ord_books_push_po: Books_ID not saved on " + clean_id + ": " + upd_resp;
+}
+return "SYNCED";
+}
