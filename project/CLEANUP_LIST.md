@@ -21,3 +21,4 @@ IDs are read via MCP when the cleanup task is written. **Approved by Eid 2026-11
 | TEST G05 SO 2, TEST G05 PO 2, TEST G05 PO 3 | records | Gad (G-05) | test data |
 | test_g06_probe_books, test_g06_probe_po_link | functions | Gad (G-06) | probes |
 | Books SO-00001 (1557917000000146090), PO-00001 (1557917000000146115), PO-00002 (1557917000000135004), item TEST_G06_PROBE_ITEM (1557917000000146097) | Books records | Gad (G-06) | probe data (one by one, approved list) |
+| Big Deal Rule (7668347000000254001) | Deals workflow (Zoho sample, never executed — Observed 2026-11-10) | — (not from a task) | candidate, Eid OK needed |

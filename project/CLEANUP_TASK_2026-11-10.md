@@ -17,12 +17,13 @@ Integration_Log rows of the record → POs → SOs → Service Agreements / COR 
 - Deals TEST_A05_Deal 7668347000000747478 · TEST_A16_1 7668347000000933009 · _2 7668347000000933021 · _3 7668347000000933035 · _4 7668347000000933051 · TEST A15 Admin Deal 7668347000001355018 (name has hidden RLM characters — delete by ID)
 
 **Wave 2 (A-11 / A-12 / A-13 Ready)**
+- Functions `ld_conversion_probe`, `ld_conversion_snapshot` (A-13 probes, PR #110)
 - Accounts TEST_A11_ACC 7668347000001108733 · ACC2 7668347000001237029 · ACC3 7668347000001237045 · ACC4 7668347000001237063 + A-11/A-12 test Leads
 - TEST A13 Deals 7668347000001237331, 7668347000001237362, 7668347000001237420, 7668347000001277011, 7668347000001277035, 7668347000001277091 + Accounts TEST A13 Co 7668347000001237329, Tender Co 7668347000001237360, Third Co 7668347000001237418, Fourth Co 7668347000001277009, Sixth Tender Co 7668347000001277089
 
 ## Marwan
 **Wave 1 (now)**
-- Functions `bom_import_csv_spike`, `qte_check_quote_stage_values`, `qte_check_picklist_values` + BoM BOM-0005 7668347000001042012
+- Functions `bom_import_csv_spike`, `qte_check_quote_stage_values`, `qte_check_picklist_values`, `test_m11_probe_quote_count` (M-11 Ready) + BoM BOM-0005 7668347000001042012
 - Deals Test Marwan 7668347000000747408 · TEST M02 Deal 1 7668347000000760308 · TEST M02 Deal 2 7668347000000764110 · TEST M03 Deal 2 7668347000000803223 · TEST M03 Deal 3 7668347000000887029 · TEST M04 Deal 1 7668347000000887126 · TEST M09 Deal 2 7668347000001067074 + their Quotes/BoMs (incl. Quote "Test Quote M10" 7668347000001049279 if its Deal is Wave 1)
 - BoMs: delete a BoM only if its Deal is in this Wave 1 list.
 
@@ -42,6 +43,9 @@ Integration_Log rows of the record → POs → SOs → Service Agreements / COR 
 - G-05: TEST G05 Deal 2 7668347000001289048, TEST G05 SO 2, PO 2, PO 3, `test_g05_*` functions
 - G-06: `test_g06_*` functions + Books SO-00001 1557917000000146090, PO-00001 1557917000000146115, PO-00002 1557917000000135004, item TEST_G06_PROBE_ITEM 1557917000000146097
 - G-10: SA-0001
+
+## Not assigned yet
+- Workflow **Big Deal Rule** 7668347000000254001 (Zoho sample, never executed) — waiting for Eid's OK.
 
 ## Integration_Log (22 rows today)
 Each row is deleted with its record (first in the order). Rows of Wave 2 records stay.

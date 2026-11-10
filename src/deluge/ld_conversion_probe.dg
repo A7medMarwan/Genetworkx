@@ -1,0 +1,46 @@
+void automation.ld_conversion_probe(Int deal_id)
+{
+	// Task: A-13 | Author: Ammar | Status: TEMPORARY PROBE - UNTESTED. READ ONLY (writes nothing). To be deleted / replaced by the real function once the answers are known.
+	// Questions to answer by running it with Execute (deal_id of TEST A13 Co = 7668347000001237331, TEST A13 Tender Co = 7668347000001237362):
+	//   1) which keys does a Deal made by the conversion carry (is there a field that tells "from a conversion")?
+	//   2) can the original Lead (converted, not openable in the UI) be found through the API from the Deal id, and what does it hold (Lead_Status, Converted_* )?
+	deal = zoho.crm.getRecordById("Deals",deal_id.toLong());
+	if(deal == null || deal.get("id") == null)
+	{
+		info "probe: Deal not found: " + deal_id;
+		return;
+	}
+	info "probe 1 - Deal keys: " + deal.keys().toString();
+	deal_text = deal.toString();
+	if(deal_text.length() > 1500)
+	{
+		deal_text = deal_text.subString(0,1500);
+	}
+	info "probe 1 - Deal record (first 1500 chars): " + deal_text;
+	// 2a) search the converted Leads by the Converted_Deal lookup
+	resp_a = invokeurl
+	[
+		url :"https://www.zohoapis.com/crm/v6/Leads/search?criteria=(Converted_Deal:equals:" + deal_id.toString() + ")&converted=true"
+		type :GET
+		connection:"conn_crm"
+	];
+	a_text = ifnull(resp_a,"").toString();
+	if(a_text.length() > 1500)
+	{
+		a_text = a_text.subString(0,1500);
+	}
+	info "probe 2a - Leads search by Converted_Deal (converted=true): " + a_text;
+	// 2b) list a few converted Leads with the fields A-13 needs
+	resp_b = invokeurl
+	[
+		url :"https://www.zohoapis.com/crm/v6/Leads?converted=true&fields=Last_Name,Company,Lead_Status,Converted_Deal,Converted_Account,Converted_Contact,Business_Line,Opportunity_Type,Email,Company_Domain&per_page=5"
+		type :GET
+		connection:"conn_crm"
+	];
+	b_text = ifnull(resp_b,"").toString();
+	if(b_text.length() > 2500)
+	{
+		b_text = b_text.subString(0,2500);
+	}
+	info "probe 2b - converted Leads list: " + b_text;
+}
