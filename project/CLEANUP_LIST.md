@@ -1,5 +1,5 @@
 # Cleanup list (Eid 2026-11-05) — deleted later in one cleanup task, one item at a time by ID
-IDs are read via MCP when the cleanup task is written. Nothing here is deleted before Eid approves that task.
+IDs are read via MCP when the cleanup task is written. **Approved by Eid 2026-11-10 → see project/CLEANUP_TASK_2026-11-10.md (Wave 1 now, Wave 2 when each task is Ready).**
 
 | Item | Type | Owner | Why |
 |---|---|---|---|
