@@ -1,10 +1,10 @@
 void automation.ld_sla_check(Int lead_id)
 {
-	// Task: A-12 | Author: Ammar | Status: TESTED 2026-11-10 (reclaim restarts the SLA: TEST_A12_4; Call by another user does not stop the reclaim: TEST_A12_6; earlier: Date workflow reclaim of TEST_A12_1 and TEST_A12_3 with a Task only, owner Ahmed marwan -> his Reporting To GNetworkx, Governance_Log row). The "not a list" guard of 2026-11-09 skipped a one-element Call list (Observed 2026-11-10); fixed, re-run on TEST_A12_2 2026-11-10 12:11: the owner's Call is counted and the function stops (no Users API call). NOT RUN: manager fallback (no Reporting To), notification email, Emails / Meetings with data.
+	// Task: A-12 | Author: Ammar | Status: TESTED 2026-11-10 (guard at minute precision, review 2: TEST_A12_8 reclaimed at 05:31 PM with an SLA written with seconds; before it: reclaim restarts the SLA: TEST_A12_4; Call by another user does not stop the reclaim: TEST_A12_6; earlier: Date workflow reclaim of TEST_A12_1 and TEST_A12_3 with a Task only, owner Ahmed marwan -> his Reporting To GNetworkx, Governance_Log row). The "not a list" guard of 2026-11-09 skipped a one-element Call list (Observed 2026-11-10); fixed, re-run on TEST_A12_2 2026-11-10 12:11: the owner's Call is counted and the function stops (no Users API call). NOT RUN: manager fallback (no Reporting To), notification email, Emails / Meetings with data.
 	// Called by workflow WF_Leads_DateSLA_Check (Leads, Date/Time on SLA_Due_At, on the date, Once).
 	// If the owner has no Call / Meeting / Email on the lead created after Assigned_At -> reclaim: owner = rep's Reporting To (else first active Sales_Manager),
 	// Lead_Status = SLA Breached - Pending Reallocation, notify rep + manager (shr_notify), log (shr_gov_log_event). Tasks do NOT count.
-	// Stale trigger (A12-T3): if SLA_Due_At is still in the future (owner changed, ld_set_sla moved it) -> do nothing.
+	// Stale trigger (A12-T3): if SLA_Due_At is still in the future at minute precision (owner changed, ld_set_sla moved it) -> do nothing.
 	// "Owner unchanged since Assigned_At" is guaranteed by ld_set_sla: every owner change rewrites Assigned_At / SLA_Due_At, so only the current pair can be due.
 	// Reclaim restarts the SLA for the new owner: Assigned_At / SLA_Due_At are written in the same update as Owner and status (a workflow does not fire on a function's update, so ld_set_sla cannot do it).
 	// Role name "Sales_Manager" is the one written in the A-12 Clarifications (same as shr_role_emails callers); not a business number.
@@ -28,7 +28,11 @@ void automation.ld_sla_check(Int lead_id)
 		info "ld_sla_check: owner, Assigned_At or SLA_Due_At is empty, nothing changed";
 		return;
 	}
-	if(due_text.subString(0,19).toTime("yyyy-MM-dd'T'HH:mm:ss") > zoho.currenttime)
+	// Stale-trigger guard at MINUTE precision (A-12 review 2 2026-11-10): the date workflow fires at the start of the due minute, but an SLA written by ld_set_sla carries seconds
+	// (TEST_A12_7: due 16:18:38, workflow ran 16:18:35) -> comparing to the second skipped every real SLA. "due minute later than the current minute" = still in the future = stale trigger.
+	due_minute = due_text.subString(0,16) + ":00";
+	now_minute = zoho.currenttime.toString("yyyy-MM-dd'T'HH:mm") + ":00";
+	if(due_minute.toTime("yyyy-MM-dd'T'HH:mm:ss") > now_minute.toTime("yyyy-MM-dd'T'HH:mm:ss"))
 	{
 		return;
 	}
