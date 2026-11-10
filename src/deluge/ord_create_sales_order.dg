@@ -4,6 +4,7 @@ string standalone.ord_create_sales_order(String quote_id)
 // PART 1 TESTED 2026-11-09 (dry run: EXISTS on TEST G03 Tax 2, BLOCKED + Governance_Log on QT-2026-0026-V5-Clone-V1).
 // PART 2 TESTED 2026-11-09: Account -> Customer + shr_ensure_books_id + SO + one PO per Vendor.
 // PART 3 (not built yet): Recurring lines -> Agreement Draft (Q1) + Create Sales Order button (Q5).
+// G-05 change (UNTESTED): step 8b - no POs -> ord_release_so_if_pos_approved.
 // Quotes / Sales_Orders / Purchase_Orders are read and written through API v6 (conn_crm):
 // zoho.crm.getRecordById uses the old API without custom line fields (Observed 2026-11-09, test_g04_read_quote).
 // Standalone functions may only return string (Observed G-03) -> result is a JSON text; callers use .toMap().
@@ -260,6 +261,12 @@ for each  vid in vendor_lines.keys()
 			po_failed.add(vendor_names.get(vid));
 		}
 	}
+}
+// 8b. G-05 (UNTESTED): SO without Goods lines has no POs -> release it at once (Waiting for POs -> Draft).
+//     ord_release_so_if_pos_approved returns SKIP when the SO is no longer Waiting for POs (second click).
+if(vendor_lines.keys().size() == 0)
+{
+	out.put("release",standalone.ord_release_so_if_pos_approved(so_id));
 }
 // 9. Log + result
 after_map = Map();
