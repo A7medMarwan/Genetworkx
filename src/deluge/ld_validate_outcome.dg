@@ -1,10 +1,10 @@
 map validation_rule.ld_validate_outcome(string crmAPIRequest)
 {
-	// Task: A-12 | Author: Ammar | Status: TESTED 2026-11-09 (TEST_A12_2: New -> Busy refused without a Call, saved after a Call by the owner). NOT RUN: Create / Edit form, Call by another user, Meetings / Emails.
+	// Task: A-12 | Author: Ammar | Status: TESTED 2026-11-10 (refused without a Call; refused on Create with Busy; accepted with status New; accepted after a Call by the owner 2026-11-09). A wrong "single Call = Map" reading on 2026-11-10 was reverted; same logic as the tested version. NOT RUN: Create / Edit form, Call by another user, Meetings / Emails.
 	// Rule on Leads (Create + Edit): Lead_Status in No Answer, Busy, Callback Requested, Not Interested, Qualified, Non-Qualified
 	// requires a Call with Owner = the Lead owner and Created_Time > Assigned_At (A-12 Clarifications).
-	// Not blocked here (no Call can exist yet / system sets them): Create without an id, a lead without Assigned_At, and the Duplicate case of ld_dedup
-	// (Lead_Status Non-Qualified + Non_Qualified_Reason Duplicate is written by the function, not by the rep).
+	// Create (no record id): an outcome status is refused, no Call can exist yet (A-12 review 2026-11-09; UNTESTED until the Create test).
+	// Not blocked here: a lead without Assigned_At, and the Duplicate case of ld_dedup (Lead_Status Non-Qualified + Non_Qualified_Reason Duplicate is written by the function, not by the rep).
 	// NOT VERIFIED: that the rule runs on API / import writes (A-08: it does not) and that it runs for writes made by workflow functions.
 	// NOT VERIFIED: related list name "Calls" for Leads in getRelatedRecords, and the format of Created_Time / Assigned_At (both read through the API, same offset assumed).
 	entityMap = crmAPIRequest.toMap().get("record");
@@ -12,9 +12,17 @@ map validation_rule.ld_validate_outcome(string crmAPIRequest)
 	lead_id = ifnull(entityMap.get("id"),"").toString().trim();
 	status = ifnull(entityMap.get("Lead_Status"),"").toString().trim();
 	outcome_statuses = {"No Answer","Busy","Callback Requested","Not Interested","Qualified","Non-Qualified"};
-	if(lead_id == "" || !outcome_statuses.contains(status))
+	if(!outcome_statuses.contains(status))
 	{
 		response.put("status","success");
+		return response;
+	}
+	// On Create there is no record id and no Call can exist yet -> an outcome status is refused (A-12 review 2026-11-09).
+	// The Duplicate case of ld_dedup (a function: validation rules do not run on it, A-08) needs no exception here.
+	if(lead_id == "")
+	{
+		response.put("status","error");
+		response.put("message","Log a Call as the lead owner before setting this status.");
 		return response;
 	}
 	lead = zoho.crm.getRecordById("Leads",lead_id.toLong());
@@ -39,9 +47,15 @@ map validation_rule.ld_validate_outcome(string crmAPIRequest)
 	assigned_time = assigned_text.subString(0,19).toTime("yyyy-MM-dd'T'HH:mm:ss");
 	found_call = false;
 	calls = zoho.crm.getRelatedRecords("Calls","Leads",lead_id.toLong());
+	// A Call list comes back as a List of Maps (a one-element list prints without [ ], Observed 2026-11-10): iterate it as it is.
+	calls_list = List();
 	if(calls != null)
 	{
-		for each  c in calls
+		calls_list = calls;
+	}
+	if(calls_list.size() > 0)
+	{
+		for each  c in calls_list
 		{
 			c_owner = c.get("Owner");
 			c_created = ifnull(c.get("Created_Time"),"").toString();
