@@ -1,5 +1,8 @@
 # GNETWORX — أسئلة العميل
 
+> **Status 2026-11-10 (Eid): Review — not sent to the client yet.** Pending: CQ-39, CQ-36, CQ-34, CQ-27, CQ-29. Drafts to confirm: CQ-14, 17, 22, 25, 28, 30, 31.
+
+
 آخر تحديث: 2026-10-18 (إجابات من meeting داخلي — Reported) — عدد الأسئلة: 18
 
 ## C0 — الأساس
