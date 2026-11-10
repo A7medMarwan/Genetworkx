@@ -29,7 +29,7 @@ Each developer has **his own Zoho user** (Administrator). The org owner account 
 Nothing stops a push to `main` — the rule is: **never push to `main`**, only PRs from your own branch. Eid + Claude check `main` history at every review.
 
 ## Decisions and follow-up (Eid 2026-11-04)
-Claude reviews **every 2 hours from 9:00 to 19:00, Sunday–Thursday** (Friday + Saturday off): verified PRs are merged and set to Verified, Rework gets a fix list. Eid gets one short message per check-in, with only the critical decisions (numbered, with a recommendation).
+Claude reviews **once a day at about 17:00, Sunday–Thursday** (Eid 2026-11-10; Friday + Saturday off) — open your PR before 16:45 to be reviewed the same day: verified PRs are merged and set to Verified, Rework gets a fix list. Eid gets one short message per check-in, with only the critical decisions (numbered, with a recommendation).
 
 Claude answers you directly (no wait for Eid) when:
 - the answer is already in the sources (FIELD_DICTIONARY, spec, task, DECISION_LOG);
