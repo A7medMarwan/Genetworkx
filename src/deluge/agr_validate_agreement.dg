@@ -1,0 +1,64 @@
+map validation_rule.agr_validate_agreement(string crmAPIRequest)
+{
+// Validation Rule on Service_Agreements.End_Date (Validate using Function, Save Only). Argument crmAPIRequest = CRM-API-Request.
+// Task: G-10 Phase B | Author: Gad | Status: v2 UNTESTED (v1 TESTED 2026-11-10: End>Start PASS on SA-0001; Tender rule removed - see below)
+// Rules (FIELD_DICTIONARY §13 + gad/reviews/G-10_review-2026-11-05.md):
+//   1. End_Date > Start_Date.
+//   3. On create, Approval_Status must be Draft or empty (review fix 2: Approval_Status is Read Only, not Required -> no skip of the approval).
+//   Rule 2 (Contract_Document required when Deal Opportunity_Type = Tender) REMOVED 2026-11-10 (v2):
+//   Observed on SA-0004 (log 2026-11-10 03:48 PM): a file uploaded in the edit form arrives as "Contract_Document":"" in crmAPIRequest
+//   (file_content null) -> the rule refused every save of a Tender agreement, even with the file. Where to check it instead -> report question.
+// Observed: the edit request carries every field; a lookup arrives as JSON text {"name":..,"id":..}.
+entityMap = crmAPIRequest.toMap().get("record");
+response = Map();
+response.put("status","success");
+rec_id = ifnull(entityMap.get("id"),"").toString().trim();
+info "agr_validate_agreement: id=" + rec_id + " record=" + entityMap;
+old_rec = Map();
+if(rec_id != "")
+{
+	old_rec = zoho.crm.getRecordById("Service_Agreements",rec_id.toLong());
+}
+errors = List();
+// 3. Approval_Status on create
+if(rec_id == "")
+{
+	approval = ifnull(entityMap.get("Approval_Status"),"").toString().trim();
+	if(approval != "" && approval != "Draft")
+	{
+		errors.add("A new agreement must start as Draft.");
+	}
+}
+// 1. End_Date > Start_Date
+start_txt = "";
+end_txt = "";
+if(entityMap.containKey("Start_Date"))
+{
+	start_txt = ifnull(entityMap.get("Start_Date"),"").toString().trim();
+}
+else
+{
+	start_txt = ifnull(old_rec.get("Start_Date"),"").toString().trim();
+}
+if(entityMap.containKey("End_Date"))
+{
+	end_txt = ifnull(entityMap.get("End_Date"),"").toString().trim();
+}
+else
+{
+	end_txt = ifnull(old_rec.get("End_Date"),"").toString().trim();
+}
+if(start_txt != "" && end_txt != "")
+{
+	if(end_txt.subString(0,10).toDate("yyyy-MM-dd") <= start_txt.subString(0,10).toDate("yyyy-MM-dd"))
+	{
+		errors.add("End Date must be after Start Date.");
+	}
+}
+if(errors.size() > 0)
+{
+	response.put("status","error");
+	response.put("message",errors.toString(" "));
+}
+return response;
+}

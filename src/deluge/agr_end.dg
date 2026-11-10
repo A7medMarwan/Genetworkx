@@ -1,0 +1,68 @@
+string standalone.agr_end(String agreement_id, String effective_end_date, String reason)
+{
+// Task: G-10 Phase C | Author: Gad | Status: UNTESTED
+// Task G-10: agr_end(agreement, effective_end_date, reason), called by BTN_Service_Agreements_EndAgreement (button input = report QC10, not built yet).
+//   effective_end_date = today  -> Contract_Status Terminated + End_Date = today + stop the Books recurring invoice now (agr_stop_recurring).
+//   effective_end_date > today  -> End_Date = that date; Contract_Status unchanged; Expired later by WF_Service_Agreements_DateEnd_Expire
+//                                  (agr_set_expired stops the recurring invoice then = after the last invoice).
+//   Logged via shr_gov_log_event (event Agreement_End, reason).
+// NOT BUILT (report QC9): "any open Renewal Deal -> Closed Lost (Reason_For_Loss__s = Other)" - the Deal "Mark as Lost" transition also
+//   needs Loss_Competitor (shr_bp_transition returns ERROR without it, A-16) and no value is in the sources; Renewal Deals come with G-11.
+// effective_end_date text yyyy-MM-dd. Past dates refused. Only Active / Under Renewal agreements can be ended.
+// Returns text: OK: <what was done> / ERROR: <reason>
+clean_id = ifnull(agreement_id,"").trim();
+clean_reason = ifnull(reason,"").trim();
+date_txt = ifnull(effective_end_date,"").trim();
+if(clean_id == "" || date_txt == "" || clean_reason == "")
+{
+	return "ERROR: agreement_id, effective_end_date (yyyy-MM-dd) and reason are required";
+}
+eff_date = date_txt.toDate("yyyy-MM-dd");
+if(eff_date == null)
+{
+	return "ERROR: effective_end_date must be yyyy-MM-dd";
+}
+if(eff_date < zoho.currentdate)
+{
+	return "ERROR: effective end date is in the past";
+}
+rec = zoho.crm.getRecordById("Service_Agreements",clean_id.toLong());
+if(rec == null || rec.get("id") == null)
+{
+	return "ERROR: agreement not found " + clean_id;
+}
+status = ifnull(rec.get("Contract_Status"),"").toString().trim();
+if(status != "Active" && status != "Under Renewal")
+{
+	return "ERROR: only an Active or Under Renewal agreement can be ended (Contract Status = " + status + ")";
+}
+old_end = ifnull(rec.get("End_Date"),"").toString();
+before = Map();
+before.put("Contract_Status",status);
+before.put("End_Date",old_end);
+after = Map();
+upd = Map();
+result_txt = "";
+if(eff_date == zoho.currentdate)
+{
+	upd.put("Contract_Status","Terminated");
+	upd.put("End_Date",zoho.currentdate.toString("yyyy-MM-dd"));
+	resp = zoho.crm.updateRecord("Service_Agreements",clean_id.toLong(),upd);
+	info "agr_end: update -> " + resp;
+	stop_result = standalone.agr_stop_recurring(clean_id);
+	after.put("Contract_Status","Terminated");
+	after.put("End_Date",zoho.currentdate.toString("yyyy-MM-dd"));
+	after.put("stop_recurring",stop_result);
+	result_txt = "OK: Terminated today, recurring " + stop_result;
+}
+else
+{
+	upd.put("End_Date",eff_date.toString("yyyy-MM-dd"));
+	resp = zoho.crm.updateRecord("Service_Agreements",clean_id.toLong(),upd);
+	info "agr_end: update -> " + resp;
+	after.put("End_Date",eff_date.toString("yyyy-MM-dd"));
+	result_txt = "OK: End Date set to " + eff_date.toString("yyyy-MM-dd") + " - expires then";
+}
+standalone.shr_gov_log_event("Service_Agreements",clean_id,"Agreement_End",clean_reason,before,after);
+return result_txt;
+}

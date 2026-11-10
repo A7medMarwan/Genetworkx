@@ -1,0 +1,33 @@
+void automation.agr_set_expired(Int agreement_id)
+{
+// Task: G-10 Phase C | Author: Gad | Status: UNTESTED
+// Automation function. Argument agreement_id = Service Agreements > Service Agreements Id.
+// Called by date workflow WF_Service_Agreements_DateEnd_Expire (on End_Date, condition Contract_Status is Active or Under Renewal).
+// Task G-10: End_Date -> Contract_Status Expired + stop the Books recurring invoice (agr_stop_recurring). Logged via shr_gov_log_event.
+// Terminated / Expired / empty status -> nothing (only a running agreement expires).
+// No loop: zoho.crm.updateRecord does not fire workflows by default; the date workflow fires once per End_Date.
+rec = zoho.crm.getRecordById("Service_Agreements",agreement_id.toLong());
+if(rec == null || rec.get("id") == null)
+{
+	info "agr_set_expired: agreement not found " + agreement_id;
+	return;
+}
+status = ifnull(rec.get("Contract_Status"),"").toString().trim();
+if(status != "Active" && status != "Under Renewal")
+{
+	info "agr_set_expired: Contract_Status " + status + " - not changed";
+	return;
+}
+upd = Map();
+upd.put("Contract_Status","Expired");
+resp = zoho.crm.updateRecord("Service_Agreements",agreement_id.toLong(),upd);
+info "agr_set_expired: update -> " + resp;
+stop_result = standalone.agr_stop_recurring(agreement_id.toString());
+info "agr_set_expired: stop recurring -> " + stop_result;
+before = Map();
+before.put("Contract_Status",status);
+after = Map();
+after.put("Contract_Status","Expired");
+after.put("stop_recurring",stop_result);
+standalone.shr_gov_log_event("Service_Agreements",agreement_id.toString(),"Agreement_Expired","End Date reached",before,after);
+}
