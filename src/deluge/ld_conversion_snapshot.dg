@@ -1,0 +1,78 @@
+void automation.ld_conversion_snapshot(Int deal_id)
+{
+	// Task: A-13 | Author: Ammar | Status: TESTED 2026-11-10 (scheduled action 5 min after the Deal create: TEST_A13_4 / _5 / _6 -> Lead_Converted row with the full Before Snapshot; Is_Existing_Customer true for a Customer Account)
+	// Called by a SCHEDULED action of workflow WF_Deals_Create_AfterConversion (a few minutes after the Deal was created by the Lead conversion).
+	// A-13 Build: "Snapshot of lead fields -> shr_gov_log_event". Event Lead_Converted on the Deal: Before = the converted Lead, After = the Deal / Account / Contact made by the conversion.
+	// Why scheduled: at Deal Create time the converted Lead is not yet found by the API (Observed 2026-11-09, TEST_A13_3: Before Snapshot "not found when ld_after_conversion ran"); a few minutes later the search works (ld_conversion_probe).
+	// Lead found through GET /crm/v6/Leads/search?criteria=(Converted_Deal:equals:<deal id>)&converted=true (conn_crm; the converted Lead cannot be opened in the UI). Writes only a Governance_Log row, nothing else.
+	// NOT VERIFIED: that the Lead is found after the delay set on the scheduled action.
+	deal = zoho.crm.getRecordById("Deals",deal_id.toLong());
+	if(deal == null || deal.get("id") == null)
+	{
+		info "ld_conversion_snapshot: Deal not found: " + deal_id;
+		return;
+	}
+	deal_text_id = deal_id.toString();
+	account_map = deal.get("Account_Name");
+	account_id = "";
+	account_type = "";
+	if(account_map != null)
+	{
+		account_id = ifnull(account_map.get("id"),"").toString();
+	}
+	if(account_id != "")
+	{
+		account = zoho.crm.getRecordById("Accounts",account_id.toLong());
+		if(account != null && account.get("id") != null)
+		{
+			account_type = ifnull(account.get("Account_Type"),"").toString();
+		}
+	}
+	lead_resp = invokeurl
+	[
+		url :"https://www.zohoapis.com/crm/v6/Leads/search?criteria=(Converted_Deal:equals:" + deal_text_id + ")&converted=true"
+		type :GET
+		connection:"conn_crm"
+	];
+	before_map = Map();
+	lead_id = "";
+	lead_list = null;
+	if(lead_resp != null && lead_resp.toString().trim().startsWith("{"))
+	{
+		lead_list = lead_resp.get("data");
+	}
+	if(lead_list != null && lead_list.size() > 0)
+	{
+		lead = lead_list.get(0);
+		lead_id = ifnull(lead.get("id"),"").toString();
+		before_map.put("Lead_ID",lead_id);
+		snapshot_fields = {"Last_Name","First_Name","Company","Email","Mobile","Lead_Source","Business_Line","Opportunity_Type","Lead_Status","Industry","Customer_Type","Number_of_Users","Competitor_Info","Budget_Bracket","Decision_Maker","Pain_Point","Expected_Timeline"};
+		for each  f in snapshot_fields
+		{
+			if(lead.get(f) != null)
+			{
+				before_map.put(f,lead.get(f).toString());
+			}
+		}
+		if(lead.get("Owner") != null)
+		{
+			before_map.put("Owner",ifnull(lead.get("Owner").get("name"),"").toString());
+		}
+	}
+	else
+	{
+		before_map.put("Lead_ID","not found when ld_conversion_snapshot ran");
+	}
+	after_map = Map();
+	after_map.put("Deal_ID",deal_text_id);
+	after_map.put("Deal_Name",ifnull(deal.get("Deal_Name"),"").toString());
+	after_map.put("Account_ID",account_id);
+	after_map.put("Account_Type",account_type);
+	after_map.put("Is_Existing_Customer",ifnull(deal.get("Is_Existing_Customer"),"").toString());
+	contact_map = deal.get("Contact_Name");
+	if(contact_map != null)
+	{
+		after_map.put("Contact_ID",ifnull(contact_map.get("id"),"").toString());
+	}
+	standalone.shr_gov_log_event("Deals",deal_text_id,"Lead_Converted","Lead " + lead_id + " converted to Account " + account_id + " and Deal " + deal_text_id,before_map,after_map);
+}
