@@ -21,7 +21,7 @@ Developers set In Progress / Review. Claude sets **Verified**. Only Eid sets **R
 | A-15 | Ammar | Reporting Hierarchy check + Pre-Sales sharing rule on Deals | A-02 | **Verified** | Non-Admin session 2026-11-10: T1/T2 PASS. Follow-up: Accounts Read Only for Pre-Sales (Eid) — ammar/reviews/A-15_followup-2026-11-10.md |
 | A-16 | Ammar | shr_bp_transition (Blueprint API) | A-05, A-06 | **Ready** | Verified via MCP 2026-11-04 (TEST_A16_1–4). Callers: check the return = "OK" — API accepts a missing During-mandatory field and does nothing; the function detects it. Unblocks G-07 B1 + M-16 |
 | M-01 | Marwan | Deals: fields + layouts | A-03 | **Ready** | Verified via MCP 2026-11-02 after 2 reworks |
-| M-02 | Marwan | Deal Blueprint + Mark as Lost | M-01, A-05 | **Ready** | Verified via MCP 2026-11-02 (owner = Record Owner, Draft CQ-37) |
+| M-02 | Marwan | Deal Blueprint + Mark as Lost | M-01, A-05 | **Ready** | **Follow-up 2026-11-10:** Closed Won system transition — marwan/reviews/M-02_followup-2026-11-10.md · Verified via MCP 2026-11-02 (owner = Record Owner, Draft CQ-37) |
 | M-03 | Marwan | Stagnation + meetings/calls fields | M-01, A-04 | **Ready** | Verified via MCP 2026-11-04. Follow-up F9: manager email after Reporting Hierarchy (see M-03_midcheck Round 3) |
 | M-04 | Marwan | ITSM Pre-Sales notify + Take | M-02, A-04 | **Ready** | Verified via MCP 2026-11-04. 2-user Take + email delivery NOT RUN until Pre-Sales users exist |
 | M-05 | Marwan | BoMs module + subforms + permissions | M-01, A-04 | Rework | Export/Import OFF verified (Procurement, MCP). Only the real share test is left (temporary role change approved by Eid) |
