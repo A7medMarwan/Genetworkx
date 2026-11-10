@@ -1,0 +1,50 @@
+# Cleanup task (Eid approved 2026-11-10 11:45)
+IDs read via MCP 2026-11-10 (COQL). Each developer deletes **only his own items**, **one record at a time by ID**, no mass delete. Deleted records go to the Recycle Bin (recoverable for a period — Not Verified exact days).
+
+## Why two waves
+Records still used by an **open** task / follow-up / retest are needed as test fixtures. Deleting them now = rebuilding them later.
+- **Wave 1 = now:** items of tasks that are Ready/Verified with no open follow-up.
+- **Wave 2 = when that task becomes Ready:** the owner deletes his remaining test items as part of reaching Ready (Claude checks it in the Verified step). Anything still left → one final sweep before UAT.
+
+## Order (always)
+Integration_Log rows of the record → POs → SOs → Service Agreements / COR → Quotes → Tenders → BoMs → Deal → Account (only if no other Deal uses it). Then functions / buttons / configs. Read each record's related lists before deleting; if it links to a **Wave 2** record, skip it and write why in the PR.
+
+## Ammar
+**Wave 1 (now)**
+- Functions: `acc_validate_cr`, `test_a08_probe_request`, `test_a08_set_customer`, `test_a07_probe`, `test_a06_nonadmin` + button `TEST_A06_Log` (read IDs in Setup → Functions; write them in the PR).
+- ACR-0001 7668347000001068001 · ACR-0002 7668347000001068030 · ACR-0003 7668347000001068141 · ACR-0004 7668347000001068161 · ACR-0005 7668347000001068168 · ACR-0006 7668347000001108184
+- Accounts TEST_A08_1 7668347000000889403 · _2 7668347000000933104 · _3 7668347000000933118 · _4 7668347000001043037 · _5 7668347000001043064 · _6 7668347000001043067 · _7 7668347000001043069 · _8 7668347000001043108 · _10 7668347000001043175 (after the ACRs)
+- Deals TEST_A05_Deal 7668347000000747478 · TEST_A16_1 7668347000000933009 · _2 7668347000000933021 · _3 7668347000000933035 · _4 7668347000000933051 · TEST A15 Admin Deal 7668347000001355018 (name has hidden RLM characters — delete by ID)
+
+**Wave 2 (A-11 / A-12 / A-13 Ready)**
+- Accounts TEST_A11_ACC 7668347000001108733 · ACC2 7668347000001237029 · ACC3 7668347000001237045 · ACC4 7668347000001237063 + A-11/A-12 test Leads
+- TEST A13 Deals 7668347000001237331, 7668347000001237362, 7668347000001237420, 7668347000001277011, 7668347000001277035, 7668347000001277091 + Accounts TEST A13 Co 7668347000001237329, Tender Co 7668347000001237360, Third Co 7668347000001237418, Fourth Co 7668347000001277009, Sixth Tender Co 7668347000001277089
+
+## Marwan
+**Wave 1 (now)**
+- Functions `bom_import_csv_spike`, `qte_check_quote_stage_values`, `qte_check_picklist_values` + BoM BOM-0005 7668347000001042012
+- Deals Test Marwan 7668347000000747408 · TEST M02 Deal 1 7668347000000760308 · TEST M02 Deal 2 7668347000000764110 · TEST M03 Deal 2 7668347000000803223 · TEST M03 Deal 3 7668347000000887029 · TEST M04 Deal 1 7668347000000887126 · TEST M09 Deal 2 7668347000001067074 + their Quotes/BoMs (incl. Quote "Test Quote M10" 7668347000001049279 if its Deal is Wave 1)
+- BoMs: delete a BoM only if its Deal is in this Wave 1 list.
+
+**Wave 2**
+- M-05 / A-15 retest: TEST M03 Deal 1 7668347000000803100, Account Test M03 Account 1 7668347000000803221, BOM-0004 7668347000000934042, TEST M05 Deal 1 7668347000000914207
+- M-12 F1–F3: TEST M12 Tender Deal 7668347000001109067, TEST M12 F ITSM 7668347000001109121, Quotes TEST M12 F Tender 7668347000001109082, TEST M12 F ITSM 7668347000001109133, their auto Tender; QT-2026-0026 / 0040 quotes (M-11)
+
+## Gad
+**Wave 1 (now)**
+- Record Locking config `LockTendersFromEnvelopesSubmitted`
+- Deals test1 7668347000000723035 · TEST G07 Deal 1 7668347000000847748 · 2 7668347000000847784 · 3 7668347000000882028 · 5 7668347000000882162 · 7 7668347000000882391 · 8 7668347000000926253 · 9 7668347000000926353 · 10 7668347000000926383 · 11 7668347000000926410 · 12 7668347000000926437 · 13 7668347000001051102 · 14 7668347000001051148 · 15 7668347000001069038 (+ Quote "Quotes TEST G07 Deal 15" 7668347000001069117, their Tenders)
+- Account TEST G02 Account 7668347000001140234 · Quotes TEST G03 Tax 1 7668347000001084004, TEST G03 Tax 2 7668347000001140166 (+ COR rows on them)
+
+**Wave 2**
+- G-07 Sent-quote PR: TEST G07 Deal 6 7668347000000882236
+- G-04 header: TEST G04 1 7668347000001238022, TEST G04 Deal 1 7668347000001238048, TEST G04 Account 2 Deal 7668347000001277056, Accounts TEST G04 Account 1 7668347000001238001 / 2 7668347000001238017
+- G-05: TEST G05 Deal 2 7668347000001289048, TEST G05 SO 2, PO 2, PO 3, `test_g05_*` functions
+- G-06: `test_g06_*` functions + Books SO-00001 1557917000000146090, PO-00001 1557917000000146115, PO-00002 1557917000000135004, item TEST_G06_PROBE_ITEM 1557917000000146097
+- G-10: SA-0001
+
+## Integration_Log (22 rows today)
+Each row is deleted with its record (first in the order). Rows of Wave 2 records stay.
+
+## Evidence (one PR per developer: "Cleanup Wave 1")
+Table: item · ID · deleted (Y / skipped + reason). Claude checks every ID via MCP (must return no record) → Verified.
