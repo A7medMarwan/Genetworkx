@@ -18,7 +18,7 @@ Developers set In Progress / Review. Claude sets **Verified**. Only Eid sets **R
 | A-12 | Ammar | Lead round-robin + 4h SLA reclaim | A-11, A-07 | Rework | 2026-11-09 15:00: SLA on Create / owner change, Date reclaim, Task-only reclaim (T4), outcome validation Observed (org code = repo). Fix: reclaim must restart the SLA, block outcome status on Create, run T2/T3 with Admin users, rename WF — ammar/reviews/A-12_review-2026-11-09.md |
 | A-13 | Ammar | Lead Blueprint + conversion | A-11, M-01, G-07 | Not Started | |
 | A-14 | Ammar | Lead channels | A-11 | Not Started | |
-| A-15 | Ammar | Reporting Hierarchy check + Pre-Sales sharing rule on Deals | A-02 | Review | Rule Deals_SalesBranch_to_PreSales built (Read Only, Deals still Private); A15-T1/T2/T3 NOT RUN — need Eid to change role/profile temporarily |
+| A-15 | Ammar | Reporting Hierarchy check + Pre-Sales sharing rule on Deals | A-02 | **Verified** | Non-Admin session 2026-11-10: T1/T2 PASS. Follow-up: Accounts Read Only for Pre-Sales (Eid) — ammar/reviews/A-15_followup-2026-11-10.md |
 | A-16 | Ammar | shr_bp_transition (Blueprint API) | A-05, A-06 | **Ready** | Verified via MCP 2026-11-04 (TEST_A16_1–4). Callers: check the return = "OK" — API accepts a missing During-mandatory field and does nothing; the function detects it. Unblocks G-07 B1 + M-16 |
 | M-01 | Marwan | Deals: fields + layouts | A-03 | **Ready** | Verified via MCP 2026-11-02 after 2 reworks |
 | M-02 | Marwan | Deal Blueprint + Mark as Lost | M-01, A-05 | **Ready** | Verified via MCP 2026-11-02 (owner = Record Owner, Draft CQ-37) |
