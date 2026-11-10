@@ -267,3 +267,4 @@ Append-only. Format: date | decision | basis | evidence status | reversal path
 - 2026-11-10: Eid approved executing the cleanup now. Claude split it: Wave 1 now (items of Ready/Verified tasks), Wave 2 when each open task reaches Ready (fixtures of open retests/follow-ups). Each owner deletes his own items one by one by ID; Claude verifies via MCP. Client questions stay in Review (not sent). | Eid + Claude | Decided
 - 2026-11-10: G-05 rework (PR #116) checked via MCP → **Verified**. Org header of ord_release_so_if_pos_approved still says UNTESTED (cosmetic). Open PRs #110/#111 folded in #112 (11:00 check-in) and closed. | Claude + MCP | Observed
 - 2026-11-10: Eid OK to delete Deals workflow Big Deal Rule (Zoho sample) → Ammar Cleanup Wave 1. | Eid | Decided
+- 2026-11-10: G-05 Ready (Eid, rating 4); its test items join Gad's cleanup now. | Eid | Decided
