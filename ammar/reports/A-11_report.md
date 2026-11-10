@@ -1,5 +1,5 @@
 # Report — A-11 — Leads: fields, statuses, questionnaire, dedup
-Developer: Ammar · Date: 2026-11-09 · Status: Review (rework 2026-11-08 done; open: the Contacts-domain match is blocked by the `conn_crm` scope — Question 1; Read Only as non-Admin and the Thursday→Sunday Due Date test NOT RUN)
+Developer: Ammar · Date: 2026-11-09 · Status: Review (rework 2026-11-08 done; headers of `ld_dedup` and `acc_set_website_from_contact` re-saved in the org 2026-11-10 (review 2026-11-09, fix 2); the Contacts-domain match PASSES since the `conn_crm` scope was added (2026-11-10); Read Only as non-Admin and the Thursday→Sunday Due Date test NOT RUN)
 
 Answers used: `ammar/reviews/A-11_answers-2026-11-08.md` and `ammar/reviews/A-11_review-2026-11-08.md` (Q1–Q13 and the 6-item fix list).
 
@@ -52,7 +52,7 @@ When importing leads: on the last step ("Assign") tick **"Trigger configured aut
 | Fix 6 — free domain leaves Website empty | PASS | `TEST_A11_C2` (c2@gmail.com) on `TEST_A11_ACC3` → Website stays empty |
 | Fix 6 — Lead domain vs Account.Website | PASS | `TEST_A11_9` (y@acmetest.com) → Non-Qualified / Duplicate of Account `TEST_A11_ACC2` (Log: matched by Domain); Note 1 + Task 1 on the Account |
 | Fix 2 — Mobile vs Accounts.Phone | PASS | Account `TEST_A11_ACC4` Phone `+201012121212`; Lead `TEST_A11_10` Mobile `01012121212` (no email) → Duplicate of the Account (Log: matched by Mobile) |
-| Fix 2 — domain vs Contacts (Email ends with @domain) | **NOT RUN** | Blocked: the COQL call returned **401** (Observed in the Console of `ld_dedup`, `POST https://www.zohoapis.com/crm/v6/coql`). `TEST_A11_11` (w@contactonly.com vs Contact `TEST_A11_C3`) stayed New. The function ends in Success (it logs "COQL gave no data"). Question 1 |
+| Fix 2 — domain vs Contacts (Email ends with @domain) | **PASS** (retest 2026-11-10 after Eid added `ZohoCRM.coql.READ` to `conn_crm`) | Lead `TEST_A11_14` (w2@contactonly.com, created 01:10 PM) → Non-Qualified / Duplicate; Governance_Log `Lead_Duplicate`: After Snapshot `Duplicate_Of: "Contacts 7668347000001237076 (TEST_A11_C3) by Domain"`, Reason "Duplicate of Contacts 7668347000001237076 matched by Domain". On Contact `TEST_A11_C3` (z@contactonly.com): Note "Duplicate inquiry via Social Media on 2026-11-10: TEST_A11_14, w2@contactonly.com" and Open Task "Follow up duplicate inquiry" due **Nov 11, 2026** (the next working day after Tuesday). Earlier (2026-11-09) the same check answered 401 (`TEST_A11_11` stayed New). |
 | Fix 3 — Email case | PASS | `TEST_A11_12` (`ALI.TEST@example.com`) → Duplicate of Contact `TEST_A10_1` (Log: matched by Email) |
 | Fix 4 — Owner change | PASS | Contact `TEST_A11_C4` owned by another user (Ahmed marwan); `TEST_A11_13` (owner@ownertest.com, created by me) → Non-Qualified / Duplicate and **Lead Owner = Ahmed marwan** (Log: Duplicate of Contacts …(TEST_A11_C4) by Email) |
 | Fix 5 — `TEST_A11_J1` stayed New | Documented | Per the review: when the dedup ran, J1's Mobile was already E.164 (the normalise workflow ran first) and `TEST_A11_I1` holds the raw `01011111111` (imported without automations). Real data is always E.164 → no code change. Not reproduced since |
@@ -67,7 +67,7 @@ When importing leads: on the last step ("Assign") tick **"Trigger configured aut
 Test records left in the org (not deleted): Leads `TEST_A11_1`–`13`, `TEST_A11_I1`–`I3`, `J1`–`J3`, `K1`–`K3`, `L1`–`L3`; Accounts `TEST_A11_ACC`, `ACC2`, `ACC3`, `ACC4`; Contacts `TEST_A11_C1`–`C4`, and a Contact named `TEST_A11_ACC3` created by mistake (no email, no Account); with their Notes, Tasks and Governance_Log rows.
 
 ## Questions / blockers
-1. **COQL scope for `conn_crm`:** the match "lead domain ↔ Contact Email domain" (answers Q4) needs COQL (`Email like '%@domain'`; Zoho search has no ends_with). The call answers **401**. May Eid add the scope `ZohoCRM.coql.READ` to `conn_crm` and re-authorise it? If not, which other way (Zoho `word` search, or a different rule)? Until then that check does nothing (the function does not fail).
+1. **COQL scope for `conn_crm` — SOLVED 2026-11-10:** Eid added `ZohoCRM.coql.READ`; the domain ↔ Contacts check now works (see Fix 2 in the tests). (Original question kept in git history.)
 2. **Not Verified:** that `shr_bh_add_hours` gives Sunday for a Thursday run (the work week is Sun–Thu; only Monday → Tuesday was tested).
 3. **Read Only test as a non-Admin user** (Assigned At, SLA Due At, Apollo Contact ID): follow-up when real users exist (answers Q13, A06-T1 / M-12 precedent).
 4. **FIELD_DICTIONARY §4:** add the `Website` row to Accounts (Eid's decision of 2026-11-08); I do not edit `shared/`.
