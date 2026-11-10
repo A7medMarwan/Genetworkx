@@ -42,3 +42,7 @@ Goes to Eid (you keep working on the parts that do not depend on it):
 - anything the client sees, or a client question; Ready; ratings.
 
 Every decision Claude takes alone is written in `project/DECISION_LOG.md` with **(Claude — delegated)** so Eid can review it.
+
+## Profiles (Eid 2026-11-10)
+- Non-Admin profiles: Delete OFF, Export OFF, **Import OFF** (Import skips validation and layout rules). Import = Administrator only.
+- Never assign the built-in **Standard** profile to a user (Zoho does not allow turning its Export off).
