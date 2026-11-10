@@ -1,0 +1,37 @@
+string standalone.test_g06_update_books_so(String so_id)
+{
+// Task: G-06 | Author: Gad | Status: UNTESTED — Q8 test (delete from the org after use)
+// Eid 2026-11-10 Q8 test: "Books SO total = CRM Grand Total (1,909.60 on QT-2026-0045-V1)". That SO is already in Books
+// (SO-00002, made before Q8 by G06-T1 run 1) and the push never re-sends an SO that has a Books_ID (idempotent, B2).
+// So this test sends the NEW body (ord_books_so_payload: reference = Subject, line discount + tax) to the SAME Books SO
+// with PUT salesorders/{Books_ID} (Draft, test data, Eid Q14 keeps it) and returns Books' total next to the CRM Grand Total.
+// PUT on salesorders = Not Verified (that is part of the test). Run ONCE.
+clean_id = ifnull(so_id,"").trim();
+so = zoho.crm.getRecordById("Sales_Orders",clean_id.toLong());
+books_id = ifnull(so.get("Books_ID"),"").toString().trim();
+if(books_id == "")
+{
+	return "SO has no Books_ID";
+}
+built = standalone.ord_books_so_payload(clean_id).toMap();
+if(ifnull(built.get("error"),"") != "")
+{
+	return "payload error: " + built.get("error");
+}
+resp = invokeurl
+[
+	url :"https://www.zohoapis.com/books/v3/salesorders/" + books_id + "?organization_id=944873589"
+	type :PUT
+	parameters:{"JSONString":built.get("payload").toString()}
+	connection:"conn_books"
+];
+out = "PUT code = " + ifnull(resp.get("code"),"") + " · message = " + ifnull(resp.get("message"),"") + "\n";
+if(resp.get("salesorder") != null)
+{
+	bso = resp.get("salesorder");
+	out = out + "Books SO " + ifnull(bso.get("salesorder_number"),"") + " · reference = " + ifnull(bso.get("reference_number"),"") + " · total = " + ifnull(bso.get("total"),"") + "\n";
+}
+out = out + "CRM Grand Total = " + ifnull(so.get("Grand_Total"),"") + "\n";
+out = out + "payload = " + built.get("payload").toString();
+return out;
+}

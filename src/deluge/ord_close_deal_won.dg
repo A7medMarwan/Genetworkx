@@ -1,0 +1,45 @@
+string standalone.ord_close_deal_won(String so_id)
+{
+// Task: G-06 | Author: Gad | Status: UNTESTED — waits for Marwan's M-02 transition (marwan/reviews/M-02_followup-2026-11-10.md)
+// Eid 2026-11-10 (Q4/Q10): the Deal is set Closed Won by the system at SO Confirmed (CRM_DESIGN_SPEC §5), through the new
+// Deals Blueprint transition, with shr_bp_transition("Deals", deal_id, "Closed Won", Map()).
+// Transition name "Closed Won" = Eid's text; Marwan confirms the exact name in his PR -> if it differs, only TRANSITION changes.
+// Called by ord_so_after_transition (step Confirm). Can also be run by hand on an SO already Confirmed (G06-T1 re-test).
+// shr_bp_transition writes Governance_Log BP_Transition on success; a result other than OK -> Governance_Log Deal_Closed_Won_Failed.
+// Returns OK / SKIP: <reason> / ERROR: <text>
+transition = "Closed Won";
+clean_id = ifnull(so_id,"").trim();
+if(clean_id == "")
+{
+	return "ERROR: empty so_id";
+}
+so = zoho.crm.getRecordById("Sales_Orders",clean_id.toLong());
+if(so == null || so.get("id") == null)
+{
+	return "ERROR: SO not found " + clean_id;
+}
+if(ifnull(so.get("Status"),"") != "Confirmed")
+{
+	return "SKIP: SO Status is " + ifnull(so.get("Status"),"");
+}
+if(so.get("Deal_Name") == null)
+{
+	return "SKIP: SO has no Deal";
+}
+deal_id = so.get("Deal_Name").get("id").toString();
+deal = zoho.crm.getRecordById("Deals",deal_id.toLong());
+if(ifnull(deal.get("Stage"),"") == "Closed Won")
+{
+	return "SKIP: Deal already Closed Won";
+}
+result = standalone.shr_bp_transition("Deals",deal_id,transition,Map());
+if(result != "OK")
+{
+	after_map = Map();
+	after_map.put("so_id",clean_id);
+	after_map.put("result",result);
+	standalone.shr_gov_log_event("Deals",deal_id,"Deal_Closed_Won_Failed","SO " + ifnull(so.get("Subject"),"") + " Confirmed; " + transition + " -> " + result,null,after_map);
+	return "ERROR: " + result;
+}
+return "OK";
+}

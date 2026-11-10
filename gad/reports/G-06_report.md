@@ -1,5 +1,5 @@
 # Report — G-06 — SO Confirmed → Books + Closed Won
-Developer: Gad · Date: 2026-11-09 · Status: **In Progress — Blocked by Q1b** (built per Eid's answers; G06-T1 run 1: Books SO OK, POs refused 29032; fixes B1/B2 written, B2 PASS; open Q9, Q1b, Q8)
+Developer: Gad · Date: 2026-11-09 · Status: **In Progress — round 2 (Eid decisions 2026-11-10) built, UNTESTED; waits Marwan's M-02 Closed Won transition** · earlier: Blocked by Q1b (built per Eid's answers; G06-T1 run 1: Books SO OK, POs refused 29032; fixes B1/B2 written, B2 PASS; open Q9, Q1b, Q8)
 
 ## Built
 | Item | Type (module/field/function/workflow/blueprint/button/config row) | Actual API name | Notes |
@@ -78,6 +78,22 @@ Test / probe items (not part of the design → cleanup list, Eid): functions `te
 8. **Q14 — test data left by G06-T1 run 1** (→ CLEANUP_LIST, nothing deleted by me): Books SO-00002 (1557917000000170001) · Integration_Log rows 10–22 of 2026-11-10 11:36 · CRM SO 7668347000001242047 Books_ID / Partial. Keep SO-00002 for the re-test after Q1b (the push reuses it, no duplicate — B2), or delete and re-test from zero?
 
 9. **Q15 — Dead alert email not received (G06-T2).** Rows 18 + 22 became Dead at 13:56, so `shr_schedule_retry` called `shr_notify(Admin_Alert_Emails = gnetworx@outlook.com, "Integration failed after 3 attempts: Books / Push_PO", …)`. No such email in gnetworx@outlook.com (Junk, Inbox, search). `shr_notify` (A-06, Ammar) is UNTESTED in its header and sends `from: gnetworx@outlook.com` (Zoho needs a verified "from" address). The same inbox has an unread **"Organization Email Confirm…" from noreply@zohocrm.com at 9:40 AM today** — maybe the address is not confirmed yet in Zoho. Not Verified; I did not open it or change anything. Ammar / Eid: is gnetworx@outlook.com a confirmed Organization Email, and has `shr_notify` ever delivered a mail? G06-T2 alert part stays NOT RUN until then.
+
+## Round 2 — Eid decisions 2026-11-10 16:48 (`gad/reviews/G-06_review-2026-11-10.md`) — built, UNTESTED, not yet in the org
+| Decision | Built |
+|---|---|
+| Q1b Goods = Sales and Purchase at the source (G-02); existing items one by one; not in the push | New `ord_books_set_purchasable(books_item_id)` (PUT Books item: item_type sales_and_purchases, purchase_rate 0; Integration_Log `Item_Purchasable`). `shr_ensure_books_id`: after a NEW Products import with Item_Type Goods → calls it. Existing items: listed with `test_g06_list_goods_items`, updated one by one (table below) |
+| Q9/Q3 PO reference = Books SO number | `ord_books_push_po(po_id, books_so_number)` → `reference_number`. `ord_books_push_so` takes the number from the create answer, or GET Books SO when it already exists |
+| Q13 Books SO reference = CRM SO Subject | in `ord_books_so_payload` |
+| Q8 line discount + line tax, Books tax ids in config | New `ord_books_so_payload(so_id)` builds the SO body: line `discount` = CRM line Discount (amount), line `tax_id` = Cfg_Settings `Books_Tax_ID_<CRM tax name>` via `shr_get_setting` (missing key → push stops, Governance_Log Missing_Setting). Test function `test_g06_update_books_so` sends the new body to SO-00002 (already in Books) and shows Books total vs CRM Grand Total |
+| Q4/Q10 Deal Closed Won by the system at SO Confirmed | New `ord_close_deal_won(so_id)` → `shr_bp_transition("Deals", deal_id, "Closed Won", Map())`; not OK → Governance_Log `Deal_Closed_Won_Failed`. Called from `ord_so_after_transition` step Confirm (after the push). Waits for Marwan's M-02 transition |
+| Q5/Q11 Gad adds the retry branch | `shr_retry_dispatch`: ONE `else if(retry_function == "ord_books_push_retry")` branch → `ord_books_push_retry(log_id)`. Nothing else changed in that function |
+| Q12 Books SO / POs stay Draft | no change |
+| Q13/Q14 cleanup | SO-00002 + rows added to `project/CLEANUP_TASK_2026-11-10.md` Wave 2 (G-06) |
+
+**Existing Goods items made Sales and Purchase (one by one):** _filled after the run — name · CRM product id · Books item id · result_
+
+**Q16 (proposal, Gad):** Cfg_Settings key format for Q8 = `Books_Tax_ID_<CRM tax name>` (e.g. `Books_Tax_ID_VAT`), Value = Books tax_id. OK?
 
 ## Bugs found in G06-T1 run 1
 - **B1 — SO Books_ID not saved, answer not checked.** Diagnosis 12:16 (`test_g06_so_update`, outside the Blueprint): `zoho.crm.updateRecord` Books_ID = 1557917000000170001 → **OK** (Modified_Time 12:16:31, Modified_By GNetworkx). SO now: Books ID **1557917000000170001**, Books Sync Status **Partial** (the Partial update of run 1 did save; the first screenshot showed Pending — Not Verified whether the page was not yet refreshed or only the Books_ID update was refused inside the Blueprint After → check the SO Timeline at 11:36). **Fix (UNTESTED):** every CRM update after a Books create now checks the answer; a refused SO update → Governance_Log `SO_Books_ID_Not_Saved`.

@@ -1,0 +1,98 @@
+string standalone.ord_books_so_payload(String so_id)
+{
+// Task: G-06 | Author: Gad | Status: UNTESTED
+// Builds the Books Sales Order body from a CRM SO. Used by ord_books_push_so (create) and test_g06_update_books_so (Q8 test).
+// Eid 2026-11-10 (gad/reviews/G-06_review-2026-11-10.md):
+//   Q13 -> reference_number = CRM SO Subject.
+//   Q8  -> each line carries the CRM line Discount (amount) and its line tax. CRM tax name -> Books tax_id comes from
+//          Cfg_Settings key "Books_Tax_ID_<CRM tax name>" (key format = proposal, report Q16) via shr_get_setting; never in code.
+// Books keys = Observed in P1b responses (customer_id, reference_number, line_items, item_id, quantity, rate, discount, tax_id;
+//   SO discount_type = item_level). Discount as an amount + tax_id on CREATE = Not Verified until the Q8 test (total = 1,909.60).
+// Returns JSON text: {"error":"<text or empty>","payload":{...}}  (standalone functions return only text)
+out = Map();
+out.put("error","");
+out.put("payload",Map());
+clean_id = ifnull(so_id,"").trim();
+if(clean_id == "")
+{
+	out.put("error","empty so_id");
+	return out.toString();
+}
+so_resp = invokeurl
+[
+	url :"https://www.zohoapis.com/crm/v6/Sales_Orders/" + clean_id
+	type :GET
+	connection:"conn_crm"
+];
+if(so_resp.get("data") == null || so_resp.get("data").size() == 0)
+{
+	out.put("error","SO not found " + clean_id);
+	return out.toString();
+}
+so = so_resp.get("data").get(0);
+if(so.get("Account_Name") == null)
+{
+	out.put("error","SO has no Account");
+	return out.toString();
+}
+customer_id = standalone.shr_ensure_books_id("Accounts",so.get("Account_Name").get("id").toString());
+if(ifnull(customer_id,"") == "")
+{
+	out.put("error","Account could not be imported to Books");
+	return out.toString();
+}
+books_lines = List();
+for each  line in ifnull(so.get("Ordered_Items"),List())
+{
+	pid = line.get("Product_Name").get("id").toString();
+	pname = ifnull(line.get("Product_Name").get("name"),pid);
+	item_id = standalone.shr_ensure_books_id("Products",pid);
+	if(ifnull(item_id,"") == "")
+	{
+		out.put("error","Product " + pname + " could not be imported to Books");
+		return out.toString();
+	}
+	bl = Map();
+	bl.put("item_id",item_id);
+	bl.put("quantity",line.get("Quantity"));
+	bl.put("rate",line.get("List_Price"));
+	disc = ifnull(line.get("Discount"),0);
+	if(disc != 0)
+	{
+		bl.put("discount",disc);
+	}
+	// line taxes actually applied (percentage > 0). Books takes one tax_id per line.
+	applied = List();
+	for each  lt in ifnull(line.get("Line_Tax"),List())
+	{
+		if(ifnull(lt.get("percentage"),0) > 0)
+		{
+			applied.add(ifnull(lt.get("name"),"").trim());
+		}
+	}
+	if(applied.size() > 1)
+	{
+		out.put("error","Product " + pname + " has more than one line tax - Books takes one tax per line");
+		return out.toString();
+	}
+	if(applied.size() == 1)
+	{
+		tax_key = "Books_Tax_ID_" + applied.get(0);
+		books_tax_id = ifnull(standalone.shr_get_setting(tax_key),"").trim();
+		if(books_tax_id == "")
+		{
+			// shr_get_setting already wrote Governance_Log Missing_Setting
+			out.put("error","Missing Cfg_Settings key " + tax_key + " (Books tax id for CRM tax " + applied.get(0) + ")");
+			return out.toString();
+		}
+		bl.put("tax_id",books_tax_id);
+	}
+	books_lines.add(bl);
+}
+payload = Map();
+payload.put("customer_id",customer_id);
+payload.put("reference_number",ifnull(so.get("Subject"),""));
+payload.put("line_items",books_lines);
+out.put("payload",payload);
+return out.toString();
+}

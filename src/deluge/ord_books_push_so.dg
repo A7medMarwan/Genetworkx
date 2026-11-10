@@ -1,16 +1,16 @@
 string standalone.ord_books_push_so(String so_id)
 {
 // Task: G-06 | Author: Gad | Status: UNTESTED (run 1 2026-11-10: Books SO created OK; fixes B1 + B2 added after it)
+// Round 2 (Eid decisions 2026-11-10 16:48, UNTESTED): body from ord_books_so_payload (reference = SO Subject, line discount + tax);
+//   PO reference_number = Books SO number; Deal Closed Won = ord_close_deal_won (called by ord_so_after_transition, not here).
 // SO Confirmed -> push the SO to Books, then each of its Approved POs (CRM_DESIGN_SPEC §8, task G-06).
 // Called by ord_so_after_transition (step "Confirm") and by ord_books_push_retry (Integration_Log retry).
 // Idempotent: an SO / PO whose Books_ID is filled is not sent again -> a retry sends only what is missing.
-// Eid 2026-11-09: NO PO <-> SO link in Books (P1b/P1c: none exists) · NO Deal Closed Won step (Deal closes by itself)
-//                 · retry branch in shr_retry_dispatch = Ammar.
-// Open (gad/reports/G-06_report.md): Q1b Goods products imported as Books "Sales Items" cannot go on a PO
-//   -> PO push fails until fixed · Q2 stock re-check NOT built (Books track_inventory off) · Q6 Synced/Partial/Failed = proposal
-//   · Q8 only item_id / quantity / rate are sent per line (no discount, no tax: Books tax ids not in the sources).
-// Books keys used = Observed in P1b/P1c responses (customer_id, vendor_id, line_items, item_id, quantity, rate,
-//   code, salesorder.salesorder_id, purchaseorder.purchaseorder_id). SO create body = Not Verified until G06-T1.
+// Eid 2026-11-10: no PO <-> SO link field (none exists, P1b/P1c) · Books SO + POs stay Draft (accountant confirms, Q12)
+//   · retry branch in shr_retry_dispatch added by Gad (Q5) · Goods items made Sales and Purchase at the source (G-02, Q1b),
+//   not here · stock re-check removed (DECISION_LOG 2026-11-05) · Synced / Partial / Failed accepted (Q6).
+// Books keys used = Observed in P1b/P1c/G06-T1 responses (customer_id, reference_number, line_items, item_id, quantity, rate,
+//   code, salesorder.salesorder_id / salesorder_number, purchaseorder.purchaseorder_id). SO create = Observed G06-T1 run 1.
 // Standalone function -> returns text: SYNCED / PARTIAL / FAILED / SKIP: <reason> / ERROR: <reason>
 clean_id = ifnull(so_id,"").trim();
 if(clean_id == "")
@@ -55,45 +55,14 @@ if(so_books_id == "")
 		}
 	}
 }
-// 2. SO -> Books (only when not pushed yet)
+// 2. SO -> Books (only when not pushed yet). books_so_number = Books SO number, used as each PO's reference_number (Eid Q9/Q3)
+books_so_number = "";
 if(so_books_id == "")
 {
-	so_error = "";
-	customer_id = "";
-	if(so.get("Account_Name") == null)
-	{
-		so_error = "SO has no Account";
-	}
-	else
-	{
-		customer_id = standalone.shr_ensure_books_id("Accounts",so.get("Account_Name").get("id").toString());
-		if(ifnull(customer_id,"") == "")
-		{
-			so_error = "Account could not be imported to Books";
-		}
-	}
-	books_lines = List();
-	if(so_error == "")
-	{
-		for each  line in ifnull(so.get("Ordered_Items"),List())
-		{
-			pid = line.get("Product_Name").get("id").toString();
-			item_id = standalone.shr_ensure_books_id("Products",pid);
-			if(ifnull(item_id,"") == "")
-			{
-				so_error = "Product " + ifnull(line.get("Product_Name").get("name"),pid) + " could not be imported to Books";
-				break;
-			}
-			bl = Map();
-			bl.put("item_id",item_id);
-			bl.put("quantity",line.get("Quantity"));
-			bl.put("rate",line.get("List_Price"));
-			books_lines.add(bl);
-		}
-	}
-	payload = Map();
-	payload.put("customer_id",customer_id);
-	payload.put("line_items",books_lines);
+	// Body built by ord_books_so_payload (Eid 2026-11-10: reference_number = SO Subject, line discount + tax via Cfg_Settings)
+	built = standalone.ord_books_so_payload(clean_id).toMap();
+	so_error = ifnull(built.get("error"),"");
+	payload = ifnull(built.get("payload"),Map());
 	resp_map = Map();
 	new_books_id = "";
 	if(so_error == "")
@@ -109,6 +78,7 @@ if(so_books_id == "")
 		if(b_resp != null && b_resp.get("code") == 0 && b_resp.get("salesorder") != null)
 		{
 			new_books_id = ifnull(b_resp.get("salesorder").get("salesorder_id"),"").toString();
+			books_so_number = ifnull(b_resp.get("salesorder").get("salesorder_number"),"").toString();
 		}
 	}
 	else
@@ -144,7 +114,25 @@ if(so_books_id == "")
 	}
 	so_books_id = new_books_id;
 }
-// 3. POs of this SO -> Books (each on its own; Eid: no link to the Books SO). Approved only; Cancelled - Edited ignored.
+// SO already in Books (earlier run / retry): read its number once (GET salesorders/{id}; salesorder_number Observed P1b)
+if(books_so_number == "")
+{
+	so_get = invokeurl
+	[
+		url :books_base + "salesorders/" + so_books_id + org_q
+		type :GET
+		connection:"conn_books"
+	];
+	if(so_get != null && so_get.get("salesorder") != null)
+	{
+		books_so_number = ifnull(so_get.get("salesorder").get("salesorder_number"),"").toString();
+	}
+	if(books_so_number == "")
+	{
+		info "ord_books_push_so: Books SO number not read for " + so_books_id + ": " + so_get;
+	}
+}
+// 3. POs of this SO -> Books (each on its own; Eid: no link field, reference_number = Books SO number). Approved only.
 po_total = 0;
 po_failed = 0;
 pos = zoho.crm.searchRecords("Purchase_Orders","(Related_Sales_Order:equals:" + clean_id + ")");
@@ -156,7 +144,7 @@ for each  p in ifnull(pos,List())
 		po_id = p.get("id").toString();
 		if(ifnull(p.get("Books_ID"),"").toString().trim() == "")
 		{
-			po_ok = standalone.ord_books_push_po(po_id);
+			po_ok = standalone.ord_books_push_po(po_id,books_so_number);
 			if(po_ok != "SYNCED")
 			{
 				po_failed = po_failed + 1;

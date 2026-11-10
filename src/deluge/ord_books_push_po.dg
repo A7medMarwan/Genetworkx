@@ -1,11 +1,11 @@
-string standalone.ord_books_push_po(String po_id)
+string standalone.ord_books_push_po(String po_id, String books_so_number)
 {
 // Task: G-06 | Author: Gad | Status: UNTESTED (run 1 2026-11-10: Books refused all 3 POs, code 29032 Sales-only items = Q1b; fixes B1 + B2 added)
 // Pushes ONE Approved CRM Purchase Order to Books. Called by ord_books_push_so (after the SO reached Books).
-// Eid 2026-11-09: no link to the Books SO (none exists - P1b/P1c). Lines = the PO's Purchase_Items
+// Eid 2026-11-10: no link field (none exists - P1b/P1c); reference_number = Books SO number (2nd argument). Lines = the PO's Purchase_Items
 //   (Goods only, made by G-04): Quantity = Purchase_Qty, List Price = Vendor_Unit_Price -> Books rate.
 // Books keys = Observed in P1c (vendor_id, line_items, item_id, quantity, rate; create -> code 0 + purchaseorder.purchaseorder_id).
-// Known blocker Q1b: a product imported as Books "Sales Items" is refused on a PO -> FAILED + retry until fixed.
+// Q1b (Eid): Goods items are made Sales and Purchase at the source (G-02 / ord_books_set_purchasable), not in this push.
 // Returns SYNCED / FAILED / SKIP: <reason> / ERROR: <reason>
 clean_id = ifnull(po_id,"").trim();
 if(clean_id == "")
@@ -80,6 +80,11 @@ if(po_error == "")
 }
 payload = Map();
 payload.put("vendor_id",vendor_id);
+// Eid 2026-11-10 (Q9/Q3): reference_number = the Books SO number (what Books' own convert does, P1a-3). Empty -> left out.
+if(ifnull(books_so_number,"").trim() != "")
+{
+	payload.put("reference_number",books_so_number.trim());
+}
 payload.put("line_items",books_lines);
 resp_map = Map();
 new_books_id = "";

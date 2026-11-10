@@ -1,6 +1,7 @@
 string standalone.shr_ensure_books_id(string module, string record_id)
 {
 	// Task: A-07 | Author: Ammar (fix: Gad, G-02) | Status: TESTED 2026-11-08 (A07-T2 PASS on Accounts, G02-T1 PASS on Products, Vendors PASS - gad/reports/G-02_report.md)
+	// Change 2026-11-10 (Gad, G-06 Q1b / Eid): Goods product -> ord_books_set_purchasable after a new import. UNTESTED.
 	// Contract (shared/SHARED_FUNCTIONS.md): Books_ID filled -> return it (no call, no log row).
 	// Else POST /crm/{account|item|vendor}/{crm_id}/import through {{CONN_BOOKS}} (Books returns the existing id if already imported - Observed by Eid),
 	// store the returned id in Books_ID, log it through shr_integration_log, return it. "" + info on any failure.
@@ -90,5 +91,16 @@ string standalone.shr_ensure_books_id(string module, string record_id)
 		info "shr_ensure_books_id: Books_ID not saved: " + updated;
 	}
 	standalone.shr_integration_log("Books","Import_" + books_type,clean_module,clean_id,log_key,log_payload,log_response,"Success","");
+	// G-02 fix at the source (Gad, Eid 2026-11-10 G-06 Q1b, UNTESTED): a Goods product is imported as a sell-only item
+	// (Observed P1a / G06-T1: Books refuses it on a PO, code 29032) -> make it Sales and Purchase right after the import.
+	// Only on a NEW import (existing items are updated one by one by hand). A failure is logged inside, the id is still returned.
+	if(clean_module == "Products" && ifnull(record.get("Item_Type"),"") == "Goods")
+	{
+		purch = standalone.ord_books_set_purchasable(books_id);
+		if(purch != "OK")
+		{
+			info "shr_ensure_books_id: item " + books_id + " not made purchasable: " + purch;
+		}
+	}
 	return books_id;
 }
