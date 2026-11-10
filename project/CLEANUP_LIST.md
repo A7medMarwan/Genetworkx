@@ -19,3 +19,5 @@ IDs are read via MCP when the cleanup task is written. Nothing here is deleted b
 | Deals TEST M12 Tender Deal + TEST M12 F ITSM, its auto Tender, quotes TEST M12 F Tender / TEST M12 F ITSM | records | Marwan (M-12) | follow-up test data |
 | test_g05_probe_release, test_g05_after_probe, test_g05_check_release, test_g05_read_log | functions | Gad (G-05) | probes |
 | TEST G05 SO 2, TEST G05 PO 2, TEST G05 PO 3 | records | Gad (G-05) | test data |
+| test_g06_probe_books, test_g06_probe_po_link | functions | Gad (G-06) | probes |
+| Books SO-00001 (1557917000000146090), PO-00001 (1557917000000146115), PO-00002 (1557917000000135004), item TEST_G06_PROBE_ITEM (1557917000000146097) | Books records | Gad (G-06) | probe data (one by one, approved list) |
