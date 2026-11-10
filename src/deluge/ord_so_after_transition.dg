@@ -7,7 +7,7 @@ void automation.ord_so_after_transition(Int so_id, String step)
 //   Submit -> "Submit" · Sales Manager Approve -> "SM_Approve" · Sales Manager Reject -> "SM_Reject"
 //   Accountant Approve -> "Confirm" · Accountant Reject -> "Acc_Reject"
 // NOT attached to "POs Approved" (run only by ord_release_so_if_pos_approved; shr_bp_transition already logs BP_Transition).
-// Only logs (SHARED_FUNCTIONS rule: every approval / reject is logged). SO Confirmed -> Books + Closed Won = G-06, not here.
+// Logs (SHARED_FUNCTIONS rule: every approval / reject is logged). G-06 change (UNTESTED): step Confirm -> ord_books_push_so.
 if(so_id == null)
 {
 	return;
@@ -50,4 +50,11 @@ after_map.put("Status",ifnull(so.get("Status"),""));
 after_map.put("step",clean_step);
 after_map.put("Grand_Total",so.get("Grand_Total"));
 standalone.shr_gov_log_event("Sales_Orders",so_id.toString(),event_type,ifnull(so.get("Subject"),""),null,after_map);
+// G-06 (UNTESTED): SO Confirmed -> push SO + Approved POs to Books (ord_books_push_so logs, retries and notifies itself).
+// Safe from loops: ord_books_push_so only updates Books_ID / Books_Sync_Status; a field update does not run a Blueprint After.
+if(event_type == "SO_Confirmed")
+{
+	push_result = standalone.ord_books_push_so(so_id.toString());
+	info "ord_so_after_transition: Books push " + so_id + " -> " + push_result;
+}
 }

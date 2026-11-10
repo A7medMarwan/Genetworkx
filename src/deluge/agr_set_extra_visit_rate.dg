@@ -1,0 +1,80 @@
+void automation.agr_set_extra_visit_rate(Int agreement_id)
+{
+// Task: G-10 Phase B | Author: Gad | Status: UNTESTED
+// Automation function (workflows accept Automation functions only - Observed G-07). Argument agreement_id = Service Agreements > Service Agreement Id.
+// Called by workflow WF_Service_Agreements_CreateEdit_ExtraVisitRate (Create or Edit, Extra_Visit_Rate is empty).
+// Task G-10: Extra_Visit_Rate default = monthly fee (Annual / 12) / visits per month; visits per month = visits per week x 52 / 12.
+//   Visits per week from Visit_Frequency: 3x/Week = 3, 2x/Week = 2, Weekly = 1 (task values),
+//   Daily = working days per week read from the org business hours via conn_crm (review Q5, same endpoint as shr_bh_add_hours).
+//   On-demand -> left empty for the user. The user may edit the value: the function writes only when Extra_Visit_Rate is empty.
+// G10-T5: Fee 13,000 Monthly, 3x/Week -> 13,000 / (3 x 52 / 12 = 13) = 1,000.
+// No loop: zoho.crm.updateRecord does not fire workflows by default, and the field is written once (only when empty).
+rec = zoho.crm.getRecordById("Service_Agreements",agreement_id.toLong());
+if(rec == null || rec.get("id") == null)
+{
+	info "agr_set_extra_visit_rate: agreement not found " + agreement_id;
+	return;
+}
+if(ifnull(rec.get("Extra_Visit_Rate"),"").toString().trim() != "")
+{
+	info "agr_set_extra_visit_rate: Extra_Visit_Rate already set - not changed";
+	return;
+}
+fee_txt = ifnull(rec.get("Fee_Amount"),"").toString().trim();
+fee_freq = ifnull(rec.get("Fee_Frequency"),"").toString().trim();
+visit_freq = ifnull(rec.get("Visit_Frequency"),"").toString().trim();
+if(fee_txt == "" || fee_freq == "" || visit_freq == "")
+{
+	info "agr_set_extra_visit_rate: Fee Amount / Fee Frequency / Visit Frequency empty - nothing to calculate";
+	return;
+}
+visits_per_week = 0;
+if(visit_freq == "3x/Week")
+{
+	visits_per_week = 3;
+}
+else if(visit_freq == "2x/Week")
+{
+	visits_per_week = 2;
+}
+else if(visit_freq == "Weekly")
+{
+	visits_per_week = 1;
+}
+else if(visit_freq == "Daily")
+{
+	bh_resp = invokeurl
+	[
+		url :"https://www.zohoapis.com/crm/v6/settings/business_hours"
+		type :GET
+		connection:"conn_crm"
+	];
+	if(bh_resp != null && bh_resp.toString().trim().startsWith("{") && bh_resp.get("business_hours") != null && bh_resp.get("business_hours").get("business_days") != null)
+	{
+		visits_per_week = bh_resp.get("business_hours").get("business_days").size();
+	}
+	info "agr_set_extra_visit_rate: Daily -> working days per week = " + visits_per_week;
+}
+else
+{
+	// On-demand (or any other value): left empty for the user
+	info "agr_set_extra_visit_rate: Visit Frequency " + visit_freq + " - left empty";
+	return;
+}
+if(visits_per_week <= 0)
+{
+	info "agr_set_extra_visit_rate: visits per week not found - not changed";
+	return;
+}
+monthly_fee = fee_txt.toDecimal();
+if(fee_freq == "Annual")
+{
+	monthly_fee = monthly_fee / 12;
+}
+visits_per_month = visits_per_week * 52 / 12.0;
+rate = (monthly_fee / visits_per_month).round(2);
+upd = Map();
+upd.put("Extra_Visit_Rate",rate);
+resp = zoho.crm.updateRecord("Service_Agreements",agreement_id.toLong(),upd);
+info "agr_set_extra_visit_rate: monthly fee " + monthly_fee + " / visits per month " + visits_per_month + " = " + rate + " -> " + resp;
+}

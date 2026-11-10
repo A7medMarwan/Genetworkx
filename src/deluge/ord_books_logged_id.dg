@@ -1,0 +1,36 @@
+string standalone.ord_books_logged_id(String idempotency_key, String id_key)
+{
+// Task: G-06 | Author: Gad | Status: UNTESTED
+// Fix B2 (G06-T1 run 1, 2026-11-10): Books may already hold the record although the CRM Books_ID is empty
+// (the CRM update after the Books create did not save). Before a new Books create, ord_books_push_so / _po call this:
+// it reads the Integration_Log row with this Idempotency_Key and, when its Status = Success, returns the Books id
+// found in its Response text (the first digits after id_key, e.g. "salesorder_id" / "purchaseorder_id"). Else "".
+// Text search, not toMap(): Response may be cut at 32000 characters by shr_integration_log (cut marker).
+clean_key = ifnull(idempotency_key,"").trim();
+clean_id_key = ifnull(id_key,"").trim();
+if(clean_key == "" || clean_id_key == "")
+{
+	return "";
+}
+rows = zoho.crm.searchRecords("Integration_Log","(Idempotency_Key:equals:" + clean_key + ")");
+if(rows == null || rows.size() == 0)
+{
+	return "";
+}
+row = rows.get(0);
+if(ifnull(row.get("Status"),"") != "Success")
+{
+	return "";
+}
+resp_text = ifnull(row.get("Response"),"").toString();
+if(!resp_text.contains(clean_id_key))
+{
+	return "";
+}
+after_key = resp_text.getSuffix(clean_id_key);
+// drop the quotes / colon / backslashes before the number, then everything after the number
+// replaceAll takes a regular expression (Deluge); the result is checked by the caller (empty = not found)
+digits = after_key.replaceAll("^[^0-9]+","");
+digits = digits.replaceAll("[^0-9].*$","");
+return digits;
+}
