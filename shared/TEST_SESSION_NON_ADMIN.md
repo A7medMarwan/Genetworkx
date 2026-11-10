@@ -24,3 +24,17 @@ Users refresh / log out-in after the change.
 
 ## After
 Eid restores all three users. Claude checks the records via MCP (Vendor Quote on BOM-0002, Governance_Log rows) and sets the tasks Verified.
+
+## Results (2026-11-10 11:12–11:33, Eid + developers; records checked via MCP)
+| # | Test | Result |
+|---|---|---|
+| 1 | A-15 T1 — Pre-Sales opens TEST M03 Deal 1 | **PASS** — visible, Read Only, Take shown |
+| 2 | A-15 T2 — TEST A15 Admin Deal (7668347000001355018, owner GNetworkx) by direct link | **PASS** — not visible |
+| 3 | A-15 T3 — open the Deal's Account | **Not visible** to Pre-Sales → Eid decision (Accounts Read Only for Pre-Sales?) |
+| 4 | M-04 T1 — second Take | **PASS** — "Already taken by marwan" |
+| 5 | M-05 (a) — BoM before being added | **PASS** — not visible |
+| 6 | M-05 (b) — after added | **PASS** — visible (share works) |
+| 7 | M-05 (b) — Vendor Quote / Qty | First run on BOM-0002 = Cancelled → locked by M-07 (correct, wrong record). Re-run on **BOM-0004** (Draft): Vendor Quote **saved** (BOM-0004 modified 11:30:13 by Ammar — MCP); Qty change **not saved — but no message shown** (Client Script suspected time-out on a large subform — Not Verified) → M-05 follow-up |
+| 8–9 | M-05 (c) — removed | **PASS** — not visible (share revoked) |
+| 10 | G-05 Q-a — Sales Rep on TEST G05 SO 2 | **PASS** — no Accountant transitions |
+| 11 | A-12 — other owners' Leads | Not visible (Leads Private) — expected |
