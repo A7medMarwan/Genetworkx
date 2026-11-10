@@ -1,12 +1,15 @@
 string standalone.ord_release_so_if_pos_approved(String so_id)
 {
-// Task: G-05 | Author: Gad | Status: TESTED 2026-11-09 (G05-T1, G05-T2)
+// Task: G-05 | Author: Gad | Status: TESTED 2026-11-09 (G05-T1, G05-T2) — Rework fix 4 (vendor guard) TESTED 2026-11-10 (SO 7668347000001242047)
 // "When all POs of an SO are Approved (or SO has none) -> SO Status Draft" (gad/tasks/G-05.md).
 // Called by ord_po_after_transition (after a PO Approve) and by ord_create_sales_order (SO without Goods lines = no POs).
 // Moves the SO Waiting for POs -> Draft with the Blueprint transition "POs Approved" through shr_bp_transition
 // (updateRecord on Status is refused: RECORD_IN_BLUEPRINT). Probe P1/P3 2026-11-09: the API runs the transition, After runs too.
 // POs with Status "Cancelled - Edited" are ignored (they belong to an edited quote, G-09).
-// Returns: "RELEASED" / "WAITING: <POs not Approved>" / "SKIP: <reason>" / shr_bp_transition text / "ERROR: ...".
+// Rework fix 4 (G-05 review 2026-11-09): no release while a vendor of the Source Quote's One-time Goods lines has no PO
+// on this SO (partial create, po_failed) -> "WAITING: missing PO for <vendor>". SO without Source_Quote -> no vendor check.
+// The quote is read through API v6 (conn_crm): zoho.crm.getRecordById has no custom line fields (Observed G-04).
+// Returns: "RELEASED" / "WAITING: <reasons>" / "SKIP: <reason>" / shr_bp_transition text / "ERROR: ...".
 sid = ifnull(so_id,"").trim();
 if(sid == "")
 {
@@ -22,8 +25,34 @@ if(so_status != "Waiting for POs")
 {
 	return "SKIP: Sales Order Status is " + so_status;
 }
-// Every PO of this SO must be Approved. Status is read per record (getRecordById), not from the search result.
+// 1. Vendors that must have a PO = Vendor of every One-time Goods line of the Source Quote (same rule as ord_create_sales_order)
+need_vendors = Map();
+if(so.get("Source_Quote") != null)
+{
+	qid = so.get("Source_Quote").get("id").toString();
+	q_resp = invokeurl
+	[
+		url :"https://www.zohoapis.com/crm/v6/Quotes/" + qid
+		type :GET
+		connection:"conn_crm"
+	];
+	if(q_resp.get("data") == null || q_resp.get("data").size() == 0)
+	{
+		return "ERROR: Source Quote not found: " + qid;
+	}
+	quote = q_resp.get("data").get(0);
+	q_lines = ifnull(quote.get("Quoted_Items"),List());
+	for each  line in q_lines
+	{
+		if(ifnull(line.get("Billing_Type"),"") == "One-time" && ifnull(line.get("Item_Type"),"") == "Goods" && line.get("Vendor") != null)
+		{
+			need_vendors.put(line.get("Vendor").get("id").toString(),ifnull(line.get("Vendor").get("name"),""));
+		}
+	}
+}
+// 2. Every PO of this SO must be Approved. Status is read per record (getRecordById), not from the search result.
 not_ready = List();
+po_vendors = List();
 found = zoho.crm.searchRecords("Purchase_Orders","(Related_Sales_Order:equals:" + sid + ")");
 if(found != null)
 {
@@ -33,11 +62,27 @@ if(found != null)
 		{
 			po = zoho.crm.getRecordById("Purchase_Orders",hit.get("id").toLong());
 			po_status = ifnull(po.get("Status"),"");
-			if(po_status != "Approved" && po_status != "Cancelled - Edited")
+			if(po_status != "Cancelled - Edited")
 			{
-				not_ready.add(ifnull(po.get("Subject"),hit.get("id").toString()) + " (" + po_status + ")");
+				if(po.get("Vendor_Name") != null)
+				{
+					po_vendors.add(po.get("Vendor_Name").get("id").toString());
+				}
+				if(po_status != "Approved")
+				{
+					not_ready.add(ifnull(po.get("Subject"),hit.get("id").toString()) + " (" + po_status + ")");
+				}
 			}
 		}
+	}
+}
+// 3. A vendor of the quote without a (not cancelled) PO on this SO -> keep waiting
+vendor_ids = need_vendors.keys();
+for each  vid in vendor_ids
+{
+	if(!po_vendors.contains(vid))
+	{
+		not_ready.add("missing PO for " + need_vendors.get(vid));
 	}
 }
 if(not_ready.size() > 0)
