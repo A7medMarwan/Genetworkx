@@ -31,3 +31,18 @@ Checked on the Data Sharing Settings screen: Default Organization Permissions ar
 
 ## Placeholders still open
 - None.
+
+## Follow-up 2026-11-10 — Accounts sharing rule (Eid, `ammar/reviews/A-15_followup-2026-11-10.md`)
+Reason: in the non-Admin session (2026-11-10) Pre-Sales could open the Deal but **not its Account** (A15-T3: no permission, Accounts is Private). Eid: Pre-Sales Engineer sees the Accounts of the Sales branch, Read Only.
+
+| Item | Type | Actual name | Notes |
+|---|---|---|---|
+| Accounts sharing rule | Data sharing rule (Based on Record Owner) | `Accounts_SalesBranch_to_PreSales` | Shared from: **Sales Manager (Role and Subordinates)**. Shared to: **Pre-Sales Engineer (Role)**. Permission **Read Only**. Superiors: Excluded. Status: on (green). Built 2026-11-10 ~1:50 PM by Ammar. Zoho message after saving: "Accounts sharing rules execution completed successfully." Same pattern as `Deals_SalesBranch_to_PreSales`. |
+
+Checked on the Data Sharing Settings screen (2026-11-10 1:53 PM): Default Organization Permissions: Leads, Accounts, Contacts, Deals, Campaigns, Tasks, Meetings, Cases, Solutions all **Private** (unchanged). Sharing Rules tab: **Accounts (1)** `Accounts_SalesBranch_to_PreSales`, **Deals (1)** `Deals_SalesBranch_to_PreSales`; nothing else was added or changed.
+
+| Test | Result | Note |
+|---|---|---|
+| Accounts rule saved, executed, shown with the Deals rule | PASS (screen) | see above |
+| Retest: Pre-Sales opens the Account of `TEST M03 Deal 1` → visible, Read Only | **NOT RUN** | needs the next non-Admin session (Eid swaps the profile / role) |
+| A15 check 1 (multi-level visibility) | stays deferred | needs real users (Eid) |
