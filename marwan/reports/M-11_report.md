@@ -26,6 +26,21 @@ Developer: Marwan · Date: 2026-11-05 · Status: Review
 | Supplementary BoM | PASS (guard) | BOM-0003 (Completed, Supplementary) → "ERROR: BOM-0003 is not a Completed Standard BoM." |
 | M11-T2 + Kiosk v2 end to end (rework) | PASS | 2026-11-05: button Create Quote → Kiosk v2 → BOM-0006 + BOM-0007 → `QT-2026-0026-V4` (Draft, **kept unedited**). Line 1 Cable: Qty 10, Waste 10 %, Purchase Qty 11, Vendor B 100, List Price 110, Markup 40 %, Selling 154, Discount 0, Amount 1,540, One-time, Goods, Source BOM-0006. Line 2 Switch: Qty 2, Waste 0, Purchase Qty 2, Vendor A 2,650, List Price 2,650, Markup 40 %, Selling 3,710, Amount 7,420, One-time, Goods, Source BOM-0007. |
 
+## Follow-up 2026-11-09 (duplicate version number) — done 2026-11-10
+Observed in the 19:00 check-in: `TEST G04 Deal 1` had two quotes from BoMs named `QT-2026-0045-V1` (Version_No 1 twice).
+- **Cause (Observed):** the read-only probe `test_m11_probe_quote_count` was run on `TEST G04 Deal 1`.
+  - `zoho.crm.searchRecords("Quotes","(Deal_Name:equals:…)")` returns **1** quote: 7668347000001242028.
+  - The Deals → Quotes related list returns **2** quotes: 7668347000001251001 (created 2026-11-09 12:05) and 7668347000001242028 (created 17:57).
+  - The search still misses the first quote a day later, so this is not only a short index delay. The second create counted 0 quotes and was named V1 again.
+- **Fix:** `qte_create_from_boms` now reads the quotes with `zoho.crm.getRelatedRecords("Quotes","Deals",deal_id)`, the same read that `dl_close_open_quotes` uses. Version_No = the highest Version_No of the quotes without Parent_Quote + 1 (before: the count + 1). No business change. The org code matches the repo.
+
+| Test ID | Result | Note |
+|---|---|---|
+| Follow-up retest | PASS | 2026-11-10, `TEST M04 Deal 1` (V1–V5 and `V5-Clone-V1` already there). Create Quote (Kiosk) with BOM-0006, then again right after → **`QT-2026-0026-V6`** and **`QT-2026-0026-V7`** (Draft). The clone is not counted. |
+| Probe | PASS (Observed) | `test_m11_probe_quote_count` output above (read-only). |
+
+The existing test quotes were not renamed: the two `QT-2026-0045-V1` stay as they are. New test records: `QT-2026-0026-V6`, `QT-2026-0026-V7`.
+
 ## Questions / blockers
 1. **Kiosk error message (review item 3): checked 2026-11-05 and skipped.** The Kiosk cannot show what the function returns (Observed): the Function element has only Argument Mapping and no output, and a Screen merge field (`#`) after the function lists only Kiosk / Users / Organization, nothing from the function. A refused create therefore still shows nothing to the user and is only written to the function log. Possible options: Kiosk Decision + message Screen before the function for the checks the Kiosk can read itself (Solution Phase = Quotation, Business Line set), or a notification. Not built; Eid or Claude to decide.
 2. **Event type name** `Quote_Created` is not in any spec — OK?

@@ -21,3 +21,4 @@ IDs are read via MCP when the cleanup task is written. Nothing here is deleted b
 | TEST G05 SO 2, TEST G05 PO 2, TEST G05 PO 3 | records | Gad (G-05) | test data |
 | test_g06_probe_books, test_g06_probe_po_link | functions | Gad (G-06) | probes |
 | Books SO-00001 (1557917000000146090), PO-00001 (1557917000000146115), PO-00002 (1557917000000135004), item TEST_G06_PROBE_ITEM (1557917000000146097) | Books records | Gad (G-06) | probe data (one by one, approved list) |
+- 2026-11-10 (candidate, Claude): Deals workflow `Big Deal Rule` (id 7668347000000254001) — Zoho sample, not from any task, never executed (Observed). Delete only via the cleanup task with Eid's OK.
