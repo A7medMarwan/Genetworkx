@@ -1,0 +1,206 @@
+string standalone.ord_books_push_so(String so_id)
+{
+// Task: G-06 | Author: Gad | Status: UNTESTED (run 1 2026-11-10: Books SO created OK; fixes B1 + B2 added after it)
+// SO Confirmed -> push the SO to Books, then each of its Approved POs (CRM_DESIGN_SPEC §8, task G-06).
+// Called by ord_so_after_transition (step "Confirm") and by ord_books_push_retry (Integration_Log retry).
+// Idempotent: an SO / PO whose Books_ID is filled is not sent again -> a retry sends only what is missing.
+// Eid 2026-11-09: NO PO <-> SO link in Books (P1b/P1c: none exists) · NO Deal Closed Won step (Deal closes by itself)
+//                 · retry branch in shr_retry_dispatch = Ammar.
+// Open (gad/reports/G-06_report.md): Q1b Goods products imported as Books "Sales Items" cannot go on a PO
+//   -> PO push fails until fixed · Q2 stock re-check NOT built (Books track_inventory off) · Q6 Synced/Partial/Failed = proposal
+//   · Q8 only item_id / quantity / rate are sent per line (no discount, no tax: Books tax ids not in the sources).
+// Books keys used = Observed in P1b/P1c responses (customer_id, vendor_id, line_items, item_id, quantity, rate,
+//   code, salesorder.salesorder_id, purchaseorder.purchaseorder_id). SO create body = Not Verified until G06-T1.
+// Standalone function -> returns text: SYNCED / PARTIAL / FAILED / SKIP: <reason> / ERROR: <reason>
+clean_id = ifnull(so_id,"").trim();
+if(clean_id == "")
+{
+	return "ERROR: empty so_id";
+}
+books_base = "https://www.zohoapis.com/books/v3/";
+org_q = "?organization_id=944873589";
+retry_fn = "ord_books_push_retry";
+// 1. SO with its lines (API v6 - getRecordById has no line details, Observed G-04)
+so_resp = invokeurl
+[
+	url :"https://www.zohoapis.com/crm/v6/Sales_Orders/" + clean_id
+	type :GET
+	connection:"conn_crm"
+];
+if(so_resp.get("data") == null || so_resp.get("data").size() == 0)
+{
+	return "ERROR: SO not found " + clean_id;
+}
+so = so_resp.get("data").get(0);
+if(ifnull(so.get("Status"),"") != "Confirmed")
+{
+	return "SKIP: SO Status is " + ifnull(so.get("Status"),"") + ", not Confirmed";
+}
+old_sync = ifnull(so.get("Books_Sync_Status"),"");
+so_books_id = ifnull(so.get("Books_ID"),"").toString().trim();
+// Fix B2 (G06-T1 run 1): Books_ID empty but a Success log row exists -> the SO is already in Books: reuse its id, no 2nd create
+if(so_books_id == "")
+{
+	logged_id = standalone.ord_books_logged_id("BOOKS_SO_" + clean_id,"salesorder_id");
+	if(logged_id != "")
+	{
+		so_books_id = logged_id;
+		fix_upd = Map();
+		fix_upd.put("Books_ID",logged_id);
+		fix_resp = zoho.crm.updateRecord("Sales_Orders",clean_id.toLong(),fix_upd);
+		if(fix_resp.get("id") == null)
+		{
+			standalone.shr_gov_log_event("Sales_Orders",clean_id,"SO_Books_ID_Not_Saved","Books SO " + logged_id + " exists; CRM update refused: " + fix_resp.toString(),null,null);
+			return "ERROR: Books_ID not saved on the SO: " + fix_resp.toString();
+		}
+	}
+}
+// 2. SO -> Books (only when not pushed yet)
+if(so_books_id == "")
+{
+	so_error = "";
+	customer_id = "";
+	if(so.get("Account_Name") == null)
+	{
+		so_error = "SO has no Account";
+	}
+	else
+	{
+		customer_id = standalone.shr_ensure_books_id("Accounts",so.get("Account_Name").get("id").toString());
+		if(ifnull(customer_id,"") == "")
+		{
+			so_error = "Account could not be imported to Books";
+		}
+	}
+	books_lines = List();
+	if(so_error == "")
+	{
+		for each  line in ifnull(so.get("Ordered_Items"),List())
+		{
+			pid = line.get("Product_Name").get("id").toString();
+			item_id = standalone.shr_ensure_books_id("Products",pid);
+			if(ifnull(item_id,"") == "")
+			{
+				so_error = "Product " + ifnull(line.get("Product_Name").get("name"),pid) + " could not be imported to Books";
+				break;
+			}
+			bl = Map();
+			bl.put("item_id",item_id);
+			bl.put("quantity",line.get("Quantity"));
+			bl.put("rate",line.get("List_Price"));
+			books_lines.add(bl);
+		}
+	}
+	payload = Map();
+	payload.put("customer_id",customer_id);
+	payload.put("line_items",books_lines);
+	resp_map = Map();
+	new_books_id = "";
+	if(so_error == "")
+	{
+		b_resp = invokeurl
+		[
+			url :books_base + "salesorders" + org_q
+			type :POST
+			parameters:{"JSONString":payload.toString()}
+			connection:"conn_books"
+		];
+		resp_map.put("response",ifnull(b_resp,"").toString());
+		if(b_resp != null && b_resp.get("code") == 0 && b_resp.get("salesorder") != null)
+		{
+			new_books_id = ifnull(b_resp.get("salesorder").get("salesorder_id"),"").toString();
+		}
+	}
+	else
+	{
+		resp_map.put("response",so_error);
+	}
+	log_status = "Failed";
+	if(new_books_id != "")
+	{
+		log_status = "Success";
+	}
+	log_id = standalone.shr_integration_log("Books","Push_SO","Sales_Orders",clean_id,"BOOKS_SO_" + clean_id,payload,resp_map,log_status,retry_fn);
+	if(new_books_id == "")
+	{
+		// Q6 proposal: SO failed -> Failed, POs are not sent (they wait for the SO)
+		upd = Map();
+		upd.put("Books_Sync_Status","Failed");
+		zoho.crm.updateRecord("Sales_Orders",clean_id.toLong(),upd);
+		if(ifnull(log_id,"") != "")
+		{
+			standalone.shr_schedule_retry(log_id);
+		}
+		return "FAILED";
+	}
+	upd = Map();
+	upd.put("Books_ID",new_books_id);
+	upd_resp = zoho.crm.updateRecord("Sales_Orders",clean_id.toLong(),upd);
+	// Fix B1 (G06-T1 run 1): check the answer. A refused update is logged; the next run recovers the id from the
+	// Success log row (fix B2), so no second Books SO is made.
+	if(upd_resp.get("id") == null)
+	{
+		standalone.shr_gov_log_event("Sales_Orders",clean_id,"SO_Books_ID_Not_Saved","Books SO " + new_books_id + " created; CRM update refused: " + upd_resp.toString(),null,null);
+	}
+	so_books_id = new_books_id;
+}
+// 3. POs of this SO -> Books (each on its own; Eid: no link to the Books SO). Approved only; Cancelled - Edited ignored.
+po_total = 0;
+po_failed = 0;
+pos = zoho.crm.searchRecords("Purchase_Orders","(Related_Sales_Order:equals:" + clean_id + ")");
+for each  p in ifnull(pos,List())
+{
+	if(ifnull(p.get("Status"),"") == "Approved")
+	{
+		po_total = po_total + 1;
+		po_id = p.get("id").toString();
+		if(ifnull(p.get("Books_ID"),"").toString().trim() == "")
+		{
+			po_ok = standalone.ord_books_push_po(po_id);
+			if(po_ok != "SYNCED")
+			{
+				po_failed = po_failed + 1;
+			}
+		}
+	}
+}
+// 4. Status on the SO (Q6 proposal) + log + notify once when it becomes Synced
+new_sync = "Synced";
+if(po_failed > 0)
+{
+	new_sync = "Partial";
+}
+upd = Map();
+upd.put("Books_Sync_Status",new_sync);
+sync_resp = zoho.crm.updateRecord("Sales_Orders",clean_id.toLong(),upd);
+if(sync_resp.get("id") == null)
+{
+	info "ord_books_push_so: Books_Sync_Status not saved on " + clean_id + ": " + sync_resp;
+}
+after_map = Map();
+after_map.put("Books_ID",so_books_id);
+after_map.put("Books_Sync_Status",new_sync);
+after_map.put("pos_approved",po_total);
+after_map.put("pos_failed",po_failed);
+before_map = Map();
+before_map.put("Books_Sync_Status",old_sync);
+standalone.shr_gov_log_event("Sales_Orders",clean_id,"SO_Books_Push",new_sync + " - " + ifnull(so.get("Subject"),""),before_map,after_map);
+if(new_sync == "Synced" && old_sync != "Synced")
+{
+	emails = "";
+	ops = ifnull(standalone.shr_role_emails("Operations_Manager"),"").trim();
+	acc = ifnull(standalone.shr_role_emails("Accountant"),"").trim();
+	if(ops != "" && acc != "")
+	{
+		emails = ops + "," + acc;
+	}
+	else
+	{
+		emails = ops + acc;
+	}
+	// record_link "" like every other caller (no CRM URL in the sources)
+	body = "Sales Order <b>" + ifnull(so.get("Subject"),"") + "</b> is Confirmed and pushed to Zoho Books (SO + " + po_total + " Purchase Order(s)).";
+	standalone.shr_notify(emails,"Sales Order Confirmed: " + ifnull(so.get("Subject"),""),body,"");
+}
+return new_sync.toUpperCase();
+}
