@@ -43,7 +43,7 @@ Developers set In Progress / Review. Claude sets **Verified**. Only Eid sets **R
 | G-05 | Gad | PO cycle + SO cycle | G-04, A-05 | Rework | 2026-11-09 17:00: G05-T1/T2 Observed (PO_Submit/PO_Approve, BP_Transition, SO_* rows; TEST G05 SO 2 + SO 7668347000001241002 Confirmed); org code = repo except header. Fix: header, Record Locking on Waiting for POs (All Profiles except Administrator), PO-count guard, run the no-PO test, double SO_Submit row — gad/reviews/G-05_review-2026-11-09.md |
 | G-06 | Gad | SO Confirmed → Books + Closed Won | G-05, A-07 | In Progress | 2026-11-09 19:00: first step (Books probes) checked. Q1–Q7 answered from sources (Claude — delegated) — gad/reviews/G-06_answers-2026-11-09.md. Build only after G-05 rework is back in Review (step 11) |
 | G-07 | Gad | Tenders module + sync | M-01, A-04, A-16 (sync part) | **Ready** | Eid 2026-11-05 (rating 4). Follow-up: Sent-quote gate — gad/reviews/G-07_followup-2026-11-05.md |
-| G-08 | Gad | Tender ↔ Creator bank guarantees | G-07 | Not Started | |
+| G-08 | Gad | Tender ↔ Creator bank guarantees | G-07 | **Deferred** | Eid 2026-11-10: Creator .ds + conn_creator deferred. Until then Create SO has no Performance Bond gate on Tenders (known gap). Gad: do not start. |
 | G-09 | Gad | Quotation Edits After Accept | G-06, M-13 | Not Started | |
 | G-10 | Gad | Service Agreements + Books recurring | G-04, A-07 | In Progress | Phase A checked via MCP 2026-11-05 (OK + 2 fixes: Penalty_Percent, Approval_Status RO). Phase B unblocked; Phase C waits Books + G-04. Q4 profiles → Eid — gad/reviews/G-10_review-2026-11-05.md |
 | G-11 | Gad | Renewals + On-demand balance | G-10 | Not Started | |
