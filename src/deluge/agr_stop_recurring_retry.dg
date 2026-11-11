@@ -1,0 +1,24 @@
+string standalone.agr_stop_recurring_retry(String log_id)
+{
+// Task: G-10 Phase C | Author: Gad | Status: TESTED 2026-11-11 (R-T1: Integration_Log row 23 -> STOPPED)
+// Retry entry for agr_stop_recurring. Called by shr_retry_dispatch when Retry_Function = "agr_stop_recurring_retry"
+// (Gad adds that one if-branch - Eid 2026-11-10, QC8). Reads the Integration_Log row and runs agr_stop_recurring again
+// for its Source_Record_ID (the Service Agreement). shr_integration_log updates the same row (same key, Attempts + 1).
+clean_id = ifnull(log_id,"").trim();
+if(clean_id == "")
+{
+	return "ERROR: empty log_id";
+}
+row = zoho.crm.getRecordById("Integration_Log",clean_id.toLong());
+if(row == null || row.get("id") == null)
+{
+	return "ERROR: Integration_Log row not found " + clean_id;
+}
+src_module = ifnull(row.get("Source_Module"),"");
+src_id = ifnull(row.get("Source_Record_ID"),"").toString().trim();
+if(src_module != "Service_Agreements" || src_id == "")
+{
+	return "ERROR: row " + clean_id + " is not a Service_Agreements row (" + src_module + " " + src_id + ")";
+}
+return standalone.agr_stop_recurring(src_id);
+}

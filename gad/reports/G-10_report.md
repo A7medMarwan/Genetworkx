@@ -1,181 +1,180 @@
 # Report — G-10 — Service Agreements + Books recurring
-Developer: Gad · Date: 2026-11-10 (round 2) · Status: **In Progress** — Phase A + review fixes done; **Phase B built + tested** (Contract Document check moved out — QB1); **Phase C** unblocked (G-02/G-03/G-04 Ready, Books set up) — first step (Books recurring probe) run, PASS (create + stop); rest waits for QC1–QC10
+Developer: Gad · Date: 2026-11-11 · Status: **In Progress** — everything that needs no further decision is built and tested in the org; the last parts wait for **QR1–QR5** (Open questions).
 
-## Round 2 — 2026-11-10 (review `gad/reviews/G-10_review-2026-11-05.md` + Eid Q4 `gad/reviews/G-10_Q4-decision-2026-11-10.md`)
-Note (HOW_WE_WORK step 11): G-06 is still In Progress (blocked by Eid Q1b, PR #128 open). G-10 work done in the org only; this report is not pushed until PR #128 is merged.
+## Summary
+| Part | Status |
+|---|---|
+| Phase A — module, fields, layout, permissions, Blueprint, Deals `Previous_Agreement` + review fixes + Eid Q4 profiles | ✅ built + tested |
+| Phase B — `agr_validate_agreement`, `agr_set_extra_visit_rate` (**G10-T5 PASS**) | ✅ built + tested |
+| Phase C — Books recurring API probe (task first step) | ✅ PASS |
+| Phase C — `agr_stop_recurring`, `agr_set_expired` + expire workflow, `agr_end`, retry branch, Contract Document flag + Submit criteria | ✅ built + tested |
+| Phase C — `agr_create_draft` (G04-T3) | ⏳ QR3 |
+| Phase C — activation: Start_Date → Active + Books recurring invoice (G10-T1) | ⏳ QR4 + QR5 |
+| Phase C — End Agreement button (G10-T3/T4 from the UI) | ⏳ QR2 |
+| Phase C — Record Locking on Active | ⏳ QR1 |
 
-### Review fixes
-| Fix | Done | Evidence (Observed 2026-11-10) |
-|---|---|---|
-| 1. `Penalty` → `Penalty_Percent` | ✔ | Developer Hub › API names: "API name of the field 'Penalty %' updated successfully"; Penalty % = `Penalty_Percent` |
-| 2. Approval_Status: not Required, default Draft, Read Only non-Admin + Draft guard on create | ✔ | Layout: no red bar; Set Permission: Administrator Read and Write, all others Read Only; guard in `agr_validate_agreement` — B-T7 PASS |
-| 3. Fee_Frequency on SA-0001 | ✔ | SA-0001 Fee Frequency Monthly (B-T1/T2) |
-| Q8 related list title | ✔ | Deals › Previous Agreement › Related List Title = `Renewal Deals`; shows on SA-0001 |
-| Eid Q4 profiles | ✔ | Service Agreements: Sales Representative / Sales Manager / Commercial Manager = View + Edit (no Create, no Delete); all other profiles View only; Administrator full. Export: Standard locked by Zoho (`customizable:false`, Observed earlier — Ammar's Export follow-up) |
+Dependencies: A-07 Ready; G-04 Ready (Eid 2026-11-10); Books set up (`conn_books`, org `944873589`, G-02 Ready). Phase A was built before G-04 on Eid's OK (2026-11-05). Sources: `tasks/G-10.md`, FIELD_DICTIONARY §1/§6/§13, reviews `G-10_review-2026-11-05.md`, `G-10_Q4-decision-2026-11-10.md`, `G-10_review-2026-11-10.md`.
 
-### Phase B — built
+## Open questions (only these are left)
+| # | Question | Proposal | Blocks |
+|---|---|---|---|
+| **QR1** | Record Locking hides **all** Blueprint buttons on a locked record (Observed in G-07 B3, 2026-11-04). A lock on Contract_Status = Active (review QC4) would hide End Agreement (QC10) for every non-Admin user. | Lock anyway (End Agreement by Admin only), or exclude the End Agreement owner's profiles from the lock | Record Locking |
+| **QR2** | End Agreement as a Blueprint on Contract_Status (review QC10): (a) a 2nd Blueprint on the same layout = Not Verified; (b) a field inside a Blueprint refuses API writes (`RECORD_IN_BLUEPRINT`, Observed G-07 2026-11-04) → `agr_set_expired`, `agr_end` and the activation could no longer write Contract_Status. | Transition **End Agreement** inside the existing Approval Blueprint as **Approved → Approved** (self-loop Not Verified — small test first), During `Effective_End_Date` (Date) + `End_Reason` (Multi-line, section Contract), After = `agr_end`; else a button + Client Script prompt | End Agreement button, G10-T3/T4 from the UI |
+| **QR3** | `agr_create_draft(String quote_lines)` (G-04 stub) cannot work: a line has no Account / Deal / quote id, and "one Agreement per quote" (Eid QC2) needs to know which quote made it (second click of Create SO). | (a) `agr_create_draft(String quote_id)` — reads the quote, keeps the Recurring lines; changes the 2 call lines in `ord_create_sales_order` (G-04); (b) new field `Source_Quote` (Lookup → Quotes, System Info, RO), like `Sales_Orders.Source_Quote`; (c) the function also sets `Contract_Document_OK` (no workflow on API create — Observed) | `agr_create_draft`, G04-T3 |
+| **QR4** | Books recurring line: the agreement holds one Fee_Amount and no product; review QC5 says `item_id` via `shr_ensure_books_id("Products")`. | One line per Recurring quote line (needs `Source_Quote`; a fee corrected by Sales is then not what Books bills) **or** one line: item_id of the first Recurring product, qty 1, rate = Fee_Amount | activation, G10-T1 |
+| **QR5** | Cfg_Settings keys for the Fee_Frequency → Books mapping (review QC5: config, not code). | `Books_Recurrence_Monthly` = `months`, `Books_Recurrence_Annual` = `years` (repeat_every 1) | activation |
+
+## Built
+### Module and layout (Phase A, 2026-11-05; fixes 2026-11-10)
 | Item | Type | API name | Notes |
 |---|---|---|---|
-| Validation | validation rule on `End_Date`, Validate using function, **Save Only** | `agr_validate_agreement` | `src/deluge/agr_validate_agreement.dg` **v2**: End_Date > Start_Date; on create Approval_Status must be Draft. Contract Document rule removed (QB1) |
-| Extra Visit Rate default | function (automation, `Int agreement_id` = Service Agreements Id) | `agr_set_extra_visit_rate` | `src/deluge/agr_set_extra_visit_rate.dg`: writes only when empty; 3x/Week 3, 2x/Week 2, Weekly 1, Daily = business_days from `GET /crm/v6/settings/business_hours` (conn_crm, review Q5); On-demand → empty; monthly fee (Annual ÷ 12) ÷ (visits/week × 52 ÷ 12) |
-| Workflow | workflow, Create or Edit, Extra Visit Rate IS EMPTY → function | `WF_Service_Agreements_CreateEdit_ExtraVisitRate` | Create **or Edit** (not Create only): Draft agreements from Create SO get Fee/Visit Frequency later from Sales (QB2) |
-
-### Phase B — tests (all as Administrator, 2026-11-10)
-| Test | Result | Record / note |
-|---|---|---|
-| B-T1 End = Start | PASS | SA-0001 (7668347000001062651): "End Date must be after Start Date." |
-| B-T2 = **G10-T5** | **PASS** | SA-0001: 13,000 Monthly, 3x/Week → Extra Visit Rate **1,000.00** (Modified By GNetworkx = function) |
-| B-T3 Daily | PASS | SA-0002 (7668347000001289285): 13,000 Monthly, Daily → **600.00** (5 business days) |
-| B-T4 Annual | PASS | SA-0003 (7668347000001289295): 156,000 Annual, 3x/Week → **1,000.00** |
-| B-T5 On-demand | PASS | SA-0004 (7668347000001289305): Extra Visit Rate empty, On-Demand section shown |
-| B-T6 Contract Document, Tender Deal | v1: refuse PASS / save **FAIL** → v2 save PASS | v1 refused the save even with the file uploaded (QB1). v2: SA-0004 saved with Deal `TEST G07 Deal 14` + `QT_TEST_Product.pdf`, Draft, Submit button shown. Check now missing → QB1 |
-| B-T7 new record as Approved | PASS | "A new agreement must start as Draft." — record not created |
-
-### Observed (for the team)
-- **A File Upload value is not sent to a validation function:** log 2026-11-10 03:48 PM on SA-0004 (file uploaded in the edit form) → `"Contract_Document":""`, `file_content` null.
-- The edit request carries every field; a lookup arrives as JSON text `{"name":"TEST G07 Deal 14","id":"7668347000001051148"}`.
-- **Blueprint transition criteria (Submit › Before) offer neither `Contract Document` (search "co": Account, Contract Status, Secondary Email) nor fields of the Deal (search "Opp": no options; "de": Deal only).**
-
-### Phase C — first step (task Clarification): Books recurring-invoice API
-`src/deluge/test_g10_probe_recurring.dg` (temporary probe, standalone `mode`, `recurring_id`) — **run 2026-11-10, all PASS (Observed):**
-| Step | Call | Result |
-|---|---|---|
-| list | `GET https://www.zohoapis.com/books/v3/recurringinvoices?organization_id=944873589` (conn_books) | 200, `code 0`, `recurring_invoices: []` |
-| create | `POST …/recurringinvoices` with `JSONString` = {customer_id, recurrence_name, recurrence_frequency "months", repeat_every 1, start_date, end_date, line_items [{name, rate, quantity}]} | **201**, `code 0`, "The recurring invoice has been created." → **`recurring_invoice.recurring_invoice_id` = `1557917000000165004`** (key is `recurring_invoice_id`, not `recurrence_id`), status `active`, start 2026-12-10, end 2027-01-10, `next_invoice_date` 2026-12-10, line without item_id accepted (name + rate), total EGP 1.00 |
-| stop | `POST …/recurringinvoices/1557917000000165004/status/stop` | 200, `code 0`, "The recurring invoice has been stopped." |
-| Books UI | Sales › Recurring Invoices | `TEST G10 probe 20261110161536`, TEST G02 Account, Monthly, EGP 1.00, **STOPPED**, Next Invoice Date `--`, Remaining billing cycle 2, Payment Terms 15 |
-Observed in Books: the profile says **"Recurring Invoice preference has been set to 'Create Invoices as Drafts'"** (`recurrence_preferences.save_as_draft`) → QC7.
-Test data → cleanup list: Books recurring invoice `1557917000000165004` (Stopped, no child invoice); CRM function `test_g10_probe_recurring` (delete after the report).
-
-### Phase C — parts built without waiting (task text is complete for them) — UNTESTED
-| Item | Type | API name | Notes |
-|---|---|---|---|
-| Stop recurring | function (standalone, `String agreement_id` → text) | `agr_stop_recurring` | `src/deluge/agr_stop_recurring.dg`: Books_Recurring_ID empty → SKIP; else POST `…/recurringinvoices/{id}/status/stop` → Integration_Log `BOOKS_RI_STOP_<id>`; failure → `shr_schedule_retry` (QC8) |
-| Expire | function (automation, `Int agreement_id`) + date workflow on End_Date | `agr_set_expired` / `WF_Service_Agreements_DateEnd_Expire` | Active / Under Renewal → Expired + `agr_stop_recurring` + Governance_Log `Agreement_Expired` |
-| End Agreement | function (standalone, `agreement_id, effective_end_date, reason` → text) | `agr_end` | today → Terminated + End_Date today + stop now; future → End_Date only (expires later); past refused; Governance_Log `Agreement_End`. Renewal Deal part (QC9) and button (QC10) not built |
-Still waiting for answers: `agr_create_draft` (QC1–QC3), Start_Date → Active + create recurring (QC5–QC7), lock after Active (QC4), Contract Document check (QB1).
-
-### Round 2 questions
-- **QB1 — where to check "Contract Document required when Deal type = Tender"?** Validation functions do not get the uploaded file, Blueprint criteria cannot read the file or the Deal's Opportunity Type (Observed above). Proposal (G-07 `Award_Letter_Uploaded` pattern): RO checkbox on Service_Agreements (e.g. `Contract_Check_OK`, System Info) set by a function on create/edit = (Deal not Tender) OR Contract_Document filled; Submit › Before criteria = that checkbox IS true. **New field → needs Claude/Eid OK** (name + section).
-- **QB2 — workflow on Create or Edit** (not "on create" as in the task) so Draft agreements made by Create SO get the default once Sales fills Fee/Visit Frequency. The function never overwrites a value; if a user clears it, it is recalculated. OK?
-- **QC1 — mandatory fields not on the quote line** (Services_Provided, Start_Date, End_Date, Fee_Frequency, Visit_Frequency are Required in the layout). Create the Draft with what is known (Account, Deal, Fee_Amount, Approval_Status Draft) and Sales completes the rest before Submit? Not Verified: whether the API refuses a create without layout-Required fields.
-- **QC2 — one Agreement per quote** (all Recurring lines summed) or one per Recurring line?
-- **QC3 — Fee_Amount** = Σ Amount of the Recurring lines? Is that amount monthly or annual (Fee_Frequency)?
-- **QC4 — "fields locked after Active"** (Eid Q4 point 2 says "per the existing G-10 design" — no lock design exists in the task). Record Locking configuration like SO Waiting for POs?
-- **QC5 — Books recurring line:** `item_id` via `shr_ensure_books_id("Products")` (as SO push) or name + rate? Monthly → `months`/1, Annual → `years`/1?
-- **QC6 — Approved after Start_Date has passed:** activate + create the recurring invoice at approval time?
-- **QC8 — retry for a failed Books stop:** `agr_stop_recurring` logs `BOOKS_RI_STOP_<id>` with retry_function `agr_stop_recurring_retry` (not built) — same open point as G-06 Q5/Q11 (who adds the `shr_retry_dispatch` branch).
-- **QC9 — End Agreement, open Renewal Deal → Closed Lost:** the Deal "Mark as Lost" transition also needs `Loss_Competitor` (A-16: missing During field → ERROR) and no value is in the sources (G-07 uses Draft "N/A – Tender"). Value? Not built until answered (Renewal Deals come with G-11).
-- **QC10 — End Agreement button input:** the button must pass effective end date + reason. A Zoho custom button has no input form (Not Verified). Options: Client Script prompt on the button, or a Blueprint transition "End Agreement" with During fields (adds 2 fields). Which one?
-- **QC7 — child invoices as Draft:** Books creates the recurring child invoices **as Drafts** (org preference, Observed). Keep (accountant sends them) or should Books send them automatically? (Same question as G-06 Q12 for the SO.)
-
----
-
-## Phase A (2026-11-05)
-## Why only part of the task (dependencies)
-| Dependency (task file) | Status on TASK_BOARD | Effect on G-10 |
-|---|---|---|
-| A-07 (Ammar) — shared helpers | **Ready** | No block |
-| G-04 (Gad) — `ord_create_sales_order` | **Not Started** — waits for G-02 (Books setup, Eid) + G-03 (M-12 Marwan, A-08 Ammar) | Blocks `agr_create_draft` |
-| Books setup (`{{CONN_BOOKS}}`, `{{BOOKS_ORG_ID}}`) — Eid | Not done | Blocks recurring invoice, date workflows, End Agreement, G10-T1…T4 |
-
-**Eid OK 2026-11-05:** build the parts of G-10 that do not need G-04 or Books → **Phase A** below. Plan: `reports/G-10_prep_plan.md`.
-
-| Phase | Content | Status | Blocked by |
-|---|---|---|---|
-| **A** | Module, fields, sections, permissions, data sharing, layout rule, Blueprint, Deals `Previous_Agreement` | **Built + tested** | — |
-| **B** | Deluge without Books: validation (End > Start, Contract Document for Tender), Extra Visit Rate default, G10-T5 | Not started | **Eid answers Q5 + Q6** only |
-| **C** | `agr_create_draft`, Books recurring invoice, date workflows Active / Expired, End Agreement button, G10-T1…T4 | Not started | **Books setup (Eid)** + **G-04**; part of End Agreement also **G-11** |
-
-## Built (Phase A)
-| Item | Type | Actual API name | Notes |
-|---|---|---|---|
-| Service Agreements | module | `Service_Agreements` | Label "Service Agreements", singular "Service Agreement". Layout "Standard". Image toggle off |
-| Agreement No | primary field (Auto-Number) | `Name` | Prefix `SA-`, start 0001. Hidden on create/edit (Zoho). In Zoho's default top section "Service Agreements Information" with the Owner |
-| Account | Lookup → Accounts | `Account` | Agreement Info. Required |
-| Deal | Lookup → Deals | `Deal` | Agreement Info. Related list "Service Agreements" shows on Deals |
-| Services Provided | Pick List — Global Set `Services_Provided` | `Services_Provided` | Agreement Info. Required. ITO: Dedicated / ITSM: Hybrid + Remote / ITSM: Remote Only / Other. Default -None- |
-| Contract Status | Pick List | `Contract_Status` | Agreement Info. Active, Expired, Under Renewal, Terminated; default -None-. Read Only on non-Administrator profiles |
-| Approval Status | Pick List | `Approval_Status` | Agreement Info. Draft, Pending Approval, Approved; default Draft; Required. **Not Read Only** (Zoho blocks it on a required field — Q7) |
-| Start Date / End Date | Date | `Start_Date` / `End_Date` | Period & Fees. Required. Tooltip on End Date "Must be after Start Date" (check = Phase B) |
-| Fee Amount | Currency | `Fee_Amount` | Period & Fees. Required |
-| Fee Frequency | Pick List — Global Set `Fee_Frequency` | `Fee_Frequency` | Period & Fees. Required |
-| Extra Visit Rate | Currency (16 digits, 2 decimals) | `Extra_Visit_Rate` | Period & Fees. Tooltip. Default formula = Phase B |
-| Visit Frequency | Pick List — Global Set `Visit_Frequency` | `Visit_Frequency` | Service Delivery. Required |
+| Service Agreements | module | `Service_Agreements` | Singular "Service Agreement", layout Standard, image off. Data Sharing **Private** |
+| Agreement No | Auto-Number (primary) | `Name` | `SA-0001`…; Zoho default top section "Service Agreements Information" with Owner |
+| Account | Lookup → Accounts | `Account` | Agreement Info, Required |
+| Deal | Lookup → Deals | `Deal` | Agreement Info; related list "Service Agreements" on Deals |
+| Services Provided | Pick List, Global Set | `Services_Provided` | Required; ITO: Dedicated / ITSM: Hybrid + Remote / ITSM: Remote Only / Other |
+| Contract Status | Pick List | `Contract_Status` | Active · Expired · Under Renewal · Terminated; empty until Active; RO non-Admin |
+| Approval Status | Pick List | `Approval_Status` | Draft · Pending Approval · Approved; default Draft; **not Required + RO non-Admin** (review fix 2) + Draft guard on create |
+| Start Date / End Date | Date | `Start_Date` / `End_Date` | Required; End > Start (validation) |
+| Fee Amount | Currency | `Fee_Amount` | Required |
+| Fee Frequency | Pick List, Global Set | `Fee_Frequency` | Required (Monthly / Annual) |
+| Extra Visit Rate | Currency | `Extra_Visit_Rate` | default by `agr_set_extra_visit_rate` |
+| Visit Frequency | Pick List, Global Set | `Visit_Frequency` | Required (Daily / 3x/Week / 2x/Week / Weekly / On-demand) |
 | Technician 1 / 2 | User | `Technician_1` / `Technician_2` | Service Delivery |
-| Prepaid Visits | Number (9 digits) | `Prepaid_Visits` | On-Demand. Tooltip |
-| Allow On Credit | Checkbox | `Allow_On_Credit` | On-Demand. Tooltip. Not enabled by default |
-| Contract Document | File Upload (single file) | `Contract_Document` | Contract. Tooltip "Required when the Deal is a Tender" (check = Phase B) |
-| Penalty % | Percent | **`Penalty`** | Contract. CRM generated `Penalty` (dictionary: `Penalty_Percent`) — kept, Q10 |
+| Prepaid Visits / Allow On Credit | Number / Checkbox | `Prepaid_Visits` / `Allow_On_Credit` | section On-Demand |
+| Contract Document | File Upload | `Contract_Document` | Contract; required for a Tender Deal via `Contract_Document_OK` |
+| Penalty % | Percent | `Penalty_Percent` | renamed from CRM's `Penalty` (review fix 1, 2026-11-10) |
 | Liability Cap | Currency | `Liability_Cap` | Contract |
-| Books Recurring ID | Single Line (30) | `Books_Recurring_ID` | System Info. Read Only on non-Administrator profiles |
-| Books Sync Status | Pick List | `Books_Sync_Status` | System Info. Pending, Synced, Partial, Failed. Read Only on non-Administrator profiles (Q1) |
-| System Info (last section) | section | — | Books Recurring ID, Books Sync Status, Currency, Exchange Rate (like Tenders D11 — Q2), Created By, Modified By |
-| Default fields | layout | — | Email, Secondary Email, Email Opt Out, Connected To → Unused (not deleted) |
-| Profiles | profile permissions | n/a | 10 non-Administrator profiles: View only (Create / Edit / Delete off) until Q4. Administrator full |
-| Data Sharing | config | n/a | Service Agreements = Private |
-| On-Demand | layout rule | `On-Demand` | Service Agreements / Standard: Visit Frequency IS On-demand → Show Section On-Demand |
-| BP_Service_Agreements_Approval_Status | blueprint | `BP_Service_Agreements_Approval_Status` | Service Agreements / Standard / Approval_Status. `Submit` Draft → Pending Approval (owner Record Owner — Draft, Q3) · `Approve` Pending Approval → Approved (owner role Commercial Manager, FIELD_DICTIONARY §1). No Reject, no During/After (Q3) |
-| Previous Agreement (Deals) | Lookup → Service_Agreements | `Previous_Agreement` | Deals / Standard, section Renewal. Related list title on Service Agreements = "Deal" (Q8) |
-| Show renewal section (Deals) | layout rule | `Show renewal section` | Already existed (Ahmed Marwan, 2026-11-02): Is Renewal IS Selected → Show Section Renewal. Checked and reused, not duplicated (Q9) |
+| Books Recurring ID | Single Line 30 | `Books_Recurring_ID` | System Info, RO non-Admin |
+| Books Sync Status | Pick List | `Books_Sync_Status` | Pending · Synced · Partial · Failed; System Info, RO non-Admin (review Q1: keep) |
+| **Contract Document OK** | Checkbox | `Contract_Document_OK` | System Info, RO non-Admin (review QB1, 2026-11-10) |
+| System Info | section | — | + Currency, Exchange Rate (review Q2), Created By, Modified By. Email, Secondary Email, Email Opt Out, Connected To → Unused (not deleted) |
+| On-Demand | layout rule | `On-Demand` | Visit Frequency = On-demand → show section On-Demand |
+| Previous Agreement (Deals) | Lookup → Service_Agreements | `Previous_Agreement` | Deals section Renewal; related list title **Renewal Deals** (review Q8) |
+| Show renewal section (Deals) | layout rule | `Show renewal section` | existing M-01 rule reused, owned by G-10 (review Q9) |
 
-All API names read back 2026-11-05 (Developer Hub › API names, module `Service_Agreements`).
+### Permissions (Eid Q4, 2026-11-10)
+| Profile | View | Create | Edit | Delete |
+|---|---|---|---|---|
+| Administrator | ✓ | ✓ | ✓ | ✓ |
+| Sales Representative, Sales Manager, Commercial Manager | ✓ | ✗ | ✓ | ✗ |
+| Standard, Managing Director/GM, Pre-Sales Engineer, Operations Manager, Field Technical Engineer, Accountant, Procurement, Customer Service | ✓ | ✗ | ✗ | ✗ |
+Export: Standard profile is locked by Zoho (`customizable:false`) — covered by Ammar's Export follow-up.
+
+### Blueprint `BP_Service_Agreements_Approval_Status` (Service Agreements / Standard / Approval_Status)
+- **Submit** Draft → Pending Approval — owner Record Owner (review Q3). **Before criteria (6, AND):** Contract Document OK is true · Services Provided · Start Date · End Date · Fee Frequency · Visit Frequency is not empty.
+- **Approve** Pending Approval → Approved — owner role Commercial Manager (FIELD_DICTIONARY §1). No Reject (task lists none — review Q3).
+
+### Functions and workflows
+| Function (`src/deluge/`) | Type / trigger | Does | Status |
+|---|---|---|---|
+| `agr_validate_agreement` | validation rule on End_Date, function, **Save Only** | End_Date > Start_Date; on create Approval_Status must be Draft (v2 — Contract Document rule removed, see Observed) | TESTED |
+| `agr_set_extra_visit_rate` | automation; `WF_Service_Agreements_CreateEdit_ExtraVisitRate` (Create or Edit, Extra Visit Rate is empty) | monthly fee (Annual ÷ 12) ÷ (visits/week × 52 ÷ 12); 3x/Week 3, 2x/Week 2, Weekly 1, Daily = business days from `GET /crm/v6/settings/business_hours` (conn_crm, review Q5); On-demand → empty; writes only when empty (review QB2) | TESTED |
+| `agr_set_contract_doc_flag` | automation; `WF_Service_Agreements_CreateEdit_ContractDocFlag` (Create or Edit, all records) | `Contract_Document_OK` = Deal not Tender OR Contract_Document filled (reads the saved record); writes only on change | TESTED |
+| `agr_stop_recurring` | standalone (`agreement_id`) | Books_Recurring_ID empty → SKIP; else `POST books/v3/recurringinvoices/{id}/status/stop` → Integration_Log `BOOKS_RI_STOP_<id>` (`Stop_Recurring_Invoice`); failure → `shr_schedule_retry` | TESTED |
+| `agr_stop_recurring_retry` | standalone (`log_id`) + branch `else if(retry_function == "agr_stop_recurring_retry")` in `shr_retry_dispatch` (Eid QC8: Gad adds it) | Integration_Log row → `agr_stop_recurring(Source_Record_ID)` | TESTED |
+| `agr_set_expired` | automation; `WF_Service_Agreements_DateEnd_Expire` (date workflow on End_Date, 12:30 AM, once; Contract Status is Active or Under Renewal) | → Expired + `agr_stop_recurring` + Governance_Log `Agreement_Expired` | TESTED |
+| `agr_end` | standalone (`agreement_id`, `effective_end_date` yyyy-MM-dd, `reason`) | today → Terminated + End_Date today + stop now; future → End_Date only (expires later); past refused; only Active / Under Renewal; Governance_Log `Agreement_End`. Renewal Deal → Closed Lost not built (QC9 → G-11) | TESTED (button not built — QR2) |
+| `test_g10_probe_recurring` | standalone probe (temporary) | Books recurring list / create / stop | TESTED — delete after review |
+| `test_g10_probe_create` | standalone probe (temporary) | API create without the Required fields | TESTED — delete after review |
+| `agr_create_draft` | standalone (G-04 stub) | still the STUB from G-04 | waits QR3 |
 
 ## Deviations from the task
-- **`Penalty` instead of `Penalty_Percent`:** CRM dropped the "%" from the label. Kept per NAMING_STANDARD ("keep CRM's and report"); nothing reads it yet (Q10).
-- **Approval Status not Read Only:** Zoho does not allow a field permission change on a required field (Save greyed out). The Blueprint keeps it from normal edit after create; create → Q7.
-- **Deals layout rule not created:** the same rule from M-01 already exists (Q9).
-- **Agreement No + Owner** stay in Zoho's default top section, above Agreement Info.
+- **Contract Document for Tender** is enforced by the RO checkbox `Contract_Document_OK` + Submit criteria (review QB1), not by a validation: a validation function does not receive an uploaded file, and Blueprint criteria cannot read a File Upload or the Deal's fields (Observed).
+- **Extra Visit Rate workflow runs on Create or Edit** (task: "on create") — Draft agreements from Create SO get Fee/Visit Frequency later from Sales (review QB2).
+- **Approval Status is not Required** (dictionary ✔) — Zoho cannot make a Required field Read Only; default Draft + RO + create guard (review fix 2, A-08 precedent).
+- **Deals renewal layout rule** not created — the M-01 rule is reused (review Q9).
 
 ## Tests
-| Test ID | Result (PASS / FAIL / NOT RUN) | Note |
+All as Administrator. Records: SA-0001 `7668347000001062651`, SA-0002 `7668347000001289285`, SA-0003 `7668347000001289295`, SA-0004 `7668347000001289305`, SA-0005 `7668347000001377002`.
+
+### Task acceptance tests
+| Test | Result | Note |
 |---|---|---|
-| P-1 Create, Weekly | PASS | `SA-0001` (Account Test M03 Account 1): Approval Status Draft, Contract Status empty, On-Demand hidden |
-| P-2 Visit Frequency → On-demand | PASS | On-Demand section shown on `SA-0001` |
-| P-3 Submit → Approve | PASS (as Administrator) | `SA-0001` → Approved. As a Commercial Manager user: NOT RUN (no such user; profile has no Edit — Q4) |
-| P-4 Deals Renewal section | PASS | `TEST G07 Deal 14`: Is Renewal empty → Renewal hidden; ticked → Renewal shown with Previous Agreement |
-| G10-T5 Extra Visit Rate | NOT RUN | Phase B (Q5 / Q6) |
-| G10-T1 … T4 | NOT RUN | Phase C (Books / G-04) |
+| G10-T1 Approve with future start → Active, recurring created | **NOT RUN** | activation waits QR4/QR5 |
+| G10-T2 End date → Expired, recurring stopped | **PASS (without recurring)** | C-T6 below; with a real recurring invoice after activation |
+| G10-T3 End Agreement, end of next month | **PASS (function)** | C-T2 below; from the button after QR2 |
+| G10-T4 End Agreement today → Terminated, recurring stopped | **PASS (function)** | C-T5 below; from the button after QR2 |
+| G10-T5 13,000 Monthly, 3x/Week → 1,000 | **PASS** | B-T2 below |
+| G04-T3 Recurring line → Agreement Draft | **NOT RUN** | waits QR3 |
 
-## Fixes applied during the build
-- **F1** Fee Frequency + Visit Frequency → Required (missed at first). `SA-0001` was created before F1 and still has Fee Frequency empty; Zoho asks for it on the next Edit.
-- **F2** Connected To → Unused (Remove Field, not deleted). Zoho warning: "you cannot create a connected record for this module".
-
-## Observed while building (for the team)
-- Marking a field Required shows "Read/Write permissions will be given to all the profiles with access to this module" — Required and Read Only cannot be combined.
-- The Approve transition button shows for Administrator even though the owner is the Commercial Manager role.
-
-## Remaining work — what blocks it
-### Phase B — Deluge, no Books · blocked only by Eid's answers Q5 + Q6
-| Part | Blocked by |
-|---|---|
-| `agr_validate_agreement` (validation on Save): End_Date > Start_Date; Contract_Document required when `Deal.Opportunity_Type` = Tender (a layout rule cannot read a lookup's field) | Q6 (function name) |
-| `agr_set_extra_visit_rate` + workflow `WF_Service_Agreements_Create_ExtraVisitRate` (on Create, only when empty): monthly fee (Annual ÷ 12) ÷ (visits per week × 52 ÷ 12); 3x/Week = 3, 2x/Week = 2, Weekly = 1, On-demand → empty | Q6 (name) |
-| Same function — Daily = working days per week from org business hours | Q5 |
-| Test G10-T5 (13,000 monthly, 3x/Week → 1,000) | Q5 + Q6 |
-
-### Phase C — blocked by Books setup (Eid) + G-04
-| Part | Blocked by | Who |
+### Phase A (2026-11-05)
+| Test | Result | Note |
 |---|---|---|
-| First step: confirm Books recurring-invoice API (create / stop) and report | Books setup: `{{CONN_BOOKS}}`, `{{BOOKS_ORG_ID}}` | Eid |
-| `agr_create_draft(quote_lines)` — Agreement from recurring Quote lines | G-04, which waits for G-02 (Books) + G-03 (M-12 Marwan, A-08 Ammar) | Gad, after Books / Marwan / Ammar |
-| Date workflows: Start_Date → Contract_Status Active + create Books recurring invoice (store `Books_Recurring_ID`); End_Date → Expired + stop recurring | Books setup + recurring API check | Eid, then Gad |
-| `BTN_Service_Agreements_EndAgreement` → `agr_end(agreement, effective_end_date, reason)`: future date → End_Date; today → Terminated + stop recurring; log via `shr_gov_log_event` | Books (stop recurring); closing an open Renewal Deal → G-11 | Eid, then Gad |
-| Tests G10-T1 … T4 | Books | Eid |
+| P-1 create, Weekly | PASS | SA-0001: Draft, Contract Status empty, On-Demand hidden |
+| P-2 Visit Frequency → On-demand | PASS | On-Demand section shown |
+| P-3 Submit → Approve | PASS (Administrator) | SA-0001 → Approved. Commercial Manager user: NOT RUN (no such user) |
+| P-4 Deals Renewal section | PASS | `TEST G07 Deal 14`: Is Renewal off → hidden, on → shown with Previous Agreement |
 
-## Questions / blockers (Phase A, 2026-11-05)
-**All answered** — Q1–Q3, Q5–Q10 by Claude (`gad/reviews/G-10_review-2026-11-05.md`), Q4 by Eid (`gad/reviews/G-10_Q4-decision-2026-11-10.md`); applied in Round 2 above. **Open questions now = Round 2: QB1, QB2, QC1–QC10.**
-1. **Books_Sync_Status** built (FIELD_DICTIONARY §13) although UX_LAYOUT_STANDARD System Info lists only Books Recurring ID — OK?
-2. **Currency + Exchange Rate** kept in System Info (like G-07 D11) — OK?
-3. **Blueprint:** Submit owner = Record Owner (Draft) OK? Add Reject → Draft? (task lists none, not built)
-4. **Create / Edit** on Service Agreements: which profiles? Today all non-Admin = View only. Not Verified: a Commercial Manager without Edit may not be able to run Approve.
-5. **Daily = working days per week** for Extra Visit Rate: no shared function returns it. Read `GET /crm/v6/settings/business_hours` via `conn_crm` in the G-10 function, or a shared helper from Ammar?
-6. **Function names** for Phase B: `agr_validate_agreement` and `agr_set_extra_visit_rate` (NAMING_STANDARD `agr_` prefix) — OK?
-7. **Approval Status on create:** cannot be Read Only while Required, so a user with Create could pick Approved on the create form and skip the approval (Not Verified — today no non-Admin profile can Create). Option: untick Required (default Draft stays) and set Read Only — deviation from §13, needs your OK.
-8. **Related list title** for `Previous_Agreement` on Service Agreements = "Deal". Change it to a clearer title?
-9. **Deals rule `Show renewal section`** was built by Marwan 2026-11-02, although the M-01 report says it moved to G-10. Reused, not duplicated — OK to own it in G-10?
-10. **`Penalty` vs `Penalty_Percent`:** keep CRM's `Penalty`, or edit the API name to `Penalty_Percent` (no data, nothing reads it yet)?
+### Phase B (2026-11-10)
+| Test | Result | Note |
+|---|---|---|
+| B-T1 End = Start | PASS | SA-0001: "End Date must be after Start Date." |
+| B-T2 = **G10-T5** | PASS | SA-0001: 13,000 Monthly, 3x/Week → **1,000.00** (Modified By GNetworkx) |
+| B-T3 Daily | PASS | SA-0002: 13,000 Monthly, Daily → **600.00** (5 business days) |
+| B-T4 Annual | PASS | SA-0003: 156,000 Annual, 3x/Week → **1,000.00** |
+| B-T5 On-demand | PASS | SA-0004: Extra Visit Rate empty |
+| B-T6 Contract Document, Tender Deal | v1 FAIL → removed (see Observed) | v1 refused the save even with the file; v2 saves |
+| B-T7 new record as Approved | PASS | "A new agreement must start as Draft." — not created |
+
+### Phase C (2026-11-10 / 11)
+| Test | Result | Note |
+|---|---|---|
+| Probe list | PASS | `GET books/v3/recurringinvoices?organization_id=944873589` → 200, code 0 |
+| Probe create | PASS | `POST …/recurringinvoices` (`JSONString`: customer_id, recurrence_name, recurrence_frequency `months`, repeat_every 1, start_date, end_date, line_items name/rate/quantity) → **201**, `recurring_invoice.recurring_invoice_id` = `1557917000000165004`, status active, line without item_id accepted |
+| Probe stop | PASS | `POST …/recurringinvoices/1557917000000165004/status/stop` → 200, code 0; Books UI: STOPPED |
+| C-T1 `agr_stop_recurring(SA-0002)` | PASS | `SKIP: no Books_Recurring_ID` |
+| C-T2 `agr_end(SA-0003, 2027-06-30, …)` | PASS | `OK: End Date set to 2027-06-30 - expires then`; Governance_Log 201 |
+| C-T3 `agr_end(SA-0003, 2026-11-01, …)` | PASS | `ERROR: effective end date is in the past` |
+| C-T4 `agr_end(SA-0004, today, …)` | PASS | `ERROR: only an Active or Under Renewal agreement can be ended (Contract Status = )` |
+| C-T5 `agr_end(SA-0003, 2026-11-10, …)` (Books_Recurring_ID `1557917000000179001`) | PASS | `OK: Terminated today, recurring STOPPED`; Books stop 200; Integration_Log row **23** `BOOKS_RI_STOP_7668347000001289295` Success; SA-0003 Terminated, End Date Nov 10, 2026 |
+| C-T6 expire workflow (SA-0002, End 2026-11-11) | PASS | 12:30 AM: SA-0002 **Expired** (GNetworkx); Governance_Log `Agreement_Expired` (`7668347000001389003`) "End Date reached", after `stop_recurring: SKIP` |
+| R-T1 `agr_stop_recurring_retry("7668347000001394001")` (row 23) | PASS | `STOPPED`; Books accepts a stop on a stopped profile (200); Success row unchanged. Date-workflow → dispatch hop not run (needs a Failed row) |
+| QC1 probe `test_g10_probe_create()` | PASS (finding) | API create **accepted** without the layout-Required fields → SA-0005 |
+| F-T1 SA-0004 Tender + file | PASS | Contract Document OK ✔, Submit shown |
+| F-T2 SA-0004 file removed | PASS | flag empty, "No next Action(s) available" |
+| F-T3 SA-0004 file back | PASS | flag ✔, Submit back |
+| F-T4 SA-0001 no Deal | PASS | flag ✔ |
+| F-T5 SA-0005 required fields empty | PASS | Submit hidden |
+
+## Observed (for the team)
+- A file uploaded in the edit form reaches a **validation function as `"Contract_Document":""`** (`file_content` null) — log 2026-11-10 03:48 PM, SA-0004.
+- The edit request of a validation function carries every field; a lookup arrives as JSON text `{"name":..,"id":..}`.
+- **Blueprint transition criteria** offer neither File Upload fields nor fields of a looked-up record.
+- **API create ignores layout-Required fields** (SA-0005), and **workflows do not run on an API create** (SA-0005 kept Contract_Document_OK empty).
+- Books recurring create returns the id in **`recurring_invoice_id`**; a line without `item_id` (name + rate) is accepted; the org preference is **"Create Invoices as Drafts"** (child invoices stay Draft — Eid QC7); stopping an already stopped profile returns 200.
+- Marking a field Required gives Read/Write to all profiles — Required and Read Only cannot be combined.
+- The Approve transition shows for Administrator although its owner is the Commercial Manager role.
+
+## Decisions applied (from reviews)
+| Ref | Decision | Applied |
+|---|---|---|
+| Review 05 Q1/Q2/Q3/Q5/Q6/Q8/Q9 | Books_Sync_Status kept; Currency/Exchange Rate in System Info; Submit = Record Owner, no Reject; Daily via conn_crm; `agr_` names; "Renewal Deals"; reuse M-01 rule | ✔ |
+| Review 05 fixes 1–3 | `Penalty_Percent`; Approval_Status RO + Draft guard; SA-0001 Fee Frequency | ✔ |
+| Eid Q4 | profiles table above | ✔ |
+| QB1 / QB2 | RO checkbox + Submit criteria; workflow Create or Edit | ✔ |
+| QC1 | Draft with known fields; Submit requires the 5 fields | ✔ (criteria) / `agr_create_draft` waits QR3 |
+| Eid QC2/QC3 | one Agreement per quote; Fee = Σ Recurring Amount; Sales sets Fee_Frequency | waits QR3 |
+| QC4 | Record Locking on Active | waits QR1 |
+| QC5 | item_id via `shr_ensure_books_id`; Monthly → months/1, Annual → years/1 from config | waits QR4/QR5 |
+| Eid QC6 | approved after Start_Date → recurring starts on the approval date; **past period invoiced by the accountant by hand (known manual step)** | waits activation |
+| Eid QC7 | child invoices stay Draft | ✔ (Books default, Observed) |
+| Eid QC8 | Gad adds the retry branch | ✔ |
+| QC9 | Renewal Deal closing → G-11 | — |
+| QC10 | End Agreement transition + 2 fields | waits QR2 |
+
+## Remaining work (after QR1–QR5)
+1. `Source_Quote` + `agr_create_draft(quote_id)` (one per quote, Fee = Σ Recurring Amount, sets `Contract_Document_OK`) + 2 lines in `ord_create_sales_order` → **G04-T3**.
+2. Cfg keys + `agr_activate` (Start_Date workflow; approval after Start_Date → activate at approval) → Books recurring create, `Books_Recurring_ID`, `Books_Sync_Status` → **G10-T1**, then **G10-T2** with a real recurring invoice.
+3. End Agreement transition / button + `Effective_End_Date`, `End_Reason` → `agr_end` → **G10-T3/T4 from the UI**.
+4. Record Locking on Active.
+5. Final report → TASK_BOARD **Review**.
+
+## Cleanup list (Eid decides — nothing deleted)
+- CRM: SA-0002, SA-0003, SA-0004 (file `QT_TEST_Product.pdf`, Deal `TEST G07 Deal 14`), SA-0005; SA-0001 edited during the tests.
+- Books: recurring invoices `1557917000000165004` and `1557917000000179001` (both Stopped, no child invoice).
+- Logs: Integration_Log row 23; Governance_Log `Agreement_End` ×2 (SA-0003), `Agreement_Expired` (SA-0002).
+- Functions: `test_g10_probe_recurring`, `test_g10_probe_create`.
 
 ## Placeholders still open
-- `{{CONN_BOOKS}}`, `{{BOOKS_ORG_ID}}` (Phase C)
-- Books recurring invoice API — Not Verified (Phase C first step)
+- none — `{{CONN_BOOKS}}` = `conn_books`, `{{BOOKS_ORG_ID}}` = `944873589` (PLACEHOLDERS.md).

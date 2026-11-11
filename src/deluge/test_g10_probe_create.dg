@@ -1,0 +1,15 @@
+string standalone.test_g10_probe_create()
+{
+// Task: G-10 (review round 2 QC1) | Author: Gad | Status: TESTED 2026-11-10 (201, SA-0005 7668347000001377002 created without the Required fields) - temporary probe, delete from the org after the report
+// QC1 (Not Verified): does the API refuse a Service_Agreements create without the layout-Required fields
+// (Services_Provided, Start_Date, End_Date, Fee_Frequency, Visit_Frequency)?
+// Creates ONE record with only Account (Test M03 Account 1, 7668347000000803221 - seen in the 2026-11-10 validation log),
+// Fee_Amount 1 and Approval_Status Draft, and returns Zoho's answer. If it is created -> add its SA number to the cleanup list.
+rec = Map();
+rec.put("Account","7668347000000803221");
+rec.put("Fee_Amount",1);
+rec.put("Approval_Status","Draft");
+resp = zoho.crm.createRecord("Service_Agreements",rec);
+info resp;
+return ifnull(resp,"").toString();
+}
