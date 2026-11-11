@@ -1,0 +1,17 @@
+string standalone.test_m02_closed_won(string deal_id)
+{
+// Task: M-02 follow-up 2026-11-10 | Author: Marwan | Status: TESTED (2026-11-11, TEST M02 Deal 3 7668347000001404054: OK, Solution Design -> Closed Won)
+// TEMPORARY test (goes to the cleanup list after the test). Runs the system transition "Closed Won" of BP_Deals_Stage
+// (Solution Design -> Closed Won, owner Administrator profile) the same way G-06 will: shr_bp_transition (A-16), conn_crm.
+// Then reads the Deal back. Use a TEST Deal in Solution Design only.
+if(ifnull(deal_id,"").trim() == "")
+{
+	return "ERROR: no deal_id";
+}
+before_rec = zoho.crm.getRecordById("Deals",deal_id.toLong());
+stage_before = ifnull(before_rec.get("Stage"),"");
+res = standalone.shr_bp_transition("Deals",deal_id,"Closed Won",Map());
+after_rec = zoho.crm.getRecordById("Deals",deal_id.toLong());
+stage_after = ifnull(after_rec.get("Stage"),"");
+return "Deal " + ifnull(after_rec.get("Deal_Name"),"") + " | Stage before: " + stage_before + " | shr_bp_transition: " + res + " | Stage after: " + stage_after;
+}

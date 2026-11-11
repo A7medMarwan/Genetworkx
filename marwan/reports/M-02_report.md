@@ -25,6 +25,24 @@ Developer: Marwan · Date: 2026-11-02 · Status: Done (rework 1 — PR #21)
 
 Other test record (not deleted): Deal `Test to move` — moved to Solution Design before `dl_on_solution_design` was linked to the transition, so it has no Governance_Log row.
 
+## Follow-up 2026-11-10: "Closed Won" system transition (`marwan/reviews/M-02_followup-2026-11-10.md`) — 2026-11-11
+**Built**
+| Item | Type | Name | Notes |
+|---|---|---|---|
+| Closed Won | blueprint transition (BP_Deals_Stage) | **`Closed Won`** | Solution Design → Closed Won. Owner: **Administrator profile only**. No Before criteria, no During fields, no After function. Run by functions with `shr_bp_transition("Deals", <deal_id>, "Closed Won", Map())` (conn_crm). |
+| Closed Won | blueprint state | `Closed Won` (Stage value) | Added to the canvas. **Observed:** adding the state also added Closed Won to the From states of the common transition `Mark as Lost` → removed; From states = Discovery and Solution Design only. |
+| test_m02_closed_won | function (standalone, temporary) | `test_m02_closed_won` | Runs the transition the way G-06 will and reads the Stage back. Code: `src/deluge/test_m02_closed_won.dg`. Goes to the cleanup list. |
+
+**For Gad (G-06):** the transition name is exactly **`Closed Won`**. Call `standalone.shr_bp_transition("Deals", deal_id, "Closed Won", Map())` when the SO is Confirmed. It is available only while the Deal is in Solution Design.
+
+**Tests**
+| Test | Result | Note |
+|---|---|---|
+| Transition by function | PASS | 2026-11-11, `TEST M02 Deal 3` (7668347000001404054, Solution Design): `test_m02_closed_won` → "Stage before: Solution Design \| shr_bp_transition: OK \| Stage after: Closed Won". Log: GET blueprint 200, PUT 200, the check GET 400 (Deal no longer in the process after the end state, as A-16 Observed), Governance_Log row created (`BP_Transition`). |
+| No other path to Closed Won for non-Admin users | PASS | The Stage is not editable in the UI (Client Script, M01-T1). Closed Won is reached only by this transition, which is owned by the Administrator profile. A non-Admin API update of Stage is refused with RECORD_IN_BLUEPRINT (A-16, Observed). Kanban (Deals by Stage): dragging a Solution Design Deal to Closed Won shows the "not allowed" sign and the Deal does not move (Observed 2026-11-11, Admin user). |
+
+Kept for the check-in, then cleanup (Wave 2 of M-02): Deal `TEST M02 Deal 3` 7668347000001404054 (Closed Won) and function `test_m02_closed_won`.
+
 ## Questions / blockers
 - Transition owners (who may run Move to Solution Design / Mark as Lost) are not in the task. DECISION_LOG C3 says "by Rep". Which setting do you want?
 - Tests ran with my Administrator user. Not Verified: the Solution_Phase field update when a non-Admin user (Solution_Phase Read Only) runs the transition — test with a `TEST_<role>` user?
