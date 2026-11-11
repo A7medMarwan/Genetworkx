@@ -1,5 +1,5 @@
 # Report — M-05 — BoMs module + subforms + permissions
-Developer: Marwan · Date: 2026-11-04 · Status: Review (answers applied, real share test waiting for Eid) · Eid away 2026-11-04: questions collected here
+Developer: Marwan · Date: 2026-11-04 (follow-up 2026-11-10) · Status: Review (share test PASS 2026-11-10; follow-up fix in, collaborator retest waiting for Eid)
 
 ## Built
 | Item | Type (module/field/function/workflow/blueprint/button/config row) | Actual API name | Notes |
@@ -70,10 +70,43 @@ Developer: Marwan · Date: 2026-11-04 · Status: Review (answers applied, real s
 | Q5 | Procurement profile: Edit on BoMs. |
 | Q3 / Q6 | Real share test (a) not visible before, (b) visible + adds a Vendor Quote after being added, (c) not visible after removal — **waiting for Eid** to move a user outside the owner's reporting chain (e.g. Gad) to a non-Admin profile. |
 
+## Non-Admin session 2026-11-10 (Eid, `shared/TEST_SESSION_NON_ADMIN.md`)
+Share (a) not visible before being added, (b) visible + Vendor Quote saved after being added (BOM-0004), (c) not visible after removal: **PASS** (Eid + MCP). One issue → follow-up below.
+
+## Follow-up 2026-11-10: collaborator Qty change refused with no message (`marwan/reviews/M-05_followup-2026-11-10.md`)
+**Cause (Observed).** BOM-0004 has 100 item lines (M-08 import). The temporary probe `bom_debug_save_probe` (onSave, Edit page, always stops the save) was run in the Client Script preview as Admin, one step at a time:
+
+| Step | Result |
+|---|---|
+| Read the 100 page lines | 11–42 ms |
+| `ZDK.Apps.CRM.BoMs.fetchById` | 0.4–1.4 s |
+| Line No + Qty of the 100 saved lines | 0–1 ms |
+| `Product()` getter on the 100 saved lines (what the old script did) | **Timeout**: no alert, save refused, nothing in the console |
+| Properties of a saved line | The Product id is plain text under `_Product_Lookup_Id` (char codes 95.80…). `showAlert` displayed it as `ProductLookup_Id`, and reading that name gives undefined. |
+| New compare (Line No \| `_Product_Lookup_Id` \| Qty, no getter) | Unchanged → `changed: false` (481 ms). Qty 2 → 4 → `changed: true` (655 ms). |
+
+So each getter on a fetched line calls the server; 100 calls exceed the Client Script time limit, and Zoho stops the script before the `showAlert`.
+
+**Fix (same behaviour, lighter check).** In `bom_validate_items.js` (same code in the Create, Edit and Clone scripts):
+- The Product id of a saved line is read from the property found with `Object.getOwnPropertyNames` (name without `_`, lower case = `productlookupid`). There is no server call per line. The getter is used only if no such key exists.
+- Owner and Admin are decided from the page with no server call.
+- The whole script runs inside try/catch, so an error shows "BoM check failed: …" instead of blocking silently.
+- Only one server read remains (`fetchById`), and only for collaborators.
+
+**Not done as suggested:** the follow-up suggested comparing only the changed rows with onChange. Knowing which rows changed still needs the saved values, and keeping state between an onLoad/onChange script and onSave is Not Verified. Comparing 100 lines without getters takes under 5 ms, so the full compare stays on save.
+
+| Test | Result | Note |
+|---|---|---|
+| Probe STOP 1–5 (Admin, preview, BOM-0004) | PASS (Observed) | See the table above. The probe is now **Inactive**; its code is in `marwan/client_scripts/bom_debug_save_probe.js` as the record. |
+| Collaborator retest (non-Admin Ammar, BOM-0004): Qty change → message "Collaborators can edit Vendor Quotes only.", not saved; Vendor Quote → saved | **NOT RUN** | Waiting for Eid's profile change. |
+
+Test record: BOM-0004, line 1 Qty changed during the probe runs. Restore it to the value in its Timeline.
+
 ## Questions / blockers
-1. **Real share test (Q3 / Q6)** — needs Eid's temporary profile change for Gad (or another user outside the reporting chain).
-2. **Workflow on every save:** Zoho has no "field modified" trigger for Multi-User → `WF_BoMs_CollaboratorsChange_Share` runs on each BoM save; the function only reads the shares (1 GET + 1 GET) when nothing changed.
-3. **Revoke removes manual shares too:** a share the owner made by hand to a non-collaborator is removed on the next collaborator change. OK?
+1. **Collaborator retest (follow-up 2026-11-10)**: needs Eid to switch Ammar to a non-Admin profile again.
+2. **Real share test (Q3 / Q6)**: done 2026-11-10, PASS (see above).
+3. **Workflow on every save:** Zoho has no "field modified" trigger for Multi-User → `WF_BoMs_CollaboratorsChange_Share` runs on each BoM save; the function only reads the shares (1 GET + 1 GET) when nothing changed.
+4. **Revoke removes manual shares too:** a share the owner made by hand to a non-collaborator is removed on the next collaborator change. OK?
 
 ## Placeholders still open
 - (none)
