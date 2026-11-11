@@ -1,12 +1,12 @@
 void automation.ld_sla_check(Int lead_id)
 {
-	// Task: A-12 | Author: Ammar | Status: TESTED 2026-11-09 (Date workflow reclaim of TEST_A12_1 and TEST_A12_3 with a Task only, owner Ahmed marwan -> his Reporting To GNetworkx, Governance_Log row). NOT RUN: manager fallback (no Reporting To), notification email, Emails / Meetings with data.
+	// Task: A-12 | Author: Ammar | Status: TESTED 2026-11-10 (reclaim restarts the SLA: TEST_A12_4; Call by another user does not stop the reclaim: TEST_A12_6; earlier: Date workflow reclaim of TEST_A12_1 and TEST_A12_3 with a Task only, owner Ahmed marwan -> his Reporting To GNetworkx, Governance_Log row). The "not a list" guard of 2026-11-09 skipped a one-element Call list (Observed 2026-11-10); fixed, re-run on TEST_A12_2 2026-11-10 12:11: the owner's Call is counted and the function stops (no Users API call). NOT RUN: manager fallback (no Reporting To), notification email, Emails / Meetings with data.
 	// Called by workflow WF_Leads_DateSLA_Check (Leads, Date/Time on SLA_Due_At, on the date, Once).
 	// If the owner has no Call / Meeting / Email on the lead created after Assigned_At -> reclaim: owner = rep's Reporting To (else first active Sales_Manager),
 	// Lead_Status = SLA Breached - Pending Reallocation, notify rep + manager (shr_notify), log (shr_gov_log_event). Tasks do NOT count.
 	// Stale trigger (A12-T3): if SLA_Due_At is still in the future (owner changed, ld_set_sla moved it) -> do nothing.
 	// "Owner unchanged since Assigned_At" is guaranteed by ld_set_sla: every owner change rewrites Assigned_At / SLA_Due_At, so only the current pair can be due.
-	// Reclaim changes the Owner -> ld_set_sla runs again for the manager (new Assigned_At / SLA_Due_At): "every reassignment restarts the SLA".
+	// Reclaim restarts the SLA for the new owner: Assigned_At / SLA_Due_At are written in the same update as Owner and status (a workflow does not fire on a function's update, so ld_set_sla cannot do it).
 	// Role name "Sales_Manager" is the one written in the A-12 Clarifications (same as shr_role_emails callers); not a business number.
 	// Observed 2026-11-09 (first run, lead 7668347000001237209): Calls and Events related lists answer 204 (no records); the Emails related list answers 200 with a shape that is not a list -> "for each" failed (get / BIGINT). Guarded above; Emails are NOT counted until the shape is known.
 	// NOT VERIFIED (each one needs a small test, see the report):
@@ -44,32 +44,27 @@ void automation.ld_sla_check(Int lead_id)
 		if(rows != null && !has_activity)
 		{
 			rows_text = rows.toString().trim();
-			if(!rows_text.startsWith("["))
+			// Shapes of getRelatedRecords (Observed 2026-11-09 / 2026-11-10, Console of this function):
+			//   no records -> 204, empty; Calls / Events with records -> a List of Maps (toString() prints a one-element list WITHOUT the [ ] brackets - do not test for "[");
+			//   Emails -> a Map {"email_related_list":[...]} (item fields still unknown): its list is read from the key.
+			rows_list = rows;
+			if(rows_text.startsWith("{\"email_related_list\""))
 			{
-				// Observed 2026-11-09 (Console of this function): the "Emails" related list answers 200 with something that is NOT a list of records,
-				// and "for each" over it failed at r.get("Owner"). Its shape is not known -> not counted, raw answer written to the log to read the shape.
-				// Observed 2026-11-09: no records (204) -> empty text (nothing to log). Emails -> {"email_related_list":[]} (a Map with the key email_related_list; item fields still unknown).
-				if(rows_text != "")
+				rows_list = List();
+				if(rows.get("email_related_list") != null)
 				{
-					if(rows_text.length() > 600)
-					{
-						rows_text = rows_text.subString(0,600);
-					}
-					info "ld_sla_check: related list " + rel + " is not a list, NOT counted. Shape to verify: " + rows_text;
+					rows_list = rows.get("email_related_list");
 				}
 			}
-			else
+			for each  r in rows_list
 			{
-				for each  r in rows
+				r_owner = r.get("Owner");
+				r_created = ifnull(r.get("Created_Time"),"").toString();
+				if(r_owner != null && r_owner.get("id").toString() == owner_id && r_created.length() >= 19)
 				{
-					r_owner = r.get("Owner");
-					r_created = ifnull(r.get("Created_Time"),"").toString();
-					if(r_owner != null && r_owner.get("id").toString() == owner_id && r_created.length() >= 19)
+					if(r_created.subString(0,19).toTime("yyyy-MM-dd'T'HH:mm:ss") > assigned_time)
 					{
-						if(r_created.subString(0,19).toTime("yyyy-MM-dd'T'HH:mm:ss") > assigned_time)
-						{
-							has_activity = true;
-						}
+						has_activity = true;
 					}
 				}
 			}
@@ -165,11 +160,37 @@ void automation.ld_sla_check(Int lead_id)
 	upd = Map();
 	upd.put("Owner",target_id);
 	upd.put("Lead_Status","SLA Breached - Pending Reallocation");
+	// Every reassignment restarts the SLA (CRM_DESIGN_SPEC §3; A-12 review 2026-11-09): same calculation as ld_set_sla, written in the same update.
+	// A workflow does not fire on an update made by a function (Observed), so ld_set_sla does not run for the new owner.
+	hours_text = ifnull(standalone.shr_get_setting("Lead_SLA_Working_Hours"),"").toString().trim();
+	new_assigned = "";
+	new_due = "";
+	if(hours_text != "")
+	{
+		now_time = zoho.currenttime;
+		due_calc = standalone.shr_bh_add_hours(now_time.toString("yyyy-MM-dd HH:mm:ss"),hours_text.toDecimal());
+		if(ifnull(due_calc,"").trim() != "")
+		{
+			new_assigned = now_time.toString("yyyy-MM-dd'T'HH:mm:ss","UTC") + "Z";
+			new_due = due_calc.toTime("yyyy-MM-dd HH:mm:ss").toString("yyyy-MM-dd'T'HH:mm:ss","UTC") + "Z";
+			upd.put("Assigned_At",new_assigned);
+			upd.put("SLA_Due_At",new_due);
+		}
+	}
+	if(new_due == "")
+	{
+		info "ld_sla_check: SLA of the new owner NOT restarted (Lead_SLA_Working_Hours empty or shr_bh_add_hours returned empty), lead " + lead_id;
+	}
 	res = zoho.crm.updateRecord("Leads",lead_id.toLong(),upd);
 	info res;
 	after_map = Map();
 	after_map.put("Owner",target_name + " (" + target_id + ")");
 	after_map.put("Lead_Status","SLA Breached - Pending Reallocation");
+	if(new_due != "")
+	{
+		after_map.put("Assigned_At",new_assigned);
+		after_map.put("SLA_Due_At",new_due);
+	}
 	standalone.shr_gov_log_event("Leads",lead_id.toString(),"Lead_SLA_Breach","No Call, Meeting or Email by the owner after Assigned_At, SLA_Due_At " + due_text,before_map,after_map);
 	// ---- notify rep + manager ----
 	emails = List();

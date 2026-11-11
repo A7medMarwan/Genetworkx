@@ -91,7 +91,29 @@ Test / probe items (not part of the design → cleanup list, Eid): functions `te
 | Q12 Books SO / POs stay Draft | no change |
 | Q13/Q14 cleanup | SO-00002 + rows added to `project/CLEANUP_TASK_2026-11-10.md` Wave 2 (G-06) |
 
-**Existing Goods items made Sales and Purchase (one by one):** _filled after the run — name · CRM product id · Books item id · result_
+**Probe P3 (2026-11-11 10:34) — PASS:** `ord_books_set_purchasable("1557917000000138072")` (TEST G04 Goods 1) → `OK` (PUT items 200, Integration_Log `Item_Purchasable` row created 201). Books item: Item Type **Sales and Purchase Items**, Cost Price EGP 0.00, Purchase Account تكلفة البضائع المباعة (set by Books itself — no account sent), Created Source Zoho CRM.
+**Sync check (2026-11-11 10:36) — PASS:** CRM product TEST G04 Goods 1 (7668347000001238034) Description edited to "G06 sync check" → after 2 min the Books item is still **Sales and Purchase Items** (the CRM↔Books sync does not undo it).
+
+**Existing Goods items made Sales and Purchase (one by one)** — list from `test_g06_list_goods_items` (2026-11-11 10:42, CRM Products Item_Type Goods with Books_ID: **7**):
+
+| Product | CRM product id | Books item id | `ord_books_set_purchasable` |
+|---|---|---|---|
+| TEST G04 Goods 1 | 7668347000001238034 | 1557917000000138072 | **OK** (P3, 10:34) |
+| TEST G04 Goods 2 | 7668347000001238036 | 1557917000000138082 | **OK** (2026-11-11 10:49:24) |
+| TEST G04 Goods 3 | 7668347000001238038 | 1557917000000138092 | **OK** (10:49:37; run again by mistake 10:50:00 → OK, same log row updated) |
+| TEST G04 Goods 4 | 7668347000001238040 | 1557917000000138102 | **OK** (10:58:39) |
+| TEST G04 Goods 5 | 7668347000001238042 | 1557917000000138112 | **OK** (10:50:15) |
+| TEST G04 Goods 6 | 7668347000001238044 | 1557917000000138122 | **OK** (10:50:27) |
+| TEST_Productgad | 7668347000001084001 | 1557917000000128024 | **OK** (10:50:40) |
+
+**All 7 existing Goods items = Sales and Purchase (2026-11-11).** CRM taxes (Products → Tax, Observed): ضريبة المبيعات 0 %, ضريبة القيمة المضافة 14 %.
+Books items **not** in this list (not a CRM Goods product with Books_ID): Cable, Switch, TEST M05 Product 1, TEST G04 Service 1, TEST_G06_PROBE_ITEM (already Sales and Purchase, Books-only probe item).
+**Deploy note 2026-11-11:** `ord_books_push_so` Save refused "No. of arguments mismatch … ord_books_push_po (Line 147)" → `ord_books_push_po` in the org still had 1 argument; it must be saved first with the 2nd argument `books_so_number`.
+
+**Q8 tax data (Observed 2026-11-11):** CRM tax on SO line 3 (TEST G04 Goods 3) = **ضريبة القيمة المضافة 14 %** (39.20). Books active taxes: **VAT 14 %** id **1557917000000129001**, WHT / TDS 1 %. Cfg_Settings key therefore contains the Arabic CRM tax name with spaces (`Books_Tax_ID_ضريبة القيمة المضافة`); `shr_get_setting` searches `Name:equals:<key>` — Arabic + spaces in the search criteria = Not Verified (if not found → push stops with "Missing Cfg_Settings key …", nothing wrong is sent).
+
+**Q8 config (2026-11-11):** Cfg_Settings row Key `Books_Tax_ID_ضريبة القيمة المضافة`, Value `1557917000000129001`, Description "G-06 Q8: Books tax id (VAT 14%) for CRM tax ضريبة القيمة المضافة (Eid 2026-11-10)" — found by `shr_get_setting` (Arabic + spaces in the search criteria work, Observed).
+**Q8 test (2026-11-11 11:28) — PASS:** `test_g06_update_books_so("7668347000001242047")` → PUT salesorders/1557917000000170001 **200, code 0** "Sales Order has been updated". Books SO-00002: Ref# **QT-2026-0045-V1** · line 1 TEST G04 Goods 1 discount **61.60** (246.40) · line 3 TEST G04 Goods 3 tax_id 1557917000000129001 → **VAT (14 %) 39.20** · Sub Total 1,870.40 · **Total 1,909.60 = CRM Grand Total 1,909.60** · still Draft. Payload: line discount = CRM amount, tax only on the line whose CRM tax % > 0.
 
 **Q16 (proposal, Gad):** Cfg_Settings key format for Q8 = `Books_Tax_ID_<CRM tax name>` (e.g. `Books_Tax_ID_VAT`), Value = Books tax_id. OK?
 
