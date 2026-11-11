@@ -1,6 +1,6 @@
 void automation.ld_after_conversion(Int deal_id)
 {
-	// Task: A-13 | Author: Ammar | Status: TESTED 2026-11-10 (rename + Is_Existing_Customer false/true by the workflow: TEST_A13_3 / _4 / _5; Tender lead TEST_A13_6 -> exactly 1 Tender). The official A13-T2 / T3 (Qualified lead) are NOT RUN.
+	// Task: A-13 | Author: Ammar | Status: TESTED 2026-11-10 (rename + Is_Existing_Customer false/true by the workflow: TEST_A13_3 / _4 / _5; Tender lead TEST_A13_6 -> exactly 1 Tender). Official A13-T2 (TEST_A13_14) and A13-T3 (TEST_A13_15, exactly 1 Tender) PASS 2026-11-10 with a Qualified lead.
 	// Called by workflow WF_Deals_Create_AfterConversion (Deals, on Create, condition Lead Conversion Time is not empty = the Deal was made by the Lead conversion) - INSTANT action.
 	// A-13 Clarifications: Deal Name = "<Company> - <Business_Line>"; Is_Existing_Customer = (Account_Type = Customer); Tender -> tnd_create_for_deal.
 	// The snapshot of the Lead is NOT here: at Create time the converted Lead is not yet searchable (Observed 2026-11-09, TEST_A13_3) -> ld_conversion_snapshot, a scheduled action of the same workflow.

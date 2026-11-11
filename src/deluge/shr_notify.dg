@@ -1,7 +1,7 @@
 string standalone.shr_notify(string emails, string subject, string body, string record_link)
 {
-	// Task: A-06 | Author: Ammar | Status: UNTESTED
-	// Contract (ammar/reviews/A-06_review.md, decision 2a): one email to the given addresses, sent from the admin address gnetworx@outlook.com (Eid, 2026-11-03).
+	// Task: A-06 | Author: Ammar | Status: TESTED 2026-11-10 (sender = zoho.loginuserid by Eid's decision: saved without error, Execute with emails = gnetworx@outlook.com -> Success, return empty, no sendmail error). Mail RECEIPT not confirmed yet (needs Eid / Gad to look in gnetworx@outlook.com Inbox / Junk); called from a workflow: Not Verified.
+	// Contract (ammar/reviews/A-06_review.md, decision 2a): one email to the given addresses, sent from zoho.loginuserid (Eid, 2026-11-10; before that the admin address gnetworx@outlook.com, refused by Zoho at compile).
 	// Zoho standalone functions accept only string,int,date,float,bool,map arguments and return only a string:
 	// emails is comma-separated text (e.g. "a@x.com,b@y.com", the output of shr_role_emails or the Admin_Alert_Emails setting).
 	// This function has nothing to return, so it always returns "".
@@ -19,12 +19,12 @@ string standalone.shr_notify(string emails, string subject, string body, string 
 		mail_body = mail_body + "<br><br>" + record_link.trim();
 	}
 
-	// Sender: the admin address, per Eid (zoho.adminuserid is refused by Zoho: "from" must be zoho.loginuserid or a verified email)
-	sender_email = "gnetworx@outlook.com";
+	// Sender: zoho.loginuserid (Eid 2026-11-10: the org address gnetworx@outlook.com is refused by Zoho as "from" in a function - Authentication Status "Not Applicable";
+	// "from" must be zoho.loginuserid or an authenticated organization email). The mail leaves from the user who triggers the function; for a workflow / date workflow it is the org owner (Observed: shr_gov_log_event Actor = GNetworkx).
 
 	sendmail
 	[
-		from :sender_email
+		from :zoho.loginuserid
 		to :emails.trim()
 		subject :ifnull(subject,"")
 		message :mail_body

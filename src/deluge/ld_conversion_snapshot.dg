@@ -1,6 +1,6 @@
 void automation.ld_conversion_snapshot(Int deal_id)
 {
-	// Task: A-13 | Author: Ammar | Status: TESTED 2026-11-10 (scheduled action 5 min after the Deal create: TEST_A13_4 / _5 / _6 -> Lead_Converted row with the full Before Snapshot; Is_Existing_Customer true for a Customer Account)
+	// Task: A-13 | Author: Ammar | Status: TESTED 2026-11-10 for the snapshot (scheduled action 5 min after the Deal create: TEST_A13_4 / _5 / _6 -> Lead_Converted row with the full Before Snapshot; Is_Existing_Customer true for a Customer Account). The Account.Website fill from Company_Domain TESTED 2026-11-10 (TEST_A13_9: ninthtest.com at the 5-minute run); free-domain case and a filled Website NOT RUN.
 	// Called by a SCHEDULED action of workflow WF_Deals_Create_AfterConversion (a few minutes after the Deal was created by the Lead conversion).
 	// A-13 Build: "Snapshot of lead fields -> shr_gov_log_event". Event Lead_Converted on the Deal: Before = the converted Lead, After = the Deal / Account / Contact made by the conversion.
 	// Why scheduled: at Deal Create time the converted Lead is not yet found by the API (Observed 2026-11-09, TEST_A13_3: Before Snapshot "not found when ld_after_conversion ran"); a few minutes later the search works (ld_conversion_probe).
@@ -16,6 +16,7 @@ void automation.ld_conversion_snapshot(Int deal_id)
 	account_map = deal.get("Account_Name");
 	account_id = "";
 	account_type = "";
+	account_website = "";
 	if(account_map != null)
 	{
 		account_id = ifnull(account_map.get("id"),"").toString();
@@ -26,6 +27,7 @@ void automation.ld_conversion_snapshot(Int deal_id)
 		if(account != null && account.get("id") != null)
 		{
 			account_type = ifnull(account.get("Account_Type"),"").toString();
+			account_website = ifnull(account.get("Website"),"").toString().trim();
 		}
 	}
 	lead_resp = invokeurl
@@ -58,6 +60,38 @@ void automation.ld_conversion_snapshot(Int deal_id)
 		{
 			before_map.put("Owner",ifnull(lead.get("Owner").get("name"),"").toString());
 		}
+		// ---- Account.Website from the Lead's Company_Domain (A-13 review answer 5, Eid Q11 2026-11-08) ----
+		// Only when the Account's Website is EMPTY, never overwritten, free domains skipped (Cfg_Settings Free_Email_Domains), lower case, no "www.".
+		// The case "Lead with an Email": the Contact made by the conversion fires WF_Contacts_CreateEdit_AccountWebsite (A-11), Observed 2026-11-10 (TEST_A13_7 -> seventhtest.com); nothing to do here.
+		lead_domain = ifnull(lead.get("Company_Domain"),"").toString().trim().toLowerCase();
+		if(lead_domain.startsWith("www."))
+		{
+			lead_domain = lead_domain.substring(4);
+		}
+		if(account_id != "" && account_website == "" && lead_domain != "" && lead_domain.matches("[a-z0-9.-]+"))
+		{
+			free_text = ifnull(standalone.shr_get_setting("Free_Email_Domains"),"").toString().trim().toLowerCase();
+			if(free_text == "")
+			{
+				info "ld_conversion_snapshot: Free_Email_Domains missing - Website not filled";
+			}
+			else
+			{
+				free_list = List();
+				for each  fd in free_text.toList(",")
+				{
+					free_list.add(fd.trim());
+				}
+				if(!free_list.contains(lead_domain))
+				{
+					web_upd = Map();
+					web_upd.put("Website",lead_domain);
+					web_res = zoho.crm.updateRecord("Accounts",account_id.toLong(),web_upd);
+					info web_res;
+					account_website = lead_domain;
+				}
+			}
+		}
 	}
 	else
 	{
@@ -68,6 +102,7 @@ void automation.ld_conversion_snapshot(Int deal_id)
 	after_map.put("Deal_Name",ifnull(deal.get("Deal_Name"),"").toString());
 	after_map.put("Account_ID",account_id);
 	after_map.put("Account_Type",account_type);
+	after_map.put("Account_Website",account_website);
 	after_map.put("Is_Existing_Customer",ifnull(deal.get("Is_Existing_Customer"),"").toString());
 	contact_map = deal.get("Contact_Name");
 	if(contact_map != null)
