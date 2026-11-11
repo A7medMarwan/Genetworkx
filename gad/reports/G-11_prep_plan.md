@@ -25,7 +25,9 @@ G-10 precedent (Eid OK 2026-11-05): build now only the parts that do not need th
 | C5 | Blueprint `BP_Deals_Stage` (Deals / Standard / Stage) | Start = **Discovery**; Move to Solution Design; Closed Won from Solution Design; **Mark as Lost = common transition** → Closed Lost |
 | C6 | Schedules | page works, **no schedules** in the org yet |
 | C7 | API names | Service_Agreements (CustomModule18): Account, Deal, Contract_Status, End_Date, Start_Date, Prepaid_Visits (Number), Allow_On_Credit (Boolean), Name. Deals: Deal_Name, Account_Name, Contact_Name, Closing_Date, Owner, Stage, Opportunity_Type, Business_Line, Previous_Agreement, Reason_For_Loss__s, Loss_Competitor. Deals also has standard `Type` (Pick List) — task "type ITSM" = `Opportunity_Type` (spec §3/§6) |
-| C8 | Still to check | Opportunity_Type has value `ITSM`; `Is_Renewal` / `Is_Existing_Customer` API names; role API name `Operations_Manager` (Execute `shr_role_emails("Operations_Manager")`: log "role not found" = wrong name, empty without that line = right name, no users) |
+| C8 | Opportunity_Type values | Global Set: Tender · **ITSM** · Trading (default -None-) |
+| C9 | Deals booleans | `Is_Renewal`, `Is_Existing_Customer` (Boolean, custom) |
+| C10 | Role API name | Execute `shr_role_emails("Operations_Manager")` 12:25 → Success, return `""`; both calls ran (settings/roles 200, then users 200) and no "role not found" line → API name **`Operations_Manager` is right**, role has no users (same as C2) |
 
 ## Phases
 | Phase | Content | Needs |
