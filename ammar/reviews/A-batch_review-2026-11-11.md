@@ -18,3 +18,19 @@ Observed: Lead `Exhibition1` (Lead_Source Exhibition, Status New) from Zoho Form
 - Q6: accepted (manual drop-down; note in the report that it must follow the Global Set).
 - Q7: run one small import (2 rows) as Administrator to check row 2; report.
 - Q9: names accepted.
+
+## Eid decisions 2026-11-11 14:24
+- **A-12:** Ready (rating 4 — set by Claude on Eid's instruction).
+- **A-13 Q12 — Convert through the Blueprint (Eid):**
+  1. Remove the **Convert** permission (Leads) from **every non-Administrator profile**.
+  2. Add a transition **`Convert`** to `BP_Leads_Status`: **Qualified → Converted** (Lead_Status value `Converted`, already in the list — A-11). Owner: Record Owner.
+  3. Transition **After** → new automation function `ld_convert_lead(lead_id)`: converts with `zoho.crm.convertLead` (Documented) — creates Account (or uses the matching one) + Contact + Deal, owner = Lead owner. The function runs as the org owner, so it works without the profile permission.
+  4. Workflows may not fire on records made by a function (Observed for updates in A-12) → `ld_convert_lead` calls `ld_after_conversion(deal_id)` itself and schedules the snapshot the same way; test whether `WF_Deals_Create_AfterConversion` also fires and, if yes, guard against running twice.
+  5. This also answers Q4b: Lead_Status = Converted is set by the transition **before** the conversion.
+  6. Tests: (a) Sales Rep on a Lead in New → no Convert button and no Convert transition; (b) Qualify → Convert → Account / Contact / Deal created, Deal renamed, Governance_Log `Lead_Converted`, Lead_Status Converted; (c) A13-T1 second half PASS.
+- **A-14 (Eid):**
+  - (a) Web form = **Zoho Forms** (same tool as the Exhibition form); Eid puts its embed code in the website. Build `Website Lead Form` in Zoho Forms, hidden Lead_Source = Website Form → run A14-T1.
+  - (b) Lead_Status = `New` for every channel.
+  - (c) Mandatory in every form: **First Name, Email and phone number (map to `Mobile`, the second ld_dedup key)**.
+  - (d) Owner of form Leads = the round-robin **Assignment Rule** (A-12). Check in the Zoho Forms → CRM integration whether an Assignment Rule can be selected (Not Verified); report.
+  - (e) Apollo: Excel import with the template now; API later when `{{APOLLO_KEY}}` exists.
