@@ -1,0 +1,42 @@
+void automation.agr_set_contract_doc_flag(Int agreement_id)
+{
+// Task: G-10 (review round 2 QB1, 2026-11-10) | Author: Gad | Status: TESTED 2026-11-10 (F-T1..F-T4 on SA-0004 / SA-0001)
+// Automation function. Argument agreement_id = Service Agreements > Service Agreements Id.
+// Called by workflow WF_Service_Agreements_CreateEdit_ContractDocFlag (Create or Edit, every edit, all records).
+// Contract_Document_OK (checkbox, System Info, Read Only non-Admin) = Deal is not a Tender OR Contract_Document is filled.
+// BP_Service_Agreements_Approval_Status › Submit › Before criteria = Contract_Document_OK is true (G-07 Award_Letter_Uploaded pattern).
+// Why a workflow and not agr_validate_agreement: a file uploaded in the form reaches a validation function as "" (Observed 2026-11-10);
+//   after the save the record holds it -> read with getRecordById here.
+// No loop: zoho.crm.updateRecord does not fire workflows by default, and the flag is written only when it changes.
+rec = zoho.crm.getRecordById("Service_Agreements",agreement_id.toLong());
+if(rec == null || rec.get("id") == null)
+{
+	info "agr_set_contract_doc_flag: agreement not found " + agreement_id;
+	return;
+}
+is_tender = false;
+if(rec.get("Deal") != null)
+{
+	deal_id = ifnull(rec.get("Deal").get("id"),"").toString().trim();
+	if(deal_id != "")
+	{
+		deal = zoho.crm.getRecordById("Deals",deal_id.toLong());
+		if(ifnull(deal.get("Opportunity_Type"),"").toString() == "Tender")
+		{
+			is_tender = true;
+		}
+	}
+}
+doc_txt = ifnull(rec.get("Contract_Document"),"").toString().trim();
+has_doc = doc_txt != "" && doc_txt != "[]" && doc_txt != "null";
+new_flag = (!is_tender) || has_doc;
+old_flag = ifnull(rec.get("Contract_Document_OK"),false);
+info "agr_set_contract_doc_flag: tender=" + is_tender + " doc=" + doc_txt + " flag " + old_flag + " -> " + new_flag;
+if(old_flag.toString() != new_flag.toString())
+{
+	upd = Map();
+	upd.put("Contract_Document_OK",new_flag);
+	resp = zoho.crm.updateRecord("Service_Agreements",agreement_id.toLong(),upd);
+	info "agr_set_contract_doc_flag: update -> " + resp;
+}
+}

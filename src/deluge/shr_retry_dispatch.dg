@@ -20,6 +20,16 @@ string standalone.shr_retry_dispatch(string log_id)
 	{
 		standalone.test_retry_target(log_id);
 	}
+	else if(retry_function == "agr_stop_recurring_retry")
+	{
+		// G-10 branch (Gad) - already in the org 2026-11-11 (Observed); kept here so repo = org.
+		standalone.agr_stop_recurring_retry(log_id);
+	}
+	else if(retry_function == "ord_books_push_retry")
+	{
+		// G-06 Books push (Gad, Eid 2026-11-10: each developer adds his own branch). UNTESTED.
+		standalone.ord_books_push_retry(log_id);
+	}
 	else
 	{
 		info "shr_retry_dispatch: no branch for Retry_Function '" + retry_function + "' (row " + log_id + ")";

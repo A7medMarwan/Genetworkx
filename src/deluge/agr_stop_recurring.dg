@@ -1,6 +1,6 @@
 string standalone.agr_stop_recurring(String agreement_id)
 {
-// Task: G-10 Phase C | Author: Gad | Status: UNTESTED
+// Task: G-10 Phase C | Author: Gad | Status: TESTED 2026-11-10 (C-T1 SKIP on SA-0002; via agr_end C-T5 STOPPED 1557917000000179001)
 // Stops the Books recurring invoice of one Service Agreement (Books_Recurring_ID). Called by agr_set_expired (End_Date) and agr_end (today).
 // Books call Observed 2026-11-10 (test_g10_probe_recurring): POST books/v3/recurringinvoices/{id}/status/stop -> 200, code 0.
 // Every call is logged in Integration_Log (shr_integration_log, key BOOKS_RI_STOP_<agreement id>); failure -> shr_schedule_retry.

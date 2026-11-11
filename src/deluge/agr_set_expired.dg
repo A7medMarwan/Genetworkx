@@ -1,6 +1,6 @@
 void automation.agr_set_expired(Int agreement_id)
 {
-// Task: G-10 Phase C | Author: Gad | Status: UNTESTED
+// Task: G-10 Phase C | Author: Gad | Status: TESTED 2026-11-11 (C-T6: WF_Service_Agreements_DateEnd_Expire 12:30 AM on SA-0002 -> Expired, stop SKIP, Governance_Log 7668347000001389003)
 // Automation function. Argument agreement_id = Service Agreements > Service Agreements Id.
 // Called by date workflow WF_Service_Agreements_DateEnd_Expire (on End_Date, condition Contract_Status is Active or Under Renewal).
 // Task G-10: End_Date -> Contract_Status Expired + stop the Books recurring invoice (agr_stop_recurring). Logged via shr_gov_log_event.

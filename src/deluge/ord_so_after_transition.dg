@@ -56,5 +56,9 @@ if(event_type == "SO_Confirmed")
 {
 	push_result = standalone.ord_books_push_so(so_id.toString());
 	info "ord_so_after_transition: Books push " + so_id + " -> " + push_result;
+	// G-06 round 2 (Eid 2026-11-10 Q4/Q10, UNTESTED): Deal -> Closed Won by the system at SO Confirmed (M-02 transition).
+	// Independent of the Books result. A failure is logged by ord_close_deal_won (Deal_Closed_Won_Failed).
+	won_result = standalone.ord_close_deal_won(so_id.toString());
+	info "ord_so_after_transition: Deal Closed Won " + so_id + " -> " + won_result;
 }
 }

@@ -1,0 +1,48 @@
+string standalone.ord_books_set_purchasable(String books_item_id)
+{
+// Task: G-06 (fix at the source = G-02 product import) | Author: Gad | Status: UNTESTED
+// Eid 2026-11-10 Q1b: Goods products must be "Sales and Purchase" items in Books (purchase rate 0 / empty; the PO line
+// carries Vendor_Unit_Price). Used (1) by shr_ensure_books_id right after a Goods product is imported (new products) and
+// (2) by hand, one existing Goods item at a time (list in the PR). Not called from the PO push (Eid: not inside the push).
+// Books keys = Observed on item 1557917000000146097 (P1b): item_type = "sales_and_purchases", purchase_rate, can_be_purchased.
+// PUT /items/{id} with these keys = Not Verified until probe P3 (first run on TEST G04 Goods 1). Books may ask for a
+// purchase account -> the answer is returned as it is, nothing is guessed.
+// Logs the change (SHARED_FUNCTIONS rule: every change in another system -> shr_integration_log). No retry (manual fix).
+// Returns "OK" or "ERROR: <Books answer>"
+clean_id = ifnull(books_item_id,"").trim();
+if(clean_id == "")
+{
+	return "ERROR: empty books_item_id";
+}
+body = Map();
+body.put("item_type","sales_and_purchases");
+body.put("purchase_rate",0);
+resp = invokeurl
+[
+	url :"https://www.zohoapis.com/books/v3/items/" + clean_id + "?organization_id=944873589"
+	type :PUT
+	parameters:{"JSONString":body.toString()}
+	connection:"conn_books"
+];
+ok = false;
+if(resp != null && resp.get("code") == 0 && resp.get("item") != null)
+{
+	if(ifnull(resp.get("item").get("item_type"),"") == "sales_and_purchases")
+	{
+		ok = true;
+	}
+}
+resp_map = Map();
+resp_map.put("response",ifnull(resp,"").toString());
+status = "Failed";
+if(ok)
+{
+	status = "Success";
+}
+standalone.shr_integration_log("Books","Item_Purchasable","Products",clean_id,"BOOKS_ITEM_PURCHASABLE_" + clean_id,body,resp_map,status,"");
+if(ok)
+{
+	return "OK";
+}
+return "ERROR: " + ifnull(resp,"").toString();
+}

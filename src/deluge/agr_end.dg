@@ -1,6 +1,6 @@
 string standalone.agr_end(String agreement_id, String effective_end_date, String reason)
 {
-// Task: G-10 Phase C | Author: Gad | Status: UNTESTED
+// Task: G-10 Phase C | Author: Gad | Status: TESTED 2026-11-10 (C-T2 future, C-T3 past refused, C-T4 not Active refused, C-T5 today Terminated + stop - SA-0003)
 // Task G-10: agr_end(agreement, effective_end_date, reason), called by BTN_Service_Agreements_EndAgreement (button input = report QC10, not built yet).
 //   effective_end_date = today  -> Contract_Status Terminated + End_Date = today + stop the Books recurring invoice now (agr_stop_recurring).
 //   effective_end_date > today  -> End_Date = that date; Contract_Status unchanged; Expired later by WF_Service_Agreements_DateEnd_Expire
