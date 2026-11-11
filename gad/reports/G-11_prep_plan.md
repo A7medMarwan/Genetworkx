@@ -15,6 +15,18 @@ G-10 precedent (Eid OK 2026-11-05): build now only the parts that do not need th
 | Deals `Is_Renewal`, `Previous_Agreement`, related list "Renewal Deals" | M-01 / G-10 | Renewal Deal |
 | Cfg_Settings `Renewal_Days_Before_End` = 60 | A-04 | renewal trigger |
 
+## Org checks (read only, Gad 2026-11-11 — nothing changed in the org)
+| # | Check | Result |
+|---|---|---|
+| C1 | Role **Operations Manager** | Exists — role id `7668347000000721145`, reports to Managing Director/GM. API name not shown on the role page → checked by C8 |
+| C2 | Users in that role | **None** ("No users are associated with this role"). Active users (4): Ahmed marwan, Ammar Esmail, Mohamed Gad (`7668347000000726009`) = role Manager, profile Administrator; GNetworkx = CEO, Super Admin → **G11-T4 (allowed path) cannot run** (PA5) |
+| C3 | Cfg_Settings (CustomModule2) | `Renewal_Days_Before_End` = 60 (record `7668347000000741032`, Ammar, Draft CQ-28). `Dispatch_Override_Role` **missing** (added by G-11) |
+| C4 | Deals Standard layout — Required | Deal Name, Account Name, Stage, Closing Date only. Business Line / Opportunity Type **not** Required |
+| C5 | Blueprint `BP_Deals_Stage` (Deals / Standard / Stage) | Start = **Discovery**; Move to Solution Design; Closed Won from Solution Design; **Mark as Lost = common transition** → Closed Lost |
+| C6 | Schedules | page works, **no schedules** in the org yet |
+| C7 | API names | Service_Agreements (CustomModule18): Account, Deal, Contract_Status, End_Date, Start_Date, Prepaid_Visits (Number), Allow_On_Credit (Boolean), Name. Deals: Deal_Name, Account_Name, Contact_Name, Closing_Date, Owner, Stage, Opportunity_Type, Business_Line, Previous_Agreement, Reason_For_Loss__s, Loss_Competitor. Deals also has standard `Type` (Pick List) — task "type ITSM" = `Opportunity_Type` (spec §3/§6) |
+| C8 | Still to check | Opportunity_Type has value `ITSM`; `Is_Renewal` / `Is_Existing_Customer` API names; role API name `Operations_Manager` (Execute `shr_role_emails("Operations_Manager")`: log "role not found" = wrong name, empty without that line = right name, no users) |
+
 ## Phases
 | Phase | Content | Needs |
 |---|---|---|
@@ -27,8 +39,8 @@ G-10 precedent (Eid OK 2026-11-05): build now only the parts that do not need th
 - **PA2 — `agr_check_dispatch` returns** `ALLOWED` / `ALLOWED_OVERRIDE` / `BLOCKED: <reason>` (text). "Billable" = in the Governance_Log row (Reason + After `Billable: true`); no field (none in FIELD_DICTIONARY §13). OK?
 - **PA3 — `agr_consume_visit` at 0:** never negative; returns `NO_BALANCE`. OK?
 - **PA4 — Governance_Log events:** `Dispatch_Blocked`, `Dispatch_Override`, `Renewal_Started`. OK?
-- **PA5 — test user:** G11-T4 needs an active user whose role = `Operations_Manager`. Is there one? (I do not change roles.)
+- **PA5 — test user:** G11-T4 needs an active user whose role = `Operations_Manager`. **Checked (C2): none.** Eid: assign the role to a test user, or accept G11-T4 allowed-path = NOT RUN (refused path still tested)? (I do not change roles.)
 - **PB1 — renewal trigger:** a date-workflow offset is typed in the UI (= hardcoded 60). Proposal: one **daily schedule** → `agr_renewal_check`: reads `Renewal_Days_Before_End`, takes agreements with Contract_Status = **Active** and End_Date ≤ today + X → Under Renewal + Renewal Deal (status change = no second run). No new field. OK?
-- **PB2 — Renewal Deal fields not in the task** (proposal): Deal_Name `Renewal - <Agreement No> - <Account Name>` · Account_Name = agreement Account · Owner = Account Owner · Opportunity_Type `ITSM` · Is_Renewal true · Previous_Agreement = agreement · Stage `Discovery` (Blueprint start) · Closing_Date = old End_Date · Business_Line = old Deal's Business_Line (empty if no old Deal) · Is_Existing_Customer = true · Contact = old Deal's Contact. OK?
+- **PB2 — Renewal Deal fields not in the task** (Required in the layout = Deal_Name, Account_Name, Stage, Closing_Date — C4) (proposal): Deal_Name `Renewal - <Agreement No> - <Account Name>` · Account_Name = agreement Account · Owner = Account Owner · Opportunity_Type `ITSM` · Is_Renewal true · Previous_Agreement = agreement · Stage `Discovery` (Blueprint start) · Closing_Date = old End_Date · Business_Line = old Deal's Business_Line (empty if no old Deal) · Is_Existing_Customer = true · Contact = old Deal's Contact. OK?
 - **PB3 — duplicate guard:** no second Renewal Deal when an open one (Stage not Closed Won / Closed Lost) already has Previous_Agreement = this agreement. OK?
 - **PB4 — QC9 (from G-10):** `agr_end` closes the open Renewal Deal through the Deals Blueprint `Mark_as_Lost` (`shr_bp_transition`), which needs `Reason_For_Loss__s` **and** `Loss_Competitor` (mandatory, M-02). Reason = `Other` (task G-10). **Loss_Competitor value?** Proposal: `None - not renewing`. And: Deal still in Discovery only (Mark as Lost exists from Discovery / Solution Design).
