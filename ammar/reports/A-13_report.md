@@ -138,5 +138,10 @@ Lead `TEST_A13_2` (Company `TEST A13 Tender Co`, Opportunity Type Tender, Busine
 16. **Existing Account match:** by Website domain, then by exact Account_Name (Observed only for the name on `TEST_A13_R12`); the case "the Account is a Customer → `Is_Existing_Customer` true" was not run on the function path (only on the native Convert, first report).
 17. **Cleanup:** test records of the rework are in the org (Leads / Contacts / Accounts / Deals `TEST_A13_R1` … `R12`, their Tenders and Governance_Log rows, the Cfg_Settings row `Lead_Convert_Closing_Days` is NOT a test record). Not in `CLEANUP_TASK_2026-11-10.md`: to be added by Claude / Eid with their IDs.
 
+## Follow-ups of the review 2026-11-12 (done 2026-11-12)
+- **Q15 (notify on failure):** `ld_convert_lead` now calls `shr_notify(Admin_Alert_Emails, subject, body, Lead link)` after each `Lead_Convert_Failed` row (both places: Closing days missing, Convert API failure). **UNTESTED**: the failure path was not run; the link format `https://crm.zoho.com/crm/tab/Leads/<id>` is Not Verified. Repo changed; org paste pending (Ammar).
+- Q13 Closing days: 30 stays Draft until Eid answers. Q14 / Q16 accepted. Test (a) Sales Rep view -> Session 2.
+- **Q17:** TEST_A13_R1 ... R12 IDs to be added to Wave 2 of `project/CLEANUP_TASK_2026-11-10.md` (IDs from the org, pending).
+
 ## Placeholders still open
 - none

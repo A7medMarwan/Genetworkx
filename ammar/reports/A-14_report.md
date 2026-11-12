@@ -10,7 +10,7 @@ Rework follows Eid's decisions of 2026-11-11 14:24 (`ammar/reviews/A-batch_revie
 | Website Lead Form | Zoho Forms form (**new**, Eid a) | — | Made with **Copy** of the Exhibition form: the **Zoho CRM integration was copied too** (Observed). Same fields; hidden Lead Source Initial Value = `Website Form` |
 | Hidden fields | Zoho Forms fields (Single Line, Initial Value, Visibility = Hide) | `Lead_Source`, `Lead_Status` | Lead Source = `Exhibition` / `Website Form`; Lead Status = `New` for every channel (Eid b). "Set as mandatory" ticked on Lead Source in the mapping (Zoho Forms refuses to integrate without it) |
 | Zoho Forms → Zoho CRM integration (both forms) | Integration (org GNetworkx, module Leads, layout Standard) | — | Mapping: Last Name→Last_Name, First Name→First_Name, Company→Company, Corporate Email→Email, Mobile→Mobile, Description→Description, Business Line→Business_Line, Lead Source→Lead_Source, Lead Status→Lead_Status. Actions ticked: **Automation & Process Management** (so `WF_Leads_Create_Dedup` runs) and **Assignment Rules** = `AR_Leads_RoundRobin_SalesReps` (Eid d: the option exists in the integration, Observed). Upsert NOT ticked |
-| Lead import template | CSV (opens in Excel) | — | `ammar/templates/A-14_lead_import_template.csv` (same format as `marwan/templates/BoM_Items_import_template.csv`; `*.xlsx` is in .gitignore). Row 1 = labels, row 2 = API names, 13 columns of FIELD_DICTIONARY §3 Lead Info + Company Profile: First_Name, Last_Name, Company, Email, Mobile, Lead_Source, Business_Line, Opportunity_Type, Lead_Status, Industry, Customer_Type, Number_of_Users, Company_Domain |
+| Lead import template | CSV (opens in Excel) | — | `ammar/templates/A-14_lead_import_template.csv` (same format as `marwan/templates/BoM_Items_import_template.csv`; `*.xlsx` is in .gitignore). **One header row with API names** (follow-up 2026-11-12, see below), 14 columns: First_Name, Last_Name, Company, Email, Mobile, Lead_Source, Business_Line, Opportunity_Type, Lead_Status, Industry, Customer_Type, Number_of_Users, Company_Domain, Apollo_Contact_ID |
 | Import test files | CSV | — | `ammar/test_files/A-14_import_test_2_leads.csv` (with the API-name row) and `A-14_import_test_2_leads_no_api_row.csv` (used for the import) |
 
 The CRM Webform `Website Lead Form` built on 2026-11-11 morning was removed by Ammar (Eid: the web form is Zoho Forms). Nothing of it exists in the org.
@@ -46,6 +46,15 @@ The CRM Webform `Website Lead Form` built on 2026-11-11 morning was removed by A
 6. **Business Line values in Zoho Forms:** typed by hand from the CRM Global Set (Zoho Forms cannot use it); must follow the Global Set if it changes (accepted by Claude, review Q6).
 7. **Form names:** `Exhibition Lead Form`, `Website Lead Form` chosen by Ammar (NAMING_STANDARD has no rule; accepted, review Q9).
 8. **Cleanup:** the test Leads are still in the org: `TEST_A14 Exhibition1`, `TEST_A14 Web1`, `Web2`, `TEST_A14 Mob1`, `TEST_A14 Imp1` ×2, `Imp2` ×2 (+ their Notes and Tasks). Not in `CLEANUP_TASK_2026-11-10.md`; to be added to Wave 2 by Claude/Eid with their IDs.
+
+## Follow-ups of the review 2026-11-12 (done 2026-11-12)
+Answers of Claude (delegated), `ammar/reviews/A-batch_review-2026-11-12.md`:
+1. **Template = one header row** (API names only): row 2 removed from `ammar/templates/A-14_lead_import_template.csv` (Question 1 answered).
+2. **`Apollo_Contact_ID` column added** (Question 2 answered). Not Verified: the field is Read Only in the layout (FIELD_DICTIONARY, System Info); whether the import writes it is to be checked with the first Apollo file.
+3. **Import owner** = "Assign owner based on assignment rules" = `AR_Leads_RoundRobin_SalesReps`, same rule as the forms (Question 3 answered). Not Verified: distribution (no Sales Representative users).
+4. **Dedup race accepted** as a known limit (Question 4). Template note (a CSV cannot hold a note without it becoming a data row, so it is written here): **one row per e-mail, run one import at a time, wait for the dedup (some minutes) before the next import.** Re-check when real Apollo files arrive.
+5. Embed code stays with Eid (Question 5).
+6. Cleanup of the A-14 test Leads: Wave 2, IDs to be added.
 
 ## Placeholders still open
 - {{APOLLO_KEY}} (API later; Excel import now)
