@@ -21,7 +21,7 @@ Integration_Log rows of the record → POs → SOs → Service Agreements / COR 
 - Functions `ld_conversion_probe`, `ld_conversion_snapshot` (A-13 probes, PR #110)
 - Accounts TEST_A11_ACC 7668347000001108733 · ACC2 7668347000001237029 · ACC3 7668347000001237045 · ACC4 7668347000001237063 + A-11/A-12 test Leads
 - **Test Leads of Ammar (list view 2026-11-12, names + Created Time only — IDs to be read by Claude via MCP/COQL, Ammar has no ID column in the list view; converted Leads are not visible in the list):**
-  - A-14: Exhibition1 (11 Nov 11:47) · Web1 (14:47) · Web2 (14:49) · Mob1 (14:56) · Imp1 + Imp2 (03:08 PM, 2 Non-Qualified) · Imp1 (03:10 PM, Non-Qualified) · Imp2 (03:10 PM, New)
+  - A-14: Exhibition1 (11 Nov 11:47) · Web1 (14:47) · Web2 (14:49) · Mob1 (14:56) · Sample One / Two / Three (12 Nov 13:19, import example) · Imp1 + Imp2 (03:08 PM, 2 Non-Qualified) · Imp1 (03:10 PM, Non-Qualified) · Imp2 (03:10 PM, New)
   - A-13: TEST_A13_R7 (11 Nov 17:34) · TEST_A13_10 · _11 · _12 (10 Nov) — R1–R6, R8–R12 were converted (their Deals / Accounts / Contacts are in the Deals row below / to be added with IDs)
   - A-12: TEST_A12_1 … TEST_A12_8 (9–10 Nov)
   - A-11: TEST_A11_1 … _12, _14, I1–I3, J1–J3, K1–K3, L1–L3 (8–10 Nov)
