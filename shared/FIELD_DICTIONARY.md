@@ -225,7 +225,7 @@ Bank-guarantee fields: G-08 (after the Creator .ds).
 | Deal | Deal | Lookup → Deals | | | Agreement Info |
 | Services Provided | Services_Provided | Pick List (GS) | | ✔ | Agreement Info |
 | Contract Status | Contract_Status | Pick List | Active · Expired · Under Renewal · Terminated (client); empty until Active; RO | | Agreement Info |
-| Approval Status | Approval_Status | Pick List | Draft · Pending Approval · Approved; RO | ✔ | Agreement Info |
+| Approval Status | Approval_Status | Pick List | Draft · Pending Approval · Approved · Cancelled - Edited (G-09, 2026-11-12); RO | ✔ | Agreement Info |
 | Start Date / End Date | Start_Date / End_Date | Date | End > Start | ✔ | Period & Fees |
 | Fee Amount | Fee_Amount | Currency | | ✔ | Period & Fees |
 | Fee Frequency | Fee_Frequency | Pick List (GS) | | ✔ | Period & Fees |
