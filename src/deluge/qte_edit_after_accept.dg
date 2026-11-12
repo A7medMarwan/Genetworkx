@@ -1,16 +1,17 @@
 string standalone.qte_edit_after_accept(string quote_id)
 {
-// Task: G-09 | Author: Gad | Status: UNTESTED
-// Quotation Edits After Accept (CRM_DESIGN_SPEC §8, FIELD_DICTIONARY §7 / §9). Called by the button BTN_Quotes_EditAfterAccept.
-// Allowed only while the quote is Accepted and NOT (SO Synced + every not-cancelled PO Synced) (G09-T2).
-// Order (nothing changes if the Edit copy cannot be made):
-//   1. Edit copy (Draft, Parent_Quote = this quote, Subject <subject>-Edit-V<n>, no acceptance fields) — reused if a Draft one exists.
-//   2. POs of the SO -> transition "Cancel - Edited" (proposal, Q4).
-//   3. SO -> transition "Cancel - Edited".
-//   4. Agreement (G-10 agr_create_draft, Source_Quote) -> transition "Cancel - Edited" (Q3: needs a new Approval_Status value, Eid);
-//      an Agreement already billing in Books (Books_Recurring_ID filled) blocks the edit (Q3 proposal).
-//   5. Quote -> transition "Edit After Accept" (Accepted -> Edited) only when steps 2-3 are all OK.
-// Transition names = proposal (G-05 pattern) until Eid confirms (Q4). Log event names = proposal.
+// Task: G-09 | Author: Gad | Status: UNTESTED (phase 2 = full run). Phase 1 dry run TESTED 2026-11-12 (G09-T2 + P1-P4, gad/reports/G-09_report.md)
+// Quotation Edits After Accept (CRM_DESIGN_SPEC §8, FIELD_DICTIONARY §7 / §9 / §13). Called by the button BTN_Quotes_EditAfterAccept.
+// Answers: review 2026-11-12 (gad/reviews/G-batch_review-2026-11-12.md, Q1-Q8) + M-13 follow-up (Marwan, Verified 14:55).
+// Blocked when: quote not Accepted (or Edited = retry) · SO + every not-cancelled PO Synced (G09-T2) · the quote's Service Agreement
+// already bills in Books (Books_Recurring_ID filled, Q3).
+// Order (M-13 report: a quote Accepted before Edit After Accept was published is outside the Blueprint -> NOT_AVAILABLE;
+// so the quote transition runs FIRST and nothing else changes when it fails):
+//   1. Quote -> "Edit After Accept" (Accepted -> Edited) via shr_bp_transition. Not OK -> stop, nothing changed.
+//   2. Edit copy: qte_copy_quote(quote_id, "-Edit-V") (Marwan, returns "OK: <subject>" or "ERROR: ...");
+//      an -Edit-V child from an earlier click is reused, whatever its stage (no second copy).
+//   3. POs, then the SO, then the Agreement -> "Cancel - Edited".
+// Retry: a quote already Edited (step 1 done earlier) runs steps 2-3 again; finished records are skipped (filters on Cancelled - Edited).
 qid = ifnull(quote_id,"").trim();
 if(qid == "")
 {
@@ -22,9 +23,10 @@ if(quote == null || quote.get("id") == null)
 	return "ERROR: quote not found.";
 }
 subject = ifnull(quote.get("Subject"),"");
-if(ifnull(quote.get("Quote_Stage"),"") != "Accepted")
+stage = ifnull(quote.get("Quote_Stage"),"");
+if(stage != "Accepted" && stage != "Edited")
 {
-	return "Only an Accepted quote can be edited. " + subject + " is " + ifnull(quote.get("Quote_Stage"),"") + ".";
+	return "Only an Accepted quote can be edited. " + subject + " is " + stage + ".";
 }
 // SO of this quote (not already cancelled) + its POs (not already cancelled)
 so_id = "";
@@ -58,8 +60,7 @@ if(so_id != "" && so_sync == "Synced" && all_po_synced)
 {
 	return "Blocked: the Sales Order and all its Purchase Orders are already synced to Books. " + subject + " cannot be edited.";
 }
-// Agreement made by G-10 agr_create_draft (Source_Quote = this quote, one per quote).
-// Q3 proposal (Eid): no Books recurring yet -> transition "Cancel - Edited"; Books recurring already running -> blocked.
+// Agreement made by G-10 agr_create_draft (Source_Quote = this quote, one per quote). Q3: billing in Books -> blocked.
 agr_id = "";
 for each  a in ifnull(zoho.crm.searchRecords("Service_Agreements","(Source_Quote:equals:" + qid + ")"),List())
 {
@@ -72,27 +73,46 @@ for each  a in ifnull(zoho.crm.searchRecords("Service_Agreements","(Source_Quote
 		agr_id = a.get("id").toString();
 	}
 }
-// 1. Edit copy — reuse a Draft one from an earlier click (no second copy)
-copy_res = "";
-for each  c in ifnull(zoho.crm.searchRecords("Quotes","(Parent_Quote:equals:" + qid + ")"),List())
+results = Map();
+// 1. Quote -> Edited first (NOT_AVAILABLE on quotes accepted before the transition existed -> nothing changes)
+if(stage == "Accepted")
 {
-	if(ifnull(c.get("Subject"),"").contains("-Edit-V") && ifnull(c.get("Quote_Stage"),"") == "Draft")
+	r = standalone.shr_bp_transition("Quotes",qid,"Edit After Accept",Map());
+	results.put("Quote",r);
+	if(r != "OK")
 	{
-		copy_res = "OK: " + c.get("Subject") + " (existing)";
+		return "ERROR: " + subject + " could not be moved to Edited (" + r + "). Nothing was changed.";
 	}
 }
-if(copy_res == "")
+else
 {
-	// Q1: function that makes the copy with suffix "-Edit-V" (clone rules of M-13). Name depends on Eid's answer.
-	copy_res = standalone.qte_copy_quote(qid,"-Edit-V");
+	results.put("Quote","already Edited (retry)");
 }
-if(!copy_res.startsWith("OK"))
+// 2. Edit copy — an -Edit-V child from an earlier click is reused, whatever its stage (no second copy on a retry)
+copy_label = "";
+for each  c in ifnull(zoho.crm.searchRecords("Quotes","(Parent_Quote:equals:" + qid + ")"),List())
 {
-	return "ERROR: the Edit copy could not be created, nothing was changed. " + copy_res;
+	if(ifnull(c.get("Subject"),"").contains("-Edit-V"))
+	{
+		copy_label = ifnull(c.get("Subject"),"") + " (existing, " + ifnull(c.get("Quote_Stage"),"") + ")";
+	}
 }
-// 2. + 3. Cancel POs, then the SO
-results = Map();
 all_ok = true;
+if(copy_label == "")
+{
+	copy_res = ifnull(standalone.qte_copy_quote(qid,"-Edit-V"),"");
+	results.put("Copy",copy_res);
+	if(copy_res.startsWith("OK"))
+	{
+		copy_label = copy_res.removeFirstOccurence("OK: ");
+	}
+	else
+	{
+		all_ok = false;
+		copy_label = "NOT CREATED";
+	}
+}
+// 3. Cancel POs, then the SO, then the Agreement
 for each  po in po_ids
 {
 	r = standalone.shr_bp_transition("Purchase_Orders",po,"Cancel - Edited",Map());
@@ -111,7 +131,6 @@ if(so_id != "")
 		all_ok = false;
 	}
 }
-// 4. Agreement Draft / Pending / Approved (not billing) -> Cancelled - Edited (Q3: new Approval_Status value + transition, Eid)
 if(agr_id != "")
 {
 	r = standalone.shr_bp_transition("Service_Agreements",agr_id,"Cancel - Edited",Map());
@@ -121,23 +140,13 @@ if(agr_id != "")
 		all_ok = false;
 	}
 }
-// 5. Quote -> Edited only if every cancel worked (otherwise the user can click again: the Draft copy is reused)
-if(all_ok)
-{
-	r = standalone.shr_bp_transition("Quotes",qid,"Edit After Accept",Map());
-	results.put("Quote",r);
-	if(r != "OK")
-	{
-		all_ok = false;
-	}
-}
 after_map = Map();
-after_map.put("Edit_Copy",copy_res);
+after_map.put("Edit_Copy",copy_label);
 after_map.put("Results",results.toString());
-standalone.shr_gov_log_event("Quotes",qid,"Quote_Edit_After_Accept",subject + " -> " + copy_res,null,after_map);
+standalone.shr_gov_log_event("Quotes",qid,"Quote_Edit_After_Accept",subject + " -> " + copy_label,null,after_map);
 if(!all_ok)
 {
-	return "ERROR: Edit copy ready (" + copy_res + ") but not every record was cancelled: " + results.toString() + ". Click again or ask the admin.";
+	return "ERROR: " + subject + " is Edited but not every step worked: " + results.toString() + ". Click Edit After Accept again (finished steps are skipped) or ask the admin.";
 }
-return "Done: " + subject + " is Edited, its SO/POs are Cancelled - Edited. Work on the Edit copy: " + copy_res.removeFirstOccurence("OK: ");
+return "Done: " + subject + " is Edited; its SO / POs / Agreement are Cancelled - Edited. Work on the Edit copy: " + copy_label;
 }
