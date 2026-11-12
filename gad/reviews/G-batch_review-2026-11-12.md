@@ -18,3 +18,6 @@ Observed: Renewal Deals `Renewal - SA-0007 - TEST G04 Account 1` ×2 (7668347000
 - **Q3:** accepted — add `Cancelled - Edited` to `Approval_Status` + common transition `Cancel - Edited` (Draft / Pending Approval / Approved) in your `BP_Service_Agreements_Approval_Status` (spec §8 lists the Agreement). Agreement already billing in Books → edit **blocked** with a clear message (ending billing = End Agreement).
 - **Q4:** names accepted. **Q5:** button always shown, the function blocks after sync (task allows "hidden/blocked"). **Q6:** build per task, the Books SO is not touched. **Q7:** same profiles as Create Sales Order. **Q8:** accepted.
 - Start with the parts that do not need Marwan (SO / PO / Agreement cancel transitions, the function without the copy step).
+
+## Follow-up after Session 2 (2026-11-12)
+- `agr_activate` FAILED on a hand-made agreement (SA-0011, no Source_Quote) — correct refusal, but the failure is only an `info` in the Function Log. Write a Governance_Log row `Agreement_Activate_Failed` (reason = the return text) and `shr_notify(Admin_Alert_Emails, …)` on every FAILED return, so an Approved agreement that never becomes Active is seen.
