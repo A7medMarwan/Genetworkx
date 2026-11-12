@@ -72,3 +72,5 @@
 - **CQ-39** [Pending] ابعتولنا الهيكل التنظيمي: كل موظف هيستخدم السيستم بيرفع تقاريره لمين بالاسم (المدير المباشر)؟ ده اللي هيحدد مين يشوف شغل مين، ومين يوصله التنبيهات والموافقات.
 
 - **CQ-40** [Draft: لأ] بعد ما المناقصة تترسى علينا (Awarded)، ممكن تتلغي أو نعتبرها خسرناها؟ ولو آه، في أنهي حالات؟ (حالياً مش مسموح من Awarded.)
+
+- **Draft (2026-11-12, Eid):** Closing Date of a Deal created by Lead conversion = conversion date + 30 days (Cfg_Settings `Lead_Convert_Closing_Days`); may change with the client.
