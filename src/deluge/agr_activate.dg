@@ -1,0 +1,173 @@
+string standalone.agr_activate(String agreement_id)
+{
+// Task: G-10 Phase C | Author: Gad | Status: TESTED 2026-11-11 (G10-T1-a SA-0008 approved after Start -> Books 1557917000000169005 from approval date; G10-T1-b SA-0009 date workflow -> Books 1557917000000185005)
+// Task G-10: Start_Date -> Contract_Status Active + create the Books recurring invoice (store Books_Recurring_ID).
+// Called by agr_activate_wf (date workflow WF_Service_Agreements_DateStart_Activate + Approve transition After) and agr_activate_retry.
+// Only when Approval_Status = Approved, Contract_Status empty and Start_Date <= today (a future start waits for the date workflow).
+// Eid QC6: approved after Start_Date -> the recurring invoice starts on the approval date (today); the past period is invoiced
+//   by the accountant by hand (known manual step - Governance_Log reason says it).
+// Review QR4: ONE Books line = item_id of the first Recurring product of Source_Quote (shr_ensure_books_id Products), qty 1, rate = Fee_Amount.
+// Review QR5: recurrence_frequency from Cfg_Settings Books_Recurrence_<Fee_Frequency> (months / years), repeat_every 1.
+// Eid QC7: child invoices stay Draft (Books org preference, Observed). Books keys Observed 2026-11-10 (test_g10_probe_recurring):
+//   POST books/v3/recurringinvoices (JSONString) -> recurring_invoice.recurring_invoice_id.
+// No duplicate Books profile: before the POST, ord_books_logged_id reuses the id of a Success Integration_Log row (G-06 fix B2).
+// Returns text: ACTIVATED / SKIP: <reason> / FAILED: <reason>
+clean_id = ifnull(agreement_id,"").trim();
+if(clean_id == "")
+{
+	return "FAILED: empty agreement_id";
+}
+rec = zoho.crm.getRecordById("Service_Agreements",clean_id.toLong());
+if(rec == null || rec.get("id") == null)
+{
+	return "FAILED: agreement not found " + clean_id;
+}
+if(ifnull(rec.get("Approval_Status"),"") != "Approved")
+{
+	return "SKIP: not Approved";
+}
+status = ifnull(rec.get("Contract_Status"),"").toString().trim();
+if(status != "")
+{
+	return "SKIP: Contract Status is " + status;
+}
+start_txt = ifnull(rec.get("Start_Date"),"").toString().trim();
+end_txt = ifnull(rec.get("End_Date"),"").toString().trim();
+fee_txt = ifnull(rec.get("Fee_Amount"),"").toString().trim();
+fee_freq = ifnull(rec.get("Fee_Frequency"),"").toString().trim();
+if(start_txt == "" || end_txt == "" || fee_txt == "" || fee_freq == "")
+{
+	return "FAILED: Start Date / End Date / Fee Amount / Fee Frequency empty";
+}
+start_d = start_txt.toDate("yyyy-MM-dd");
+if(start_d > zoho.currentdate)
+{
+	return "SKIP: starts on " + start_txt + " (date workflow)";
+}
+late_start = start_d < zoho.currentdate;
+books_start = start_d;
+if(late_start)
+{
+	books_start = zoho.currentdate;
+}
+key = "BOOKS_RI_CREATE_" + clean_id;
+ri_id = ifnull(rec.get("Books_Recurring_ID"),"").toString().trim();
+if(ri_id == "")
+{
+	ri_id = standalone.ord_books_logged_id(key,"recurring_invoice_id");
+}
+if(ri_id == "")
+{
+	freq = standalone.shr_get_setting("Books_Recurrence_" + fee_freq);
+	if(freq == "")
+	{
+		return "FAILED: Cfg_Settings Books_Recurrence_" + fee_freq + " missing";
+	}
+	if(rec.get("Account") == null)
+	{
+		return "FAILED: no Account";
+	}
+	customer_id = standalone.shr_ensure_books_id("Accounts",rec.get("Account").get("id").toString());
+	if(ifnull(customer_id,"") == "")
+	{
+		return "FAILED: Account not in Books (see Integration_Log)";
+	}
+	// first Recurring product of the source quote
+	if(rec.get("Source_Quote") == null)
+	{
+		return "FAILED: no Source_Quote (agreement not made by Create Sales Order)";
+	}
+	q_resp = invokeurl
+	[
+		url :"https://www.zohoapis.com/crm/v6/Quotes/" + rec.get("Source_Quote").get("id").toString()
+		type :GET
+		connection:"conn_crm"
+	];
+	product_id = "";
+	if(q_resp.get("data") != null && q_resp.get("data").size() > 0)
+	{
+		for each  line in ifnull(q_resp.get("data").get(0).get("Quoted_Items"),List())
+		{
+			if(product_id == "" && ifnull(line.get("Billing_Type"),"") == "Recurring" && line.get("Product_Name") != null)
+			{
+				product_id = line.get("Product_Name").get("id").toString();
+			}
+		}
+	}
+	if(product_id == "")
+	{
+		return "FAILED: no Recurring product on the source quote";
+	}
+	item_id = standalone.shr_ensure_books_id("Products",product_id);
+	if(ifnull(item_id,"") == "")
+	{
+		return "FAILED: Product not in Books (see Integration_Log)";
+	}
+	line_map = Map();
+	line_map.put("item_id",item_id);
+	line_map.put("quantity",1);
+	line_map.put("rate",fee_txt.toDecimal());
+	lines = List();
+	lines.add(line_map);
+	body = Map();
+	body.put("customer_id",customer_id);
+	body.put("recurrence_name",ifnull(rec.get("Name"),clean_id));
+	body.put("reference_number",ifnull(rec.get("Name"),clean_id));
+	body.put("recurrence_frequency",freq);
+	body.put("repeat_every",1);
+	body.put("start_date",books_start.toString("yyyy-MM-dd"));
+	body.put("end_date",end_txt);
+	body.put("line_items",lines);
+	b_resp = invokeurl
+	[
+		url :"https://www.zohoapis.com/books/v3/recurringinvoices?organization_id=944873589"
+		type :POST
+		parameters:{"JSONString":body.toString()}
+		connection:"conn_books"
+	];
+	ok = false;
+	if(b_resp != null && b_resp.toString().trim().startsWith("{") && b_resp.get("code") == 0 && b_resp.get("recurring_invoice") != null)
+	{
+		ri_id = ifnull(b_resp.get("recurring_invoice").get("recurring_invoice_id"),"").toString();
+		ok = ri_id != "";
+	}
+	resp_map = Map();
+	resp_map.put("response",ifnull(b_resp,"").toString());
+	log_status = "Failed";
+	if(ok)
+	{
+		log_status = "Success";
+	}
+	log_id = standalone.shr_integration_log("Books","Create_Recurring_Invoice","Service_Agreements",clean_id,key,body,resp_map,log_status,"agr_activate_retry");
+	if(!ok)
+	{
+		fail_upd = Map();
+		fail_upd.put("Books_Sync_Status","Failed");
+		zoho.crm.updateRecord("Service_Agreements",clean_id.toLong(),fail_upd);
+		if(ifnull(log_id,"") != "")
+		{
+			standalone.shr_schedule_retry(log_id);
+		}
+		return "FAILED: " + ifnull(b_resp,"").toString();
+	}
+}
+upd = Map();
+upd.put("Contract_Status","Active");
+upd.put("Books_Recurring_ID",ri_id);
+upd.put("Books_Sync_Status","Synced");
+u_resp = zoho.crm.updateRecord("Service_Agreements",clean_id.toLong(),upd);
+info "agr_activate: update -> " + u_resp;
+reason = "Agreement active, Books recurring invoice " + ri_id + " from " + books_start.toString("yyyy-MM-dd");
+if(late_start)
+{
+	reason = reason + " - approved after Start Date " + start_txt + ": period " + start_txt + " to " + books_start.addDay(-1).toString("yyyy-MM-dd") + " to be invoiced by hand (Eid QC6)";
+}
+before = Map();
+before.put("Contract_Status","");
+standalone.shr_gov_log_event("Service_Agreements",clean_id,"Agreement_Activated",reason,before,upd);
+if(u_resp == null || u_resp.get("id") == null)
+{
+	return "FAILED: Books recurring " + ri_id + " created but the agreement update was refused: " + u_resp;
+}
+return "ACTIVATED";
+}

@@ -1,0 +1,10 @@
+void automation.agr_activate_wf(Int agreement_id)
+{
+// Task: G-10 Phase C | Author: Gad | Status: TESTED 2026-11-11 (Approve After on SA-0008; date workflow on SA-0009 05:30 PM; SKIP before Start Date)
+// Automation wrapper (workflows and Blueprint After accept Automation functions only - Observed G-07).
+// Argument agreement_id = Service Agreements > Service Agreements Id.
+// Called by: date workflow WF_Service_Agreements_DateStart_Activate (on Start_Date) and
+//            BP_Service_Agreements_Approval_Status > Approve > After (activates at once when Start_Date has already come - Eid QC6).
+result = standalone.agr_activate(agreement_id.toString());
+info "agr_activate_wf: " + result;
+}

@@ -6,8 +6,8 @@ string standalone.agr_end(String agreement_id, String effective_end_date, String
 //   effective_end_date > today  -> End_Date = that date; Contract_Status unchanged; Expired later by WF_Service_Agreements_DateEnd_Expire
 //                                  (agr_set_expired stops the recurring invoice then = after the last invoice).
 //   Logged via shr_gov_log_event (event Agreement_End, reason).
-// NOT BUILT (report QC9): "any open Renewal Deal -> Closed Lost (Reason_For_Loss__s = Other)" - the Deal "Mark as Lost" transition also
-//   needs Loss_Competitor (shr_bp_transition returns ERROR without it, A-16) and no value is in the sources; Renewal Deals come with G-11.
+// G-11 (QC9, TESTED 2026-11-12 SA-0007 CLOSED: 2): "any open Renewal Deal -> Closed Lost (Reason_For_Loss__s = Other, reason logged)" through
+//   agr_close_renewal_deals (Mark as Lost, Loss_Competitor Draft "None - not renewing" - review PB4), on both paths (today / future).
 // effective_end_date text yyyy-MM-dd. Past dates refused. Only Active / Under Renewal agreements can be ended.
 // Returns text: OK: <what was done> / ERROR: <reason>
 clean_id = ifnull(agreement_id,"").trim();
@@ -36,6 +36,11 @@ if(status != "Active" && status != "Under Renewal")
 {
 	return "ERROR: only an Active or Under Renewal agreement can be ended (Contract Status = " + status + ")";
 }
+// Pre-check 2026-11-12 (Eid, TESTED N2 SA-0007 Draft refused): only an Approved agreement can be ended (Contract_Status stays empty until Active).
+if(ifnull(rec.get("Approval_Status"),"").toString() != "Approved")
+{
+	return "ERROR: only an Approved agreement can be ended (Approval Status = " + ifnull(rec.get("Approval_Status"),"") + ")";
+}
 old_end = ifnull(rec.get("End_Date"),"").toString();
 before = Map();
 before.put("Contract_Status",status);
@@ -63,6 +68,10 @@ else
 	after.put("End_Date",eff_date.toString("yyyy-MM-dd"));
 	result_txt = "OK: End Date set to " + eff_date.toString("yyyy-MM-dd") + " - expires then";
 }
+// G-11 (QC9): close any open Renewal Deal of this agreement
+renewal_result = standalone.agr_close_renewal_deals(clean_id,clean_reason);
+after.put("renewal_deals",renewal_result);
+result_txt = result_txt + " | renewal deals " + renewal_result;
 standalone.shr_gov_log_event("Service_Agreements",clean_id,"Agreement_End",clean_reason,before,after);
 return result_txt;
 }

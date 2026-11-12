@@ -1,0 +1,23 @@
+string button.agr_end_btn(String agreement_id)
+{
+// Task: G-10 Phase C | Author: Gad | Status: TESTED 2026-11-11 (G10-T3 SA-0008 End Date 2026-12-31; G10-T4 SA-0008 Terminated + Books stopped)
+// Button function for BTN_Service_Agreements_EndAgreement (task G-10 name) - Service Agreements, Detail Page,
+// visible to Administrator + Commercial Manager (Eid QR1: End Agreement owner = Commercial Manager).
+// Argument agreement_id = Service Agreements - Service Agreements Id.
+// Why a button and not the Blueprint transition (review QR2): Zoho refused the self-loop Approved -> Approved (Observed 2026-11-11:
+//   the line disappears). Input = the 2 fields Effective_End_Date + End_Reason (section Contract), filled with Edit first
+//   (Commercial Manager is excluded from the Active lock), then the button runs agr_end (TESTED 2026-11-10).
+rec = zoho.crm.getRecordById("Service_Agreements",agreement_id.toLong());
+eff_txt = ifnull(rec.get("Effective_End_Date"),"").toString().trim();
+reason = ifnull(rec.get("End_Reason"),"").toString().trim();
+if(eff_txt == "" || reason == "")
+{
+	return "Fill Effective End Date and End Reason (Edit), save, then press End Agreement again.";
+}
+result = standalone.agr_end(agreement_id.toString(),eff_txt,reason);
+if(result.startsWith("OK"))
+{
+	return "Agreement ended: " + result.subString(4);
+}
+return "Not ended - " + result;
+}

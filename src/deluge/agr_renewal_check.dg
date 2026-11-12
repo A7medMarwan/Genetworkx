@@ -1,0 +1,49 @@
+string standalone.agr_renewal_check()
+{
+// Task: G-11 Phase A2 | Author: Gad | Status: TESTED 2026-11-12 v2 (G11-T1 via schedule on v1; N3 Draft not picked, R1 agreements 0)
+// PB1 (accepted, review 2026-11-11): one DAILY schedule calls this function (no date-workflow offset = no hardcoded 60).
+// Reads Cfg_Settings Renewal_Days_Before_End; every agreement with Contract_Status = Active and End_Date <= today + X
+//   -> agr_start_renewal (Under Renewal + Renewal Deal). The status change means the next run does not pick it again.
+// Returns a summary text (also used when run with Execute in the function editor).
+days_txt = ifnull(standalone.shr_get_setting("Renewal_Days_Before_End"),"").toString().trim();
+if(days_txt == "")
+{
+	// shr_get_setting already logged Missing_Setting
+	return "ERROR: Cfg_Settings Renewal_Days_Before_End is missing";
+}
+limit_date = zoho.currentdate.addDay(days_txt.toLong()).toString("yyyy-MM-dd");
+coql_body = Map();
+coql_body.put("select_query","select id, Name, End_Date from Service_Agreements where (Contract_Status = 'Active' and Approval_Status = 'Approved') and End_Date <= '" + limit_date + "' limit 200");
+// Pre-check 2026-11-12 (Eid): Approved + Active only. Approval_Status in COQL = picklist compare (UNTESTED; agr_start_renewal checks it again).
+coql_resp = invokeurl
+[
+	url :"https://www.zohoapis.com/crm/v6/coql"
+	type :POST
+	parameters:coql_body.toString()
+	connection:"conn_crm"
+];
+rows = List();
+// An error answer (has "code") is reported, not read as "no agreement" (lesson from G-11 R2, 2026-11-12). Empty answer (HTTP 204) = none.
+coql_txt = ifnull(coql_resp,"").toString().trim();
+if(coql_txt.startsWith("{") && coql_resp.get("code") != null)
+{
+	info "agr_renewal_check: COQL failed " + coql_txt;
+	return "ERROR: COQL failed " + coql_txt;
+}
+if(coql_txt.startsWith("{") && coql_resp.get("data") != null)
+{
+	rows = coql_resp.get("data");
+}
+else
+{
+	info "agr_renewal_check: no agreement in the window (or COQL gave no data): " + ifnull(coql_resp,"").toString();
+}
+results = List();
+for each r in rows
+{
+	res = standalone.agr_start_renewal(r.get("id").toString());
+	info "agr_renewal_check: " + res;
+	results.add(res);
+}
+return "Window End_Date <= " + limit_date + " | agreements: " + rows.size() + " | " + results.toString();
+}

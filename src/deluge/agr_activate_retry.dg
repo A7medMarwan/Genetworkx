@@ -1,0 +1,24 @@
+string standalone.agr_activate_retry(String log_id)
+{
+// Task: G-10 Phase C | Author: Gad | Status: UNTESTED (no failed Books create happened - retry path not run)
+// Retry entry for agr_activate (Integration_Log Retry_Function = "agr_activate_retry"); branch in shr_retry_dispatch added by Gad
+// (same rule as QC8). Reads the row and runs agr_activate again for its Source_Record_ID. agr_activate reuses a Books id from a
+// Success row (no duplicate) and updates the same row (same key, Attempts + 1).
+clean_id = ifnull(log_id,"").trim();
+if(clean_id == "")
+{
+	return "ERROR: empty log_id";
+}
+row = zoho.crm.getRecordById("Integration_Log",clean_id.toLong());
+if(row == null || row.get("id") == null)
+{
+	return "ERROR: Integration_Log row not found " + clean_id;
+}
+src_module = ifnull(row.get("Source_Module"),"");
+src_id = ifnull(row.get("Source_Record_ID"),"").toString().trim();
+if(src_module != "Service_Agreements" || src_id == "")
+{
+	return "ERROR: row " + clean_id + " is not a Service_Agreements row (" + src_module + " " + src_id + ")";
+}
+return standalone.agr_activate(src_id);
+}
