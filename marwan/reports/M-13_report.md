@@ -43,7 +43,40 @@ Developer: Marwan · Date: 2026-11-08 · Status: Review (rework done — review 
 | Rework: removed line comes back (e) | PASS | Switch line removed from the clone → Add to Quote on BOM-0007 → "OK: 1 line(s) from BOM-0007 added …". |
 | Last line removed | Observed | A quote cannot be saved with no line: "Quoted Items cannot be empty." |
 
+## Follow-up 2026-11-12: shared quote copy + Quote state Edited for G-09 (`marwan/reviews/M-13_followup-2026-11-12.md`)
+**Built**
+| Item | Type | Name | Notes |
+|---|---|---|---|
+| qte_copy_quote | function (standalone, `string quote_id, string suffix`) | `qte_copy_quote` | The copy body of `qte_create_negotiation_clone`, unchanged except the Subject: `<parent subject><suffix><n>` (n = existing children of the parent + 1, FIELD_DICTIONARY §7). Code: `src/deluge/qte_copy_quote.dg`. |
+| qte_create_negotiation_clone | function — changed | `qte_create_negotiation_clone` | One-line wrapper: `return standalone.qte_copy_quote(quote_id,"-Clone-V");`. Caller `qte_after_transition` unchanged. |
+| Edited | blueprint state (BP_Quotes_Status) | `Edited` (Quote_Stage value) | Added to the canvas. |
+| Edit After Accept | blueprint transition (BP_Quotes_Status) | **`Edit After Accept`** | Accepted → Edited. Owner: **Administrator profile only**. No criteria, no During, no After. Run by G-09 with `shr_bp_transition("Quotes", <quote_id>, "Edit After Accept", Map())`. |
+
+**Deviation:** the follow-up says `qte_copy_quote` "returns the new quote id". It returns **`OK: <new subject>`** (or `ERROR: …`), the same text as before, so that `qte_after_transition` (Governance_Log `Quote_Negotiate` text) and Gad's `qte_edit_after_accept` (checks `startsWith("OK")`) need no change. → Question 5.
+
+**For Gad (G-09):** call `standalone.qte_copy_quote(qid, "-Edit-V")`, then `standalone.shr_bp_transition("Quotes", qid, "Edit After Accept", Map())`. The transition is available only while the quote is Accepted.
+
+**Tests**
+| Test | Result | Note |
+|---|---|---|
+| M-13 re-run (Negotiate → clone) after the wrapper | PASS | 2026-11-12, TEST M04 Deal 1: `QT-2026-0026-V5-Clone-V1` Submit → Send to Customer → Negotiate → `QT-2026-0026-V5-Clone-V1-Clone-V1` created (Draft), same name rule as before (`-Clone-V<n>`). Governance_Log line not read. |
+| `qte_copy_quote(<quote>, "-Edit-V")` | PASS (run 1) | 2026-11-12 13:21, `test_m13_edit_copy` on `QT-2026-0045-V1` (7668347000001251001, Accepted): "OK: QT-2026-0045-V1-Edit-V1" (POST 201). Content of the copy not checked yet. |
+| Edit After Accept by function on an Accepted TEST quote | FAIL (run 1) | Same run: `shr_bp_transition` → **NOT_AVAILABLE** (GET actions/blueprint **400**, "record is not in a Blueprint process"); quote stays Accepted. **Observed:** before this follow-up Accepted had no outgoing transition (end state), so a quote that reached Accepted left the process (same 400 as a Deal after Closed Won, M-02). Adding `Edit After Accept` later did not bring QT-2026-0045-V1 back. A quote that reaches Accepted **after** the publish stays in the process: run 2, Observed. |
+| Edit After Accept + Edit copy (run 2) | PASS | 2026-11-12 13:32, `test_m13_edit_copy` on `QT-2026-0026-V5-Clone-V1-Clone-V1` (7668347000001625001), which reached Accepted **after** the publish: "Stage before: Accepted \| shr_bp_transition: OK \| qte_copy_quote: OK: QT-2026-0026-V5-Clone-V1-Clone-V1-Edit-V1 \| Stage after: Edited". Log: GET blueprint 200, PUT 200, check GET 400 (Edited is an end state, as Closed Won in M-02), Governance_Log row created (`BP_Transition`), copy POST 201. → a quote accepted after the publish stays in the process (Observed). |
+
+**Mistake in run 1:** `QT-2026-0045-V1` is Gad's G-06 / G-09-T2 record ("do not change it", G-09 plan). Its stage did not change, but the copy **`QT-2026-0045-V1-Edit-V1`** (Draft, Parent_Quote = QT-2026-0045-V1) now exists. Not deleted (cleanup rule) → Eid / Gad: add it to the cleanup list, and note that G-09 reuses an existing Draft `-Edit-V` copy. `test_m13_edit_copy` now runs the transition first and copies only when it returns OK.
+
+| Test | Result | Note |
+|---|---|---|
+| Common transitions after adding Edited | PASS | 2026-11-12, UI: `Supersede` and `Close Lost` From states do not include Edited. |
+| Content of the Edit copy | PASS | 2026-11-12, UI: `QT-2026-0026-V5-Clone-V1-Clone-V1-Edit-V1` is Draft, Parent Quote = `QT-2026-0026-V5-Clone-V1-Clone-V1`, lines the same as the parent (Product, Qty, Vendor, List Price), Acceptance Document Type / Document and PO No / Date / Amount empty. |
+
+Test records kept for the check-in, then cleanup: `QT-2026-0026-V5-Clone-V1-Clone-V1` (Edited), `QT-2026-0026-V5-Clone-V1-Clone-V1-Edit-V1` (Draft), `QT-2026-0045-V1-Edit-V1` (Draft, on Gad's record), function `test_m13_edit_copy`.
+
 ## Questions / blockers
+5. (follow-up 2026-11-12) Return value of `qte_copy_quote`: kept `OK: <subject>` (no caller changes). If G-09 needs the new id, I can return `OK: <subject> | <id>` (both callers still pass). Which one?
+6. (follow-up 2026-11-12) The copy number uses `zoho.crm.searchRecords` on Parent_Quote (kept from M-13 as asked). M-11 showed `searchRecords` can miss records (1 of 2 quotes, Observed). A missed child gives a duplicate name (e.g. two `-Edit-V1`). Move the count to `getRelatedRecords` (related list "Negotiation Clones") in this follow-up?
+7. (follow-up 2026-11-12, **affects G-09**) Quotes that were already Accepted before `Edit After Accept` was published are outside the Blueprint (Observed on QT-2026-0045-V1) → Edit After Accept returns NOT_AVAILABLE on them, for example Gad's QT-2026-0062-V1 (Accepted 2026-11-11). Is G-09 for new acceptances only? If not, the old ones have to be handled some other way. Not tried: editing the record to bring it back into the process.
 1. ~~Related list name~~ — answered (review 2026-11-08): renamed to **Negotiation Clones** (Quotes layout › Parent Quote lookup › Edit Properties › Related List Title).
 2. ~~Markup lowered on a clone~~ — answered: not an M-13 fix (C4 standard markup; any change goes to M-12). Original note: Margin Reduction % = discount ÷ markup amount of the **line** Markup %. On V4-Clone-V1 Markup 40 → 35 gave Reduction 0 (Effective 35) → no approval. Should the reduction compare with the **default** markup (Cfg_Markup_Rules) instead? (M-12 change — not done in M-13.)
 3. ~~Event type names~~ — answered: OK.
