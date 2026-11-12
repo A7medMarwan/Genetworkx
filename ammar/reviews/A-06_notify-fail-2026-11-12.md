@@ -7,3 +7,6 @@ Do (priority, before other follow-ups):
 
 ## Status 14:55
 PR #145 (A-14 example file with data, Eid request) accepted. **shr_notify is still not investigated** — this stays priority 1 for today.
+
+## Eid 2026-11-12 14:51 → **Pending** (deferred)
+Do not work on it now; it will be fixed later. Until then every task test that needs a received e-mail is marked "NOT RUN — shr_notify pending" (not a FAIL of that task).
