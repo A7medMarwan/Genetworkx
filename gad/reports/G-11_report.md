@@ -1,5 +1,5 @@
 # Report — G-11 — Renewals + On-demand balance
-Developer: Gad · Date: 2026-11-12 · Status: **In Progress** — Phase A (on-demand + renewal trigger + Renewal Deal closing) built + tested; Phase B (renewal Agreement from old End_Date + 1, upgrade path, G11-T2) waits G-10 `agr_create_draft` / `agr_activate` (G-10 Round 4, UNTESTED)
+Developer: Gad · Date: 2026-11-12 · Status: **Review** — Phase A + Phase B built + tested; all 4 acceptance tests PASS (G11-T1, G11-T2, G11-T3, G11-T4)
 
 Sources: `tasks/G-11.md`, CRM_DESIGN_SPEC §10, FIELD_DICTIONARY §1/§2/§6/§13, `reports/G-11_prep_plan.md`, `reviews/G-10_review-2026-11-11.md` (G-11 answers PA2–PB4 + Eid PA1), `reviews/G-10_precheck-2026-11-12.md` + Eid message 2026-11-12 (Approved + Active only).
 
@@ -33,9 +33,9 @@ All as Administrator (Mohamed Gad). Records: SA-0006 `7668347000001420173` (On-d
 | Test | Result | Evidence |
 |---|---|---|
 | **G11-T1** Agreement ends in 60 days → Renewal Deal | **PASS** | Real Schedule run 2026-11-11 17:46 (start moved to today for the test, back to Nov 12 01:00 AM after; no Failures). SA-0007 → Under Renewal. Deal `7668347000001522001` "Renewal - SA-0007 - TEST G04 Account 1" (Deal No 0069): Owner Mohamed Gad, ITSM, Discovery (Blueprint), Closing Jan 10 2027, Business Line Telecom & Cabling Infrastructure (from TEST G04 Deal 1), Contact empty (empty on TEST G04 Deal 1), Is Renewal ✔, Is Existing Customer ✔, Previous Agreement SA-0007. Governance_Log `7668347000001440008` Renewal_Started (Actor GNetworkx = schedule runs as org owner). Run on v1 code, before the Approved rule — the agreement was Draft (see Pre-check) |
-| **G11-T2** Upgrade agreement Active → old End_Date = day before | **NOT RUN** | Phase B (needs G-10 `agr_activate`) |
+| **G11-T2** Upgrade agreement Active → old End_Date = day before, recurring stops | **PASS** | See Phase B tests: SA-0012 approved 2026-11-12 15:34 → Active + Books recurring 1557917000000205001 → SA-0007 Terminated, End Nov 12, 2026 (Start − 1 in the past → today, review rule), reason "Replaced by upgrade SA-0012" |
 | **G11-T3** On-demand, Prepaid 0, no credit → blocked + log | **PASS** | `agr_check_dispatch(SA-0006, "")` → `BLOCKED: Prepaid Visits = 0 and Allow On Credit is off`; Governance_Log `7668347000001443006` Dispatch_Blocked, before {Active, 0, false} |
-| **G11-T4** Same with manager override → allowed, billable, logged | **PARTIAL** — refused path **PASS**, allowed path **NOT RUN** | Override `7668347000000726009` (Mohamed Gad, role Manager) → `BLOCKED: … override refused: user … is not in role Operations_Manager`; Governance_Log `7668347000001432012`. Allowed path: no active user has role Operations_Manager → next non-Admin session (review PA5) |
+| **G11-T4** Same with manager override → allowed, billable, logged | **PASS** | Refused path: override `7668347000000726009` (Mohamed Gad, role Manager) → `BLOCKED: … not in role Operations_Manager`; Governance_Log `7668347000001432012`. Allowed path: Non-Admin Session 2 (test 8, 2026-11-12 14:06): Ammar with role Operations_Manager → `ALLOWED_OVERRIDE` (Eid, Observed) |
 
 ### Extra tests
 | Test | Result | Evidence |
@@ -67,9 +67,34 @@ All as Administrator (Mohamed Gad). Records: SA-0006 `7668347000001420173` (On-d
 - A schedule runs as the org owner (Actor / Modified By GNetworkx).
 - `shr_bp_transition` "Mark as Lost": after the move, the verification GET `…/actions/blueprint` answers HTTP 400 on the Closed Lost Deal (end state) — the function still returns OK and the Deal is Closed Lost.
 
+## Lessons
+- **COQL: more than 2 conditions → brackets.** v1 read a COQL error as "no data" and created a duplicate Renewal Deal. Every COQL caller now stops on an error answer (`code` present) and treats only HTTP 204 as "none" (review 2026-11-12: "good catch").
+
+## Review 2026-11-12 13:10 (`reviews/G-batch_review-2026-11-12.md`) + Session 2
+- Phase A **accepted**; G-10 **Ready** (Eid, 5) → Phase B unblocked.
+- **G11-T4 allowed path: PASS** in Non-Admin Session 2 (test 8, 2026-11-12 14:06, Eid screenshot): `agr_check_dispatch(SA-0006, Ammar)` with Ammar's role = Operations_Manager → `ALLOWED_OVERRIDE`.
+- Upgrade activated after its Start_Date → **end the old agreement today**; past overlap by the accountant by hand (Claude — delegated, same rule as QC6).
+- `test_g11_probe_coql` → delete after the review (Wave 2 list).
+- Loss_Competitor "None - not renewing" added to CLIENT_QUESTIONS Drafts by Claude.
+
+## Phase B (built + tested 2026-11-12)
+| Item | Type | API name | Notes |
+|---|---|---|---|
+| Renewal start date | change in `agr_create_draft` (G-10) | `src/deluge/agr_create_draft.dg` | Deal `Is_Renewal` + `Previous_Agreement` → new Draft `Start_Date` = old `End_Date` + 1 day; logged in `Agreement_Draft_Created` after `Start_Date_renewal` |
+| agr_end_on_upgrade | standalone (`agreement_id`) | `src/deluge/agr_end_on_upgrade.dg` | New agreement's Deal has `Previous_Agreement` and is **not** a renewal → `agr_end(old, Start_Date − 1, "Replaced by upgrade <SA No>")`; date in the past → today (review). Renewal Deal / no Previous Agreement → `NONE` |
+| Upgrade call | change in `agr_activate` (G-10) | `src/deluge/agr_activate.dg` | After a successful activation → `agr_end_on_upgrade`; return `ACTIVATED` or `ACTIVATED \| old agreement: <agr_end result>` (callers only log the text) |
+
+### Phase B tests
+Test data: Deal `TEST G11 Upgrade Deal` 7668347000001583299 (Deal No 0077, ITSM, Previous Agreement SA-0007) → MOM attachment → Move to Solution Design → BOM-0015 (TEST G04 Service 1 ×1, Vendor A 100, Completed) → Ready for Quotation → Create Quote → **QT-2026-0077-V1** 7668347000001640001, line Service / **Recurring**, Amount 140. Old agreement SA-0007 (Approved, Under Renewal, End 2026-12-31). Deal `TEST G11 Renewal Deal` 7668347000001583286 (Deal No 0076) made but not used.
+| Test | Result | Evidence |
+|---|---|---|
+| B1 Renewal Deal → Start = old End + 1 | **PASS** | Deal with Is Renewal ✔ → `agr_create_draft(7668347000001640001)` 15:17 → `CREATED` **SA-0012** 7668347000001609020: **Start Date Jan 1, 2027** (SA-0007 End Dec 31, 2026), Fee 140, Source Quote QT-2026-0077-V1, Draft, Contract Status empty, Contract Document OK ✔ |
+| B4 Renewal → no end of the old agreement | **PASS** | `agr_end_on_upgrade(SA-0012)` 15:24 → `NONE: Renewal Deal - the old agreement expires on its End Date`; SA-0007 End still Dec 31, 2026 |
+| B2 Upgrade starting later → old End = new Start − 1 | **PASS** | Deal Is Renewal unticked (Previous Agreement **kept** — Observed), SA-0012 Start Dec 1 2026 / End Nov 30 2027 / Monthly / Weekly / ITSM: Remote Only → `agr_end_on_upgrade(SA-0012)` 15:31 → `OK: End Date set to 2026-11-30 - expires then \| renewal deals CLOSED: 1` (the open `TEST G11 Renewal Deal` 0076 of SA-0007 closed Lost — expected: an ended agreement has no open renewal); Governance_Log Agreement_End reason "Replaced by upgrade SA-0012" |
+| **G11-T2** full chain | **PASS** | SA-0012 Start → Nov 12 2026, Submit → Approve 15:34 → `agr_activate`: SA-0012 **Active**, Approved, Books_Recurring_ID **1557917000000205001**, Synced → `agr_end_on_upgrade`: Start − 1 (Nov 11) in the past → today → **SA-0007 Terminated, End Date Nov 12, 2026**, reason "Replaced by upgrade SA-0012" (SA-0007 had no Books recurring → stop SKIP) |
+
 ## Questions / blockers
-- **G11-T4 allowed path** — needs a user with role Operations_Manager (Eid, next non-Admin session).
-- **Phase B** — renewal recurring lines → new Agreement from old End_Date + 1 (inside `agr_create_draft`) and upgrade → `agr_end(old, new Start_Date − 1, 'Replaced by upgrade')` inside `agr_activate`; G11-T2. Waits G-10 Round 4 tested. Open point for then: an upgrade activated after its Start_Date (Eid QC6) gives `Start_Date − 1` in the past, which `agr_end` refuses — proposal: end the old agreement today in that case.
+- **QB-1 — how does Sales set `Previous_Agreement` on an upgrade Deal?** The field is in the Deals section **Renewal**, shown only when `Is_Renewal` is ticked (layout rule `Show renewal section`, M-01/G-10). An upgrade Deal is not a renewal (task: "Deal with Previous_Agreement (not renewal)") → the field is hidden. Proposal: change the rule to show the Renewal section when `Is_Renewal` is ticked **or** `Opportunity_Type` = ITSM; or move `Previous_Agreement` to Deal Info. For the test the field was set while `Is_Renewal` was ticked, then unticked — the value is **kept** (Observed, B2), but a user cannot do this on purpose.
 
 ## Drafts for project/CLIENT_QUESTIONS
 - `Loss_Competitor` = **"None - not renewing"** when a Renewal Deal is closed by End Agreement (same pattern as G-07 "N/A – Tender") — PB4.

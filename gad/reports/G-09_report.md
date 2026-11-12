@@ -1,14 +1,18 @@
 # Report — G-09 — Quotation Edits After Accept
-Developer: Gad · Date: 2026-11-12 · Status: **Blocked — questions Q1–Q8 for Eid** (nothing built in the org yet; test data ready)
+Developer: Gad · Date: 2026-11-12 · Status: **In Progress — Phase 1 built + tested** (cancel transitions, function dry run, button; G09-T2 PASS). Phase 2 (copy + quote Edited, G09-T1 / T1b / T1c) waits Marwan follow-up
 
 Dependencies: G-06 Ready (Eid 2026-11-11), M-13 Ready. Sources: `tasks/G-09.md`, CRM_DESIGN_SPEC §7–§8, FIELD_DICTIONARY §7 / §9 / §13, DECISION_LOG C5 (2026-10-27), reports G-04 / G-05 / G-06 / G-10, M-12 / M-13. Full plan: `gad/reports/G-09_plan.md`.
 
 ## Built
 | Item | Type | Actual API name | Notes |
 |---|---|---|---|
-| Edit function | function (standalone, `String quote_id` → text) | `qte_edit_after_accept` | `src/deluge/qte_edit_after_accept.dg` — **UNTESTED, not in the org** (waits Q1–Q4). Accepted only → blocked when SO + all POs Synced (T2) or when the quote's Service Agreement already bills in Books (Q3) → Edit copy first (reuses a Draft `-Edit-V` copy on a second click) → POs, SO, Agreement → `Cancel - Edited` → quote → `Edit After Accept` (only if all cancels OK) → Governance_Log `Quote_Edit_After_Accept` |
-| Button | button (Quotes, Detail Page) | `BTN_Quotes_EditAfterAccept` (proposal, Q4) | not created — thin wrapper `return standalone.qte_edit_after_accept(quote_id.toString());` |
-| Blueprints | Quotes / SO / PO / Service Agreements | `BP_Quotes_Status`, `BP_Sales_Orders_Status`, `BP_Purchase_Orders_Status`, `BP_Service_Agreements_Approval_Status` | not changed — wait Q2 / Q3 / Q4 |
+| Edit function | function (standalone, `String quote_id` → text) | `qte_edit_after_accept` | `src/deluge/qte_edit_after_accept.dg`. Phase 1 dry run TESTED 2026-11-12 (P1–P4, G09-T2). **Phase 2 code (full run) UNTESTED:** blocked checks (not Accepted / SO + POs Synced / agreement billing) → quote `Edit After Accept` **first** (NOT_AVAILABLE → nothing changes) → `qte_copy_quote(qid, "-Edit-V")` (an existing -Edit-V child is reused) → POs, SO, Agreement `Cancel - Edited` → Governance_Log `Quote_Edit_After_Accept`. Retry: an Edited quote runs the remaining steps again |
+| Button | button (Quotes, In Record → Details, layout Standard) + button function | `Edit After Accept` (Description `BTN_Quotes_EditAfterAccept`) · `qte_edit_after_accept_btn` (argument `quote_id` = Quotes - Quote Id) | created 2026-11-12; profiles = Create Sales Order's (Q7): Administrator, Sales Representative, Managing Director/GM, Commercial Manager, Sales Manager, Pre-Sales Engineer. `src/deluge/qte_edit_after_accept_btn.dg` |
+| Agreement value | picklist value (Service_Agreements) | `Approval_Status` = `Cancelled - Edited` | added 2026-11-12 (Q3); default stays Draft |
+| SA cancel | Blueprint common transition | `BP_Service_Agreements_Approval_Status` › **Cancel - Edited** (Draft / Pending Approval / Approved → Cancelled - Edited) | owners users GNetworkx + Ahmed marwan, no During / After — 2026-11-12 |
+| PO cancel | Blueprint common transition | `BP_Purchase_Orders_Status` › **Cancel - Edited** (Draft / Pending Approval / Approved → Cancelled - Edited) | same owners, no After (`ord_po_after_transition` not attached) — 2026-11-12 |
+| SO cancel | Blueprint common transition | `BP_Sales_Orders_Status` › **Cancel - Edited** (Waiting for POs / Draft / Pending Sales Manager / Pending Accountant / Confirmed → Cancelled - Edited) | same owners, no After — 2026-11-12. Seen on SO 7668347000001482001, PO 7668347000001483001, SA-0010 (not clicked) |
+| Quote Edited state | Blueprint (Marwan, M-13 follow-up Verified 2026-11-12 14:55) | `BP_Quotes_Status` › state Edited + `Edit After Accept` (Accepted → Edited, Administrator profile) · `qte_copy_quote(quote_id, suffix)` returns `OK: <subject>` / `ERROR: …` | done by Marwan |
 
 ## Facts used (from the sources — nothing invented)
 | Item | Value | Source |
@@ -23,7 +27,8 @@ Dependencies: G-06 Ready (Eid 2026-11-11), M-13 Ready. Sources: `tasks/G-09.md`,
 | Status change on a Blueprint field | only through `shr_bp_transition` (direct update = RECORD_IN_BLUEPRINT) | A-16 |
 
 ## Deviations from the task
-- None built yet. Proposed (Q5): the button is always shown and the function blocks after sync (Zoho custom buttons cannot be hidden by a field value — Not Verified).
+- Cancel transition owners = **users GNetworkx + Ahmed marwan** (same as `Supersede` on Quotes): the Blueprint owner picker offers only Users / Roles / Groups — no Profiles, so "Administrator profile" (Q2 wording) cannot be chosen (Observed 2026-11-12). Administrators still see every transition button (Observed G-05).
+- Button always shown, the function blocks after sync (Q5 accepted — Zoho custom buttons cannot be hidden by a field value, Not Verified).
 
 ## Tests
 Test data (Gad, UI, 2026-11-11 14:32; checked again 2026-11-12 — unchanged):
@@ -48,14 +53,24 @@ Test data 2 — quote with a Recurring line → Agreement (Gad, UI, 2026-11-12 1
 
 | Test ID | Result | Note |
 |---|---|---|
-| G09-T1 Edit before sync | NOT RUN | waits Q1–Q4; record QT-2026-0062-V1 |
-| G09-T2 After sync → hidden/blocked | NOT RUN | record QT-2026-0045-V1 (SO-00002 + PO-00003/4/5 Synced, G-06) |
-| G09-T1c Agreement cancelled | NOT RUN | waits Q3; record QT-2026-0075-V1 (SO …616001, PO …617001, SA-0010) |
+| G09-T1 Edit before sync | NOT RUN | waits Marwan (qte_copy_quote + Edit After Accept); record QT-2026-0062-V1 |
+| G09-T2 After sync → hidden/blocked | **PASS** | 2026-11-12, quote **7668347000001242028** (QT-2026-0045-V1, G-04 rework) → SO 7668347000001242047 = SO-00002 + PO-00003/4/5 Synced (G-06) → `Blocked: the Sales Order and all its Purchase Orders are already synced to Books. QT-2026-0045-V1 cannot be edited.` (first try was on the other QT-2026-0045-V1, see P1) |
+| G09-T1c Agreement cancelled | NOT RUN | waits Marwan; record QT-2026-0075-V1 (SO …616001, PO …617001, SA-0010) |
+| P1 dry run — agreement billing → blocked | **PASS** | 2026-11-12, quote 7668347000001251001 (QT-2026-0045-V1, G04-T1 — its SO 7668347000001241002 is not synced; SA-0009 Books_Recurring_ID 1557917000000185005) → `Blocked: Service Agreement SA-0009 is already billing in Books. QT-2026-0045-V1 cannot be edited.` |
+| P2 dry run — SO + 2 POs, no agreement | **PASS** | QT-2026-0062-V1 → `WAIT (phase 1 dry run): … Would cancel: SO 7668347000001482001, 2 PO(s) 7668347000001484001,7668347000001483001, agreement . …` |
+| P3 dry run — SO + PO + agreement | **PASS** | QT-2026-0075-V1 → `WAIT … Would cancel: SO 7668347000001616001, 1 PO(s) 7668347000001617001, agreement 7668347000001571003. …` |
+| P4 not Accepted | **PASS** | QT-2026-0026-V4 (7668347000001072001, Superseded) → `Only an Accepted quote can be edited. QT-2026-0026-V4 is Superseded.` |
 
 Observed (for G-10, not G-09): the **End Agreement** button is shown on SA-0010 while it is Draft (`agr_end` refuses non-Active agreements, so nothing happens — the button has no criteria).
 Observed while preparing: **Accept** appears only after Edit → Acceptance Document Type + file → Save (flag set by `qte_set_acceptance_flag`, G-03). As Administrator the SO shows `POs Approved` and the quote `Supersede` / `Close Lost` — not clicked.
 
-## Questions / blockers (for Eid)
+## Answers (review 2026-11-12 13:10 — `gad/reviews/G-batch_review-2026-11-12.md`, Claude — delegated)
+- Q1 / Q2 → Marwan follow-up (`marwan/reviews/M-13_followup-2026-11-12.md`): `qte_copy_quote(quote_id, suffix)` returns the **new quote id** or `ERROR: …`; `BP_Quotes_Status` state Edited + transition `Edit After Accept`, owner **Administrator profile only**. G-09 copy step waits for it (function = PHASE 1 dry run until then).
+- **M-13 report Q7 (review 14:55, Claude — delegated):** G-09 is for quotes accepted **through the Blueprint after `Edit After Accept` was published** (2026-11-12 ~13:30). Accepted was an end state, so older Accepted quotes are outside the process (`NOT_AVAILABLE`, Observed by Marwan on QT-2026-0045-V1) → **QT-2026-0062-V1 and QT-2026-0075-V1 (accepted before) cannot be used for G09-T1 / T1c** → new test data accepted after the publish. The function therefore runs the quote transition first, so such a quote stays untouched.
+- Q3 accepted (new value `Cancelled - Edited` in `Approval_Status` + transition; billing agreement → blocked). FIELD_DICTIONARY §13 still lists Draft · Pending Approval · Approved → **please add the value** (shared/ is not Gad's to edit).
+- Q4 names accepted · Q5 button always shown, function blocks · Q6 Books SO not touched · Q7 same profiles as Create Sales Order · Q8 accepted.
+
+## Questions / blockers (for Eid — answered, kept for the record)
 | # | Question | Proposal |
 |---|---|---|
 | Q1 | The Edit copy needs the same copy logic as `qte_create_negotiation_clone` (Marwan, M-13) with suffix `-Edit-V`. One function = one job (NAMING_STANDARD) → no copy-paste. | Marwan moves the body to `qte_copy_quote(quote_id, suffix)`; `qte_create_negotiation_clone` stays a one-line wrapper (`-Clone-V`) → no caller changes. G-09 calls `qte_copy_quote(qid, "-Edit-V")`. |
