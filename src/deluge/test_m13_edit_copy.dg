@@ -1,0 +1,27 @@
+string standalone.test_m13_edit_copy(string quote_id)
+{
+// Task: M-13 follow-up 2026-11-12 | Author: Marwan | Status: TESTED (run 2 2026-11-12 13:32 on QT-2026-0026-V5-Clone-V1-Clone-V1: OK, Accepted -> Edited, -Edit-V1 created; run 1 on QT-2026-0045-V1 = NOT_AVAILABLE, see M-13 report)
+// TEMPORARY test (goes to the cleanup list after the check-in). Runs the two pieces G-09 uses, on a TEST quote that is Accepted:
+// 1) transition "Edit After Accept" (Accepted -> Edited) via shr_bp_transition (A-16, conn_crm)
+// 2) only if 1) is OK: qte_copy_quote(quote_id, "-Edit-V")  (order reversed vs G-09 so a failed transition leaves no stray copy)
+// Use only a quote of my own tests that reached Accepted AFTER Edit After Accept was published (not a G-06 / G-09 quote of Gad).
+if(ifnull(quote_id,"").trim() == "")
+{
+	return "ERROR: no quote_id";
+}
+before_rec = zoho.crm.getRecordById("Quotes",quote_id.toLong());
+stage_before = ifnull(before_rec.get("Quote_Stage"),"");
+if(stage_before != "Accepted")
+{
+	return "STOP: quote " + ifnull(before_rec.get("Subject"),"") + " is " + stage_before + ", not Accepted. Nothing done.";
+}
+bp_res = standalone.shr_bp_transition("Quotes",quote_id,"Edit After Accept",Map());
+copy_res = "not run (transition not OK)";
+if(bp_res == "OK")
+{
+	copy_res = standalone.qte_copy_quote(quote_id,"-Edit-V");
+}
+after_rec = zoho.crm.getRecordById("Quotes",quote_id.toLong());
+stage_after = ifnull(after_rec.get("Quote_Stage"),"");
+return "Quote " + ifnull(after_rec.get("Subject"),"") + " | Stage before: " + stage_before + " | shr_bp_transition: " + bp_res + " | qte_copy_quote: " + copy_res + " | Stage after: " + stage_after;
+}
