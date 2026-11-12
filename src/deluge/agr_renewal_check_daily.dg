@@ -1,0 +1,9 @@
+void schedule.agr_renewal_check_daily()
+{
+// Task: G-11 Phase A2 | Author: Gad | Status: TESTED 2026-11-11 (schedule SCH_Service_Agreements_Daily_R run 17:46 -> SA-0007 Under Renewal + Deal 7668347000001522001)
+// Schedule function written inside Schedules > Function to be executed > Write your own
+// (Observed 2026-11-11: "From existing functions" lists no Standalone function, and Functions has no Schedule category).
+// Schedule SCH_Service_Agreements_Daily_RenewalCheck: daily 01:00 AM (PB1 accepted). All logic stays in standalone.agr_renewal_check.
+result = standalone.agr_renewal_check();
+info "agr_renewal_check_daily: " + result;
+}

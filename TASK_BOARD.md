@@ -46,6 +46,6 @@ Developers set In Progress / Review. Claude sets **Verified**. Only Eid sets **R
 | G-08 | Gad | Tender ↔ Creator bank guarantees | G-07 | **Deferred** | Eid 2026-11-10: Creator .ds + conn_creator deferred. Until then Create SO has no Performance Bond gate on Tenders (known gap). Gad: do not start. |
 | G-09 | Gad | Quotation Edits After Accept | G-06, M-13 | Not Started | |
 | G-10 | Gad | Service Agreements + Books recurring | G-04, A-07 | In Progress | 2026-11-11: Phase A/B + most of C built and tested; QR2–QR5 answered, QR1 → Eid — gad/reviews/G-10_review-2026-11-11.md |
-| G-11 | Gad | Renewals + On-demand balance | G-10 | Not Started | |
+| G-11 | Gad | Renewals + On-demand balance | G-10 | In Progress | 2026-11-12: Phase A built + tested (Eid PA1): G11-T1 PASS (real schedule), G11-T3 PASS, G11-T4 refused PASS / allowed NOT RUN (no Operations_Manager user), QC9 Renewal Deal closing PASS, pre-check Approved + Active rule applied (N1–N3 PASS). R2 bug (COQL 3 conditions need brackets) found + fixed. Phase B + G11-T2 wait G-10 agr_create_draft / agr_activate — gad/reports/G-11_report.md |
 | G-12 | Gad | Sales Targets + KPI data + Incentives | M-01 | **Ready** | Verified via MCP 2026-11-04 (ST-0001–0004). Incentives installed, plans wait for CQ-34 |
 | G-13 | Gad | SPIKE-01 cleanup (delete TEST_ items) | G-01 | **Ready** | Verified via MCP 2026-11-03; 6 Deals deleted by mistake, restored by Eid |

@@ -1,0 +1,58 @@
+string standalone.agr_close_renewal_deals(String agreement_id, String reason)
+{
+// Task: G-11 Phase A2 (G-10 review QC9 -> G-11) | Author: Gad | Status: TESTED 2026-11-12 (QC9: agr_end on SA-0007 -> CLOSED: 2, both Renewal Deals Closed Lost, Other, None - not renewing)
+// Task G-10 End Agreement: "any open Renewal Deal -> Closed Lost (Reason_For_Loss__s = Other, reason logged)". Called by agr_end.
+// Deals Stage is Blueprint-controlled -> common transition "Mark as Lost" through shr_bp_transition (A-16), never updateRecord.
+// Mark as Lost needs Reason_For_Loss__s + Loss_Competitor (M-02). Loss_Competitor = "None - not renewing" = Draft (review PB4,
+//   same as G-07 "N/A – Tender"), listed in CLIENT_QUESTIONS Drafts by the G-11 report.
+// The After function of the transition (dl_mark_as_lost, M-02) closes the Deal's open quotes and logs Mark_as_Lost.
+// Returns text: "NONE" / "CLOSED: n" / "CLOSED: n | FAILED: <deal ids + result>"
+clean_id = ifnull(agreement_id,"").trim();
+if(clean_id == "")
+{
+	return "FAILED: agreement_id is empty";
+}
+coql_body = Map();
+coql_body.put("select_query","select id, Deal_Name, Stage from Deals where (Previous_Agreement = '" + clean_id + "' and Is_Renewal = true) and Stage not in ('Closed Won','Closed Lost') limit 10");
+coql_resp = invokeurl
+[
+	url :"https://www.zohoapis.com/crm/v6/coql"
+	type :POST
+	parameters:coql_body.toString()
+	connection:"conn_crm"
+];
+// An error answer (has "code") is reported, never read as "no Deal" (lesson from G-11 R2, 2026-11-12). Empty answer (HTTP 204) = none.
+coql_txt = ifnull(coql_resp,"").toString().trim();
+if(coql_txt.startsWith("{") && coql_resp.get("code") != null)
+{
+	info "agr_close_renewal_deals: COQL failed " + coql_txt;
+	return "FAILED: COQL " + coql_txt;
+}
+if(!coql_txt.startsWith("{") || coql_resp.get("data") == null || coql_resp.get("data").size() == 0)
+{
+	return "NONE";
+}
+closed = 0;
+failed = List();
+for each d in coql_resp.get("data")
+{
+	bp_data = Map();
+	bp_data.put("Reason_For_Loss__s","Other");
+	bp_data.put("Loss_Competitor","None - not renewing");
+	res = standalone.shr_bp_transition("Deals",d.get("id").toString(),"Mark as Lost",bp_data);
+	if(res == "OK")
+	{
+		closed = closed + 1;
+		standalone.shr_gov_log_event("Deals",d.get("id").toString(),"Renewal_Deal_Closed","Agreement ended: " + ifnull(reason,""),Map(),bp_data);
+	}
+	else
+	{
+		failed.add(d.get("id").toString() + " " + res);
+	}
+}
+if(failed.size() > 0)
+{
+	return "CLOSED: " + closed + " | FAILED: " + failed.toString();
+}
+return "CLOSED: " + closed;
+}

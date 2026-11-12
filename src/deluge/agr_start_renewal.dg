@@ -1,0 +1,134 @@
+string standalone.agr_start_renewal(String agreement_id)
+{
+// Task: G-11 Phase A2 | Author: Gad | Status: TESTED 2026-11-12 v2 (G11-T1 via schedule 2026-11-11 on v1; N1 Draft SKIP, R2 duplicate guard kept 1522001 on SA-0007)
+// Task G-11: End_Date - Renewal_Days_Before_End -> Contract_Status Under Renewal + Renewal Deal
+//   (Is_Renewal, Previous_Agreement, owner = Account Owner, type ITSM).
+// Called by agr_renewal_check (daily schedule - PB1 accepted, review 2026-11-11) for each Active agreement in the window.
+// Renewal Deal fields (PB2 accepted): Deal_Name "Renewal - <Agreement No> - <Account Name>", Account_Name, Owner = Account Owner,
+//   Opportunity_Type ITSM, Is_Renewal true, Previous_Agreement, Stage Discovery (Blueprint start - org check C5),
+//   Closing_Date = old End_Date, Business_Line + Contact_Name copied from the old Deal (empty if no old Deal), Is_Existing_Customer true.
+// Duplicate guard (PB3 accepted): an open Renewal Deal (Stage not Closed Won / Closed Lost) with Previous_Agreement = this agreement
+//   -> no second Deal; the agreement still moves to Under Renewal.
+// No loop: zoho.crm.updateRecord / createRecord do not fire workflows (Observed G-10 SA-0005); Contract_Status is not a Blueprint field.
+// Returns text: OK: ... / SKIP: ... / ERROR: ...
+clean_id = ifnull(agreement_id,"").trim();
+if(clean_id == "")
+{
+	return "ERROR: agreement_id is empty";
+}
+rec = zoho.crm.getRecordById("Service_Agreements",clean_id.toLong());
+if(rec == null || rec.get("id") == null)
+{
+	return "ERROR: agreement not found " + clean_id;
+}
+agr_no = ifnull(rec.get("Name"),"").toString();
+status = ifnull(rec.get("Contract_Status"),"").toString().trim();
+if(status != "Active")
+{
+	return "SKIP: " + agr_no + " Contract Status is '" + status + "' (only Active starts a renewal)";
+}
+// Pre-check 2026-11-12 (Eid): renewal only for Approved + Active agreements.
+if(ifnull(rec.get("Approval_Status"),"").toString() != "Approved")
+{
+	return "SKIP: " + agr_no + " Approval Status is '" + ifnull(rec.get("Approval_Status"),"") + "' (only Approved + Active starts a renewal)";
+}
+end_date = ifnull(rec.get("End_Date"),"").toString().trim();
+// 1. Account + its owner
+acc = rec.get("Account");
+if(acc == null || acc.get("id") == null)
+{
+	return "ERROR: " + agr_no + " has no Account";
+}
+acc_id = acc.get("id").toString();
+acc_rec = zoho.crm.getRecordById("Accounts",acc_id.toLong());
+acc_name = ifnull(acc_rec.get("Account_Name"),"").toString();
+acc_owner = acc_rec.get("Owner");
+if(acc_owner == null || acc_owner.get("id") == null)
+{
+	return "ERROR: Account " + acc_name + " has no Owner";
+}
+owner_id = acc_owner.get("id").toString();
+// 2. Duplicate guard: open Renewal Deal of this agreement
+deal_id_new = "";
+coql_body = Map();
+coql_body.put("select_query","select id, Deal_Name from Deals where (Previous_Agreement = '" + clean_id + "' and Is_Renewal = true) and Stage not in ('Closed Won','Closed Lost') limit 10");
+coql_resp = invokeurl
+[
+	url :"https://www.zohoapis.com/crm/v6/coql"
+	type :POST
+	parameters:coql_body.toString()
+	connection:"conn_crm"
+];
+// R2 2026-11-12 (FAIL fixed): a COQL error (HTTP 400) was read as "no open Deal" -> a second Deal was created.
+// Now: an error answer (has "code") stops here; an empty answer (HTTP 204) = no open Renewal Deal.
+coql_txt = ifnull(coql_resp,"").toString().trim();
+if(coql_txt.startsWith("{") && coql_resp.get("code") != null)
+{
+	info "agr_start_renewal: duplicate check failed " + coql_txt;
+	return "ERROR: " + agr_no + " duplicate check (COQL) failed - nothing created: " + coql_txt;
+}
+if(coql_txt.startsWith("{") && coql_resp.get("data") != null && coql_resp.get("data").size() > 0)
+{
+	deal_id_new = coql_resp.get("data").get(0).get("id").toString();
+	info "agr_start_renewal: open Renewal Deal already exists " + deal_id_new;
+}
+// 3. Create the Renewal Deal
+deal_created = false;
+if(deal_id_new == "")
+{
+	deal_map = Map();
+	deal_map.put("Deal_Name","Renewal - " + agr_no + " - " + acc_name);
+	deal_map.put("Account_Name",acc_id.toLong());
+	deal_map.put("Owner",owner_id.toLong());
+	deal_map.put("Opportunity_Type","ITSM");
+	deal_map.put("Is_Renewal",true);
+	deal_map.put("Previous_Agreement",clean_id.toLong());
+	deal_map.put("Stage","Discovery");
+	deal_map.put("Closing_Date",end_date);
+	deal_map.put("Is_Existing_Customer",true);
+	old_deal = rec.get("Deal");
+	if(old_deal != null && old_deal.get("id") != null)
+	{
+		old_rec = zoho.crm.getRecordById("Deals",old_deal.get("id").toLong());
+		if(ifnull(old_rec.get("Business_Line"),"").toString().trim() != "")
+		{
+			deal_map.put("Business_Line",old_rec.get("Business_Line"));
+		}
+		old_contact = old_rec.get("Contact_Name");
+		if(old_contact != null && old_contact.get("id") != null)
+		{
+			deal_map.put("Contact_Name",old_contact.get("id").toLong());
+		}
+	}
+	create_resp = zoho.crm.createRecord("Deals",deal_map);
+	if(create_resp.get("id") == null)
+	{
+		info "agr_start_renewal: Deal create failed " + create_resp;
+		return "ERROR: " + agr_no + " Renewal Deal not created: " + create_resp.toString();
+	}
+	deal_id_new = create_resp.get("id").toString();
+	deal_created = true;
+}
+// 4. Agreement -> Under Renewal
+upd = Map();
+upd.put("Contract_Status","Under Renewal");
+upd_resp = zoho.crm.updateRecord("Service_Agreements",clean_id.toLong(),upd);
+if(upd_resp.get("id") == null)
+{
+	info "agr_start_renewal: agreement update failed " + upd_resp;
+	return "ERROR: " + agr_no + " not set to Under Renewal: " + upd_resp.toString() + " (Renewal Deal " + deal_id_new + ")";
+}
+// 5. Log
+before_map = Map();
+before_map.put("Contract_Status",status);
+after_map = Map();
+after_map.put("Contract_Status","Under Renewal");
+after_map.put("Renewal_Deal",deal_id_new);
+after_map.put("Deal_Created",deal_created);
+standalone.shr_gov_log_event("Service_Agreements",clean_id,"Renewal_Started",agr_no + ": End Date " + end_date + " within Renewal_Days_Before_End -> Under Renewal, Renewal Deal " + deal_id_new,before_map,after_map);
+if(deal_created)
+{
+	return "OK: " + agr_no + " Under Renewal, Renewal Deal created " + deal_id_new;
+}
+return "OK: " + agr_no + " Under Renewal, open Renewal Deal kept " + deal_id_new;
+}

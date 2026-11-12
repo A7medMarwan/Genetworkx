@@ -1,0 +1,97 @@
+string standalone.agr_check_dispatch(String agreement_id, String override_user_id)
+{
+// Task: G-11 Phase A | Author: Gad | Status: TESTED 2026-11-12 (G11-T3, G11-T4 refused path, D1, D5, D6 on SA-0006; T4 allowed path NOT RUN - no Operations_Manager user)
+// Task G-11 (BRD M5 + clarification 2026-11-03):
+//   allowed if Contract_Status = Active AND (Prepaid_Visits > 0 OR Allow_On_Credit);
+//   else blocked, unless override_user_id is a user whose role = Cfg_Settings Dispatch_Override_Role (Draft Operations_Manager).
+//   Override = allowed + billable, logged with the reason. Blocked = logged.
+// Returns text (Zoho CRM standalone functions return string only):
+//   "ALLOWED" / "ALLOWED_OVERRIDE" / "BLOCKED: <reason>"   (return words = proposal, question PA2)
+// Role check reuses shr_role_emails (A-06): emails of the active users in the role -> compare with the override user's email.
+if(ifnull(agreement_id,"").trim() == "")
+{
+	info "agr_check_dispatch: agreement_id is empty";
+	return "BLOCKED: agreement_id is empty";
+}
+agr = zoho.crm.getRecordById("Service_Agreements",agreement_id.trim().toLong());
+if(agr == null || agr.get("id") == null)
+{
+	info "agr_check_dispatch: agreement not found " + agreement_id;
+	return "BLOCKED: agreement not found";
+}
+agr_no = ifnull(agr.get("Name"),"").toString();
+contract_status = ifnull(agr.get("Contract_Status"),"").toString().trim();
+prepaid_txt = ifnull(agr.get("Prepaid_Visits"),"").toString().trim();
+prepaid = 0;
+if(prepaid_txt != "")
+{
+	prepaid = prepaid_txt.toLong();
+}
+on_credit = false;
+if(agr.get("Allow_On_Credit") == true)
+{
+	on_credit = true;
+}
+before_map = Map();
+before_map.put("Contract_Status",contract_status);
+before_map.put("Prepaid_Visits",prepaid);
+before_map.put("Allow_On_Credit",on_credit);
+// 1) Normal case: no log (task logs only blocked / override)
+if(contract_status == "Active" && (prepaid > 0 || on_credit == true))
+{
+	return "ALLOWED";
+}
+// 2) Why it is blocked
+block_reason = "";
+if(contract_status != "Active")
+{
+	block_reason = "Contract Status is '" + contract_status + "' (not Active)";
+}
+else
+{
+	block_reason = "Prepaid Visits = " + prepaid + " and Allow On Credit is off";
+}
+// 3) Manager override
+override_id = ifnull(override_user_id,"").trim();
+if(override_id != "")
+{
+	override_role = ifnull(standalone.shr_get_setting("Dispatch_Override_Role"),"").toString().trim();
+	if(override_role == "")
+	{
+		// shr_get_setting already logged Missing_Setting
+		block_reason = block_reason + " | override refused: Cfg_Settings Dispatch_Override_Role is missing";
+	}
+	else
+	{
+		user_email = "";
+		user_resp = invokeurl
+		[
+			url :"https://www.zohoapis.com/crm/v6/users/" + override_id
+			type :GET
+			connection:"conn_crm"
+		];
+		user_list = user_resp.get("users");
+		if(user_list != null && user_list.size() > 0)
+		{
+			user_email = ifnull(user_list.get(0).get("email"),"").toString().trim().toLowerCase();
+		}
+		role_emails = ifnull(standalone.shr_role_emails(override_role),"").toString().toLowerCase();
+		role_list = role_emails.toList(",");
+		if(user_email != "" && role_list.contains(user_email))
+		{
+			after_map = Map();
+			after_map.put("Result","ALLOWED_OVERRIDE");
+			after_map.put("Override_User",user_email);
+			after_map.put("Billable",true);
+			standalone.shr_gov_log_event("Service_Agreements",agreement_id.trim(),"Dispatch_Override",agr_no + ": dispatch allowed by manager override (billable). Blocked because: " + block_reason + " | override by " + user_email + " (role " + override_role + ")",before_map,after_map);
+			return "ALLOWED_OVERRIDE";
+		}
+		block_reason = block_reason + " | override refused: user " + override_id + " (" + user_email + ") is not in role " + override_role;
+	}
+}
+// 4) Blocked
+after_map = Map();
+after_map.put("Result","BLOCKED");
+standalone.shr_gov_log_event("Service_Agreements",agreement_id.trim(),"Dispatch_Blocked",agr_no + ": dispatch blocked. " + block_reason,before_map,after_map);
+return "BLOCKED: " + block_reason;
+}

@@ -1,0 +1,38 @@
+string standalone.agr_consume_visit(String agreement_id)
+{
+// Task: G-11 Phase A | Author: Gad | Status: TESTED 2026-11-12 (D2 2->1, D3 1->0, D4 NO_BALANCE on SA-0006)
+// Task G-11: agr_consume_visit(agreement) -1 for Creator later (visit consumption comes from Creator, C8).
+// Prepaid_Visits - 1 only when it is > 0 (never negative - question PA3). Visit on credit / override -> nothing to consume, info only.
+// No loop: zoho.crm.updateRecord does not fire workflows by default.
+// Returns "OK: <new balance>" / "NO_BALANCE" / "ERROR: <text>".
+if(ifnull(agreement_id,"").trim() == "")
+{
+	return "ERROR: agreement_id is empty";
+}
+agr = zoho.crm.getRecordById("Service_Agreements",agreement_id.trim().toLong());
+if(agr == null || agr.get("id") == null)
+{
+	return "ERROR: agreement not found " + agreement_id;
+}
+prepaid_txt = ifnull(agr.get("Prepaid_Visits"),"").toString().trim();
+prepaid = 0;
+if(prepaid_txt != "")
+{
+	prepaid = prepaid_txt.toLong();
+}
+if(prepaid <= 0)
+{
+	info "agr_consume_visit: " + ifnull(agr.get("Name"),"") + " has no prepaid visits - nothing consumed";
+	return "NO_BALANCE";
+}
+new_balance = prepaid - 1;
+upd = Map();
+upd.put("Prepaid_Visits",new_balance);
+resp = zoho.crm.updateRecord("Service_Agreements",agreement_id.trim().toLong(),upd);
+if(resp.get("id") == null)
+{
+	info "agr_consume_visit: update failed " + resp;
+	return "ERROR: " + resp.toString();
+}
+return "OK: " + new_balance;
+}
