@@ -1,9 +1,109 @@
-string standalone.agr_create_draft(String quote_lines)
+string standalone.agr_create_draft(String quote_id)
 {
-// Task: G-10 (STUB, created by G-04 rework) | Author: Gad | Status: STUB
-// Called by ord_create_sales_order (G-04) with the quote's Recurring lines (JSON list text).
-// STUB until G-10 Phase C (HOW_WE_WORK step 4, G-04 review 2026-11-09 Q1): creates nothing, only an info line.
-// G-10 Phase C replaces the body (Service_Agreements Draft from the Recurring lines).
-info "agr_create_draft STUB (G-10 Phase C): recurring lines = " + ifnull(quote_lines,"");
-return "STUB";
+// Task: G-10 Phase C (replaces the G-04 STUB) | Author: Gad | Status: TESTED 2026-11-11 (D-T1 CREATED SA-0008 Fee 1540 from QT-2026-0026-V5-Clone-V1; D-T2 EXISTS; G04-T3 via Create SO -> SA-0009 Fee 700, second click no new)
+// Called by ord_create_sales_order (G-04) for a quote with Recurring lines (step 8c and the NO_SO path).
+// Review 2026-11-11 QR3 (a)(b)(c) + Eid QC2/QC3:
+//   ONE Service Agreement per quote (idempotent: Source_Quote = quote -> EXISTS, nothing new);
+//   Fee_Amount = sum of the Recurring lines' Amount (Selling_Unit_Price x Quantity, FIELD_DICTIONARY §7 Amount formula);
+//   Approval_Status Draft; Account, Deal, Owner = the quote's (Submit owner = Record Owner -> the quote owner can submit);
+//   Contract_Document_OK set here (workflows do not run on an API create - Observed 2026-11-10, SA-0005):
+//   true when the Deal is not a Tender (no file yet at creation).
+// Services_Provided, Start/End Date, Fee_Frequency, Visit_Frequency are filled by Sales before Submit (QC1; the API accepts the
+//   create without them - Observed 2026-11-10). The quote is read through API v6 (conn_crm): getRecordById has no custom line fields (G-04).
+// Returns JSON text: result CREATED / EXISTS / NO_RECURRING / ERROR, agreement_id, message.
+out = Map();
+out.put("result","ERROR");
+qid = ifnull(quote_id,"").trim();
+if(qid == "")
+{
+	out.put("message","quote_id is empty");
+	return out.toString();
+}
+// 1. one Agreement per quote
+existing = zoho.crm.searchRecords("Service_Agreements","(Source_Quote:equals:" + qid + ")");
+if(existing != null && existing.size() > 0)
+{
+	out.put("result","EXISTS");
+	out.put("agreement_id",existing.get(0).get("id").toString());
+	out.put("message","Service Agreement already exists for this quote");
+	return out.toString();
+}
+// 2. quote with its lines (API v6)
+q_resp = invokeurl
+[
+	url :"https://www.zohoapis.com/crm/v6/Quotes/" + qid
+	type :GET
+	connection:"conn_crm"
+];
+if(q_resp.get("data") == null || q_resp.get("data").size() == 0)
+{
+	out.put("message","Quote not found: " + qid);
+	return out.toString();
+}
+quote = q_resp.get("data").get(0);
+if(quote.get("Account_Name") == null)
+{
+	out.put("message","Quote has no Account");
+	return out.toString();
+}
+// 3. Recurring lines -> fee
+fee = 0.0;
+recurring_count = 0;
+for each  line in ifnull(quote.get("Quoted_Items"),List())
+{
+	if(ifnull(line.get("Billing_Type"),"") == "Recurring")
+	{
+		recurring_count = recurring_count + 1;
+		fee = fee + ifnull(line.get("Selling_Unit_Price"),0).toDecimal() * ifnull(line.get("Quantity"),0).toDecimal();
+	}
+}
+if(recurring_count == 0)
+{
+	out.put("result","NO_RECURRING");
+	out.put("message","Quote has no Recurring lines");
+	return out.toString();
+}
+// 4. Contract_Document_OK (Tender Deal -> false until the file is uploaded)
+is_tender = false;
+deal_id = "";
+if(quote.get("Deal_Name") != null)
+{
+	deal_id = quote.get("Deal_Name").get("id").toString();
+	deal = zoho.crm.getRecordById("Deals",deal_id.toLong());
+	if(ifnull(deal.get("Opportunity_Type"),"").toString() == "Tender")
+	{
+		is_tender = true;
+	}
+}
+rec = Map();
+rec.put("Account",quote.get("Account_Name").get("id").toString());
+if(deal_id != "")
+{
+	rec.put("Deal",deal_id);
+}
+rec.put("Source_Quote",qid);
+rec.put("Fee_Amount",fee.round(2));
+rec.put("Approval_Status","Draft");
+rec.put("Contract_Document_OK",!is_tender);
+if(quote.get("Owner") != null)
+{
+	rec.put("Owner",quote.get("Owner").get("id").toString());
+}
+resp = zoho.crm.createRecord("Service_Agreements",rec);
+info "agr_create_draft: create -> " + resp;
+if(resp == null || resp.get("id") == null)
+{
+	out.put("message","Service Agreement not created: " + resp);
+	return out.toString();
+}
+agr_id = resp.get("id").toString();
+after_map = Map();
+after_map.put("agreement_id",agr_id);
+after_map.put("Fee_Amount",fee.round(2));
+after_map.put("recurring_lines",recurring_count);
+standalone.shr_gov_log_event("Quotes",qid,"Agreement_Draft_Created","Service Agreement Draft from quote " + ifnull(quote.get("Subject"),""),null,after_map);
+out.put("result","CREATED");
+out.put("agreement_id",agr_id);
+out.put("message","Service Agreement Draft created (" + recurring_count + " Recurring line(s), Fee " + fee.round(2) + ")");
+return out.toString();
 }

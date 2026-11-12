@@ -5,7 +5,7 @@ void automation.agr_set_expired(Int agreement_id)
 // Called by date workflow WF_Service_Agreements_DateEnd_Expire (on End_Date, condition Contract_Status is Active or Under Renewal).
 // Task G-10: End_Date -> Contract_Status Expired + stop the Books recurring invoice (agr_stop_recurring). Logged via shr_gov_log_event.
 // Terminated / Expired / empty status -> nothing (only a running agreement expires).
-// v2 2026-11-12 (pre-check, Eid) UNTESTED: also nothing when Approval_Status is not Approved (+ workflow criteria Approval Status is Approved).
+// v2 2026-11-12 (pre-check, Eid) TESTED 2026-11-12 (G10-T2 SA-0009 Approved: 12:00 PM -> Expired + Books 1557917000000185005 stopped): also nothing when Approval_Status is not Approved (+ workflow criteria Approval Status is Approved).
 // No loop: zoho.crm.updateRecord does not fire workflows by default; the date workflow fires once per End_Date.
 rec = zoho.crm.getRecordById("Service_Agreements",agreement_id.toLong());
 if(rec == null || rec.get("id") == null)

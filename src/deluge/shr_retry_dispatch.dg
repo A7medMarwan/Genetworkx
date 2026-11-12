@@ -30,6 +30,11 @@ string standalone.shr_retry_dispatch(string log_id)
 		// G-06 Books push (Gad, Eid 2026-11-10: each developer adds his own branch). UNTESTED.
 		standalone.ord_books_push_retry(log_id);
 	}
+	else if(retry_function == "agr_activate_retry")
+	{
+		// G-10 Round 4 (Gad, same rule as QC8): Books recurring create failed in agr_activate. UNTESTED (no failed create yet).
+		standalone.agr_activate_retry(log_id);
+	}
 	else
 	{
 		info "shr_retry_dispatch: no branch for Retry_Function '" + retry_function + "' (row " + log_id + ")";
