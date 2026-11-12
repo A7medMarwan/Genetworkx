@@ -1,0 +1,4 @@
+First_Name,Last_Name,Company,Email,Mobile,Lead_Source,Business_Line,Opportunity_Type,Lead_Status,Industry,Customer_Type,Number_of_Users,Company_Domain,Apollo_Contact_ID
+Sample,One,Sample Telecom Co,sample.one@sampletelecom.example,+201000000001,Apollo.io,Telecom & Cabling Infrastructure,Tender,New,Telecom,Private,120,sampletelecom.example,APOLLO-SAMPLE-0001
+Sample,Two,Sample Bank Co,sample.two@samplebank.example,+201000000002,Apollo.io,Managed IT Services & Outtasking,ITSM,New,Banking & Finance,Private,300,samplebank.example,APOLLO-SAMPLE-0002
+Sample,Three,Sample Energy Co,sample.three@sampleenergy.example,+201000000003,Apollo.io,Cloud & Cyber-Physical Security,Trading,New,Oil & Gas,Government,80,sampleenergy.example,APOLLO-SAMPLE-0003
