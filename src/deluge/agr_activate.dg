@@ -2,6 +2,7 @@ string standalone.agr_activate(String agreement_id)
 {
 // Task: G-10 Phase C | Author: Gad | Status: TESTED 2026-11-11 (G10-T1-a SA-0008 approved after Start -> Books 1557917000000169005 from approval date; G10-T1-b SA-0009 date workflow -> Books 1557917000000185005)
 // Task G-10: Start_Date -> Contract_Status Active + create the Books recurring invoice (store Books_Recurring_ID).
+// G-11 Phase B (TESTED 2026-11-12 G11-T2 SA-0012): after ACTIVATED calls agr_end_on_upgrade (upgrade Deal -> old agreement ends).
 // Called by agr_activate_wf (date workflow WF_Service_Agreements_DateStart_Activate + Approve transition After) and agr_activate_retry.
 // Only when Approval_Status = Approved, Contract_Status empty and Start_Date <= today (a future start waits for the date workflow).
 // Eid QC6: approved after Start_Date -> the recurring invoice starts on the approval date (today); the past period is invoiced
@@ -169,5 +170,12 @@ if(u_resp == null || u_resp.get("id") == null)
 {
 	return "FAILED: Books recurring " + ri_id + " created but the agreement update was refused: " + u_resp;
 }
-return "ACTIVATED";
+// G-11 Phase B (TESTED G11-T2): upgrade Deal (Previous_Agreement, not renewal) -> end the old agreement (agr_end_on_upgrade)
+upgrade_result = standalone.agr_end_on_upgrade(clean_id);
+info "agr_activate: upgrade -> " + upgrade_result;
+if(upgrade_result.startsWith("NONE"))
+{
+	return "ACTIVATED";
+}
+return "ACTIVATED | old agreement: " + upgrade_result;
 }

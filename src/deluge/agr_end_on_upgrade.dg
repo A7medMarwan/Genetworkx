@@ -1,0 +1,55 @@
+string standalone.agr_end_on_upgrade(String agreement_id)
+{
+// Task: G-11 Phase B | Author: Gad | Status: TESTED 2026-11-12 (B4 renewal NONE, B2 future upgrade End 2026-11-30, G11-T2 via agr_activate -> SA-0007 Terminated today)
+// Task G-11: "Upgrade path: Deal with Previous_Agreement (not renewal) -> its new Agreement on Active calls
+//   agr_end(old, new Start_Date - 1 day, 'Replaced by upgrade')."
+// Review 2026-11-12 (Claude - delegated): upgrade activated after its Start_Date -> the old agreement ends TODAY
+//   (agr_end refuses a past date); the past overlap is handled by the accountant by hand (same rule as QC6).
+// Called by agr_activate right after a successful activation (one function = one job).
+// agr_end does the rest: today -> Terminated + stop the old Books recurring now; future -> End_Date (expires then);
+//   closes the old agreement's open Renewal Deals; Governance_Log Agreement_End.
+// Returns text: NONE: <why> / <agr_end result> / ERROR: <reason>
+clean_id = ifnull(agreement_id,"").trim();
+if(clean_id == "")
+{
+	return "ERROR: agreement_id is empty";
+}
+rec = zoho.crm.getRecordById("Service_Agreements",clean_id.toLong());
+if(rec == null || rec.get("id") == null)
+{
+	return "ERROR: agreement not found " + clean_id;
+}
+agr_no = ifnull(rec.get("Name"),"").toString();
+if(rec.get("Deal") == null)
+{
+	return "NONE: " + agr_no + " has no Deal";
+}
+deal = zoho.crm.getRecordById("Deals",rec.get("Deal").get("id").toLong());
+if(deal.get("Previous_Agreement") == null)
+{
+	return "NONE: Deal has no Previous Agreement (new business)";
+}
+if(deal.get("Is_Renewal") == true)
+{
+	// Renewal: the new agreement starts the day after the old End_Date; the old one expires by itself (WF_Service_Agreements_DateEnd_Expire)
+	return "NONE: Renewal Deal - the old agreement expires on its End Date";
+}
+old_id = deal.get("Previous_Agreement").get("id").toString();
+if(old_id == clean_id)
+{
+	return "NONE: Previous Agreement is this agreement";
+}
+start_txt = ifnull(rec.get("Start_Date"),"").toString().trim();
+if(start_txt == "")
+{
+	return "ERROR: " + agr_no + " has no Start Date";
+}
+end_d = start_txt.toDate("yyyy-MM-dd").addDay(-1);
+if(end_d < zoho.currentdate)
+{
+	end_d = zoho.currentdate;
+}
+result = standalone.agr_end(old_id,end_d.toString("yyyy-MM-dd"),"Replaced by upgrade " + agr_no);
+info "agr_end_on_upgrade: old " + old_id + " -> " + result;
+return result;
+}
