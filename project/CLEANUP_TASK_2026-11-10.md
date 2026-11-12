@@ -45,6 +45,7 @@ Integration_Log rows of the record → POs → SOs → Service Agreements / COR 
 - G-06: SO 7668347000001242047 (QT-2026-0045-V1, Books push test) + its Books SO **SO-00002 1557917000000170001** (kept for the re-test after Q1b, review 2026-11-10 Q14) + Integration_Log rows 10–22 of 2026-11-10 11:36
 - G-06 round 2: functions `test_g06_list_goods_items`, `test_g06_update_books_so` (read IDs in Setup → Functions)
 - G-06: `test_g06_*` functions + Books SO-00001 1557917000000146090, PO-00001 1557917000000146115, PO-00002 1557917000000135004, item TEST_G06_PROBE_ITEM 1557917000000146097
+- G-10/G-11 (Gad, when Ready): SA-0002 7668347000001289285, SA-0003 7668347000001289295 (stop Books recurring 1557917000000179001 first if running), Renewal Deals 7668347000001522001 + 7668347000001582002, function `test_g11_probe_coql`
 - G-10: SA-0001
 
 ## Integration_Log (22 rows today)

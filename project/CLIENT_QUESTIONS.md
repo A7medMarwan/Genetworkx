@@ -74,3 +74,4 @@
 - **CQ-40** [Draft: لأ] بعد ما المناقصة تترسى علينا (Awarded)، ممكن تتلغي أو نعتبرها خسرناها؟ ولو آه، في أنهي حالات؟ (حالياً مش مسموح من Awarded.)
 
 - **Draft (2026-11-12, Eid):** Closing Date of a Deal created by Lead conversion = conversion date + 30 days (Cfg_Settings `Lead_Convert_Closing_Days`); may change with the client.
+- **Draft (2026-11-12, G-11):** Loss_Competitor on a Renewal Deal closed by End Agreement = `None - not renewing`.
