@@ -8,6 +8,7 @@ void automation.ld_convert_lead(Int lead_id)
 	// The Convert Mapping (A-13) decides which Lead fields go to the Deal / Account (applied by the API, Observed).
 	// Closing_Date: required by the Deal; the task gives no value -> Cfg_Settings key Lead_Convert_Closing_Days (number of days; value DRAFT until Eid answers). Missing key -> nothing is converted, Governance_Log row.
 	// Stage "Discovery" is the value given by the A-13 Build text. Failure -> Governance_Log "Lead_Convert_Failed" with the API answer (the Lead stays with Lead_Status Converted but not converted: see the report, Questions).
+	// 2026-11-12 follow-up (review Q15): every Lead_Convert_Failed also calls shr_notify(Admin_Alert_Emails) with the Lead link - UNTESTED (failure path NOT RUN; the link format https://crm.zoho.com/crm/tab/Leads/<id> is Not Verified).
 	// Observed 2026-11-11 (TEST_A13_R1): the convert API converted the Lead and answered with the new ids under "details". NOT VERIFIED: the JSON of "Accounts": {"id": ...} for an existing Account;
 	lead = zoho.crm.getRecordById("Leads",lead_id.toLong());
 	if(lead == null || lead.get("id") == null)
@@ -42,6 +43,7 @@ void automation.ld_convert_lead(Int lead_id)
 	if(closing_text == "" || !closing_text.matches("[0-9]+"))
 	{
 		standalone.shr_gov_log_event("Leads",lead_text_id,"Lead_Convert_Failed","Cfg_Settings Lead_Convert_Closing_Days missing or not a number: " + closing_text,before_map,Map());
+		standalone.shr_notify(ifnull(standalone.shr_get_setting("Admin_Alert_Emails"),"").toString(),"Lead convert FAILED: " + company,"Lead " + lead_text_id + " (" + company + ") was NOT converted: Cfg_Settings Lead_Convert_Closing_Days is missing or not a number. The Lead stays with Lead_Status Converted but is not converted (Governance_Log: Lead_Convert_Failed).","https://crm.zoho.com/crm/tab/Leads/" + lead_text_id);
 		return;
 	}
 	closing_date = zoho.currentdate.addDay(closing_text.toLong()).toString("yyyy-MM-dd");
@@ -142,6 +144,7 @@ void automation.ld_convert_lead(Int lead_id)
 	if(deal_id == "")
 	{
 		standalone.shr_gov_log_event("Leads",lead_text_id,"Lead_Convert_Failed","Convert API answer: " + ifnull(convert_resp,"").toString(),before_map,Map());
+		standalone.shr_notify(ifnull(standalone.shr_get_setting("Admin_Alert_Emails"),"").toString(),"Lead convert FAILED: " + company,"Lead " + lead_text_id + " (" + company + ") was NOT converted. The Lead stays with Lead_Status Converted but is not converted. Convert API answer: " + ifnull(convert_resp,"").toString() + " (Governance_Log: Lead_Convert_Failed).","https://crm.zoho.com/crm/tab/Leads/" + lead_text_id);
 		return;
 	}
 	// ---- 5) Account.Website from the Lead's domain (only when empty, never overwritten, free domains skipped) ----
