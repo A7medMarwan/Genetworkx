@@ -1,5 +1,5 @@
 # Report — M-05 — BoMs module + subforms + permissions
-Developer: Marwan · Date: 2026-11-04 (follow-up 2026-11-10) · Status: Review (share test PASS 2026-11-10; follow-up fix in, collaborator retest waiting for Eid)
+Developer: Marwan · Date: 2026-11-04 (follow-up 2026-11-10, rework 2026-11-12) · Status: Review (rework 2026-11-12: Status_Reason false positive in bom_validate_edit fixed, test 2 re-run PASS)
 
 ## Built
 | Item | Type (module/field/function/workflow/blueprint/button/config row) | Actual API name | Notes |
@@ -100,12 +100,37 @@ So each getter on a fetched line calls the server; 100 calls exceed the Client S
 | Probe STOP 1–5 (Admin, preview, BOM-0004) | PASS (Observed) | See the table above. The probe is now **Inactive**; its code is in `marwan/client_scripts/bom_debug_save_probe.js` as the record. |
 | Collaborator retest (non-Admin Ammar, BOM-0004): Qty change → message "Collaborators can edit Vendor Quotes only.", not saved; Vendor Quote → saved | **NOT RUN** | Waiting for Eid's profile change. |
 
+### Session 2 — 2026-11-12 (Ammar Esmail, profile Pre-Sales Engineer, collaborator on BOM-0004)
+| Test | Result | Note |
+|---|---|---|
+| Test 3: collaborator changes a line Qty → refused with a message | PASS | Client Script popup "Collaborators can edit Vendor Quotes only.", not saved. |
+| Test 2: collaborator edits a Vendor Quote only → saved | **FAIL** | Not saved. The message "Collaborators can edit Vendor Quotes only." is shown **next to the BoM Type field** (validation rule, easy to miss when the user is down at Vendor Quotes). |
+| Test 2 re-run after the fix (rule pasted from inside the BoM Type rule) | PASS | 2026-11-12, Ammar edits a Vendor Quote on BOM-0004 → saved. |
+| Client Script on the test 2 save (temporary DEBUG copy of `bom_validate_items_edit`) | PASS (Observed) | "page rows 100 \| vendor rows 2 \| profile Pre-Sales Engineer \| fetchById +792 ms \| saved rows 100 \| keys +823 ms \| equal true \| … -> true". No Timeout; the follow-up fix works. |
+| Cause (temporary DEBUG copy of `bom_validate_edit`) | Observed | "DEBUG header Status_Reason \| new(0)=[] \| old(4)=[test]": the request sends **Status_Reason empty** while the saved value is "test". Ammar did not touch it, so every collaborator save on a BoM with a Status Reason was refused. Why the page sends it empty for this profile (field permission / hidden) is Not Verified. |
+
+**Observed:** editing `bom_validate_edit` in Developer Hub → Functions (audit 02:04 PM) did **not** change the code the validation rule runs; the rule still showed the old code. The debug copy took effect only when it was pasted from inside the rule (BoMs → Validation Rules → BoM Type → function).
+
+**Fix (follow-up 2026-11-12):** `bom_validate_edit` compares a header field only when the request sends a **filled** value (`new_txt != "" && new_txt != old_txt`), the same "compare only what is sent" rule already used for Collaborators and BoM_Items. Code: `src/deluge/bom_validate_edit.dg` (TESTED: test 2 re-run PASS). Limit: a collaborator who **clears** Target Quote, Notes or Status Reason is not blocked (Deal and BoM Type are mandatory, so they cannot be cleared). → Question 5.
+
+
+**Rework 2026-11-12 (`marwan/reviews/M-05_review-2026-11-12.md`):** the review inferred a BoM Type compare problem in the Client Script. The debug run above shows the real cause: the **validation rule** `bom_validate_edit` (attached to BoM Type, so Zoho shows its message in red on that field) refused because of **Status_Reason** (request empty, saved "test"). The Client Script compared the items correctly (equal true) and checks no header field.
+
+| Review step | Result | Note |
+|---|---|---|
+| 1. Same type on both sides, values logged in a probe | Done | DEBUG copies of the Client Script and the rule (values above). Header fields are compared as stored text / lookup id; empty request value = not sent. |
+| 2a. Collaborator: Vendor Quote saves | PASS | Test 2 re-run above. |
+| 2b. Collaborator: Qty change refused | PASS | Test 3 (Client Script unchanged by this fix). |
+| 2c. Collaborator: BoM Type change refused | NOT RUN | Needs a collaborator again (Ammar was removed in test 7). |
+| 3. Delete `bom_debug_save_probe` | NOT RUN | Wave 2, after M-05 is Ready. |
+
 Test record: BOM-0004, line 1 Qty changed during the probe runs. Restore it to the value in its Timeline.
 
 ## Questions / blockers
 1. **Collaborator retest (follow-up 2026-11-10)**: needs Eid to switch Ammar to a non-Admin profile again.
 2. **Real share test (Q3 / Q6)**: done 2026-11-10, PASS (see above).
 3. **Workflow on every save:** Zoho has no "field modified" trigger for Multi-User → `WF_BoMs_CollaboratorsChange_Share` runs on each BoM save; the function only reads the shares (1 GET + 1 GET) when nothing changed.
+5. **Clearing a header field (Session 2 fix):** with the fix, a collaborator can clear Target Quote, Notes or Status Reason without being blocked, because the request sends hidden fields empty and an empty value cannot be told apart from a cleared one. OK, or should these fields be Read Only for non-owner profiles?
 4. **Revoke removes manual shares too:** a share the owner made by hand to a non-collaborator is removed on the next collaborator change. OK?
 
 ## Placeholders still open

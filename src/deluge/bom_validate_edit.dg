@@ -1,6 +1,6 @@
-Map validation_rule.bom_validate_edit(String crmAPIRequest)
+map validation_rule.bom_validate_edit(String crmAPIRequest)
 {
-// Task: M-05 | Author: Marwan | Status: TESTED
+// Task: M-05 (+ follow-up 2026-11-12: header check skips empty values from the request) | Author: Marwan | Status: TESTED (2026-11-12, Session 2 test 2 re-run: collaborator Vendor Quote saved on BOM-0004)
 // Validation rule on BoMs (edit). Create is checked by bom_validate_create.
 // Draft only; owner (and Administrator) edits all; collaborators edit Vendor_Quotes only; others blocked. Qty > 0 always.
 response = Map();
@@ -82,7 +82,10 @@ if(!is_collaborator)
 	response.put("message","Only the BoM owner or its collaborators can edit this BoM.");
 	return response;
 }
-// Collaborator: header fields must not change (lookups compared by id)
+// Collaborator: header fields must not change (lookups compared by id).
+// Follow-up 2026-11-12 (Observed, Session 2, Pre-Sales Engineer on BOM-0004): the request sent Status_Reason EMPTY while the saved
+// value was "test" (the user did not touch it) -> every collaborator save was refused. So an empty value in the request = "not sent":
+// only a filled value is compared (same rule as Collaborators / BoM_Items below).
 header_fields = {"Deal","BoM_Type","Target_Quote","BoMs_Notes","Status_Reason"};
 for each  f in header_fields
 {
@@ -106,7 +109,7 @@ for each  f in header_fields
 				old_txt = ifnull(old_rec.get(f).toMap().get("id"),"").toString();
 			}
 		}
-		if(new_txt != old_txt)
+		if(new_txt != "" && new_txt != old_txt)
 		{
 			response.put("status","error");
 			response.put("message","Collaborators can edit Vendor Quotes only.");
