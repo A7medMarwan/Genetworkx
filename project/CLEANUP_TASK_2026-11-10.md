@@ -62,3 +62,4 @@ Each row is deleted with its record (first in the order). Rows of Wave 2 records
 ## Evidence (one PR per developer: "Cleanup Wave 1")
 Table: item · ID · deleted (Y / skipped + reason). Claude checks every ID via MCP (must return no record) → Verified.
 - Session 2 test data (owner of the cleanup: Ammar for Leads, Gad for SA): Leads `TEST_S2_CALL` 7668347000001620001, `TEST_S2_NOCALL` 7668347000001620036 (+ the Call 7668347000001583271); SA-0011 7668347000001620061 (hand-made, Contract Status set by hand)
+- Marwan (M-13 follow-up): Quote `QT-2026-0045-V1-Edit-V1` 7668347000001629001 (made by mistake), function `test_m13_edit_copy`; M-05 DEBUG copies + `bom_debug_save_probe`
