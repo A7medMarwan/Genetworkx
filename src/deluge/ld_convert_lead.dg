@@ -1,0 +1,207 @@
+void automation.ld_convert_lead(Int lead_id)
+{
+	// Task: A-13 rework (Eid 2026-11-11 14:24, Q12) | Author: Ammar | Status: TESTED 2026-11-12 (Blueprint Convert: TEST_A13_R11 new Account / ITSM, TEST_A13_R12 existing Account + Tender, TEST_A13_R10; Execute 2026-11-11: TEST_A13_R1-R3). NOT RUN: failure path, free domain / filled Website, existing Customer Account
+	// Called AFTER the Blueprint transition "Convert" (BP_Leads_Status, Qualified -> Converted, owner Record Owner). Runs as the org owner, so it works for users without the Convert permission.
+	// Does: (1) snapshot of the Lead BEFORE the conversion (the converted Lead cannot be read afterwards), (2) finds an existing Account (Website domain, then Account_Name = Company; free domains skipped),
+	//       (3) converts the Lead through the CRM API (POST /crm/v6/Leads/{id}/actions/convert, conn_crm): Account (existing or new), Contact (new), Deal (Stage Discovery, Closing_Date = today + Cfg_Settings Lead_Convert_Closing_Days),
+	//       (4) fills Account.Website from the Lead's domain (same rule as ld_conversion_snapshot), (5) Deal name "<Account> - <Business_Line>", Is_Existing_Customer, Tender through tnd_create_for_deal (the same rules as ld_after_conversion, written here because an automation function cannot be called from another function), (6) Governance_Log "Lead_Converted".
+	// The Convert Mapping (A-13) decides which Lead fields go to the Deal / Account (applied by the API, Observed).
+	// Closing_Date: required by the Deal; the task gives no value -> Cfg_Settings key Lead_Convert_Closing_Days (number of days; value DRAFT until Eid answers). Missing key -> nothing is converted, Governance_Log row.
+	// Stage "Discovery" is the value given by the A-13 Build text. Failure -> Governance_Log "Lead_Convert_Failed" with the API answer (the Lead stays with Lead_Status Converted but not converted: see the report, Questions).
+	// Observed 2026-11-11 (TEST_A13_R1): the convert API converted the Lead and answered with the new ids under "details". NOT VERIFIED: the JSON of "Accounts": {"id": ...} for an existing Account;
+	lead = zoho.crm.getRecordById("Leads",lead_id.toLong());
+	if(lead == null || lead.get("id") == null)
+	{
+		info "ld_convert_lead: Lead not found: " + lead_id;
+		return;
+	}
+	lead_text_id = lead_id.toString();
+	if(ifnull(lead.get("Converted__s"),false).toString() == "true")
+	{
+		info "ld_convert_lead: Lead already converted: " + lead_text_id;
+		return;
+	}
+	// ---- 1) snapshot before the conversion ----
+	before_map = Map();
+	before_map.put("Lead_ID",lead_text_id);
+	snapshot_fields = {"Last_Name","First_Name","Company","Email","Mobile","Lead_Source","Business_Line","Opportunity_Type","Lead_Status","Industry","Customer_Type","Number_of_Users","Competitor_Info","Budget_Bracket","Decision_Maker","Pain_Point","Expected_Timeline"};
+	for each  f in snapshot_fields
+	{
+		if(lead.get(f) != null)
+		{
+			before_map.put(f,lead.get(f).toString());
+		}
+	}
+	if(lead.get("Owner") != null)
+	{
+		before_map.put("Owner",ifnull(lead.get("Owner").get("name"),"").toString());
+	}
+	company = ifnull(lead.get("Company"),"").toString().trim();
+	// ---- 2) Closing_Date from config ----
+	closing_text = ifnull(standalone.shr_get_setting("Lead_Convert_Closing_Days"),"").toString().trim();
+	if(closing_text == "" || !closing_text.matches("[0-9]+"))
+	{
+		standalone.shr_gov_log_event("Leads",lead_text_id,"Lead_Convert_Failed","Cfg_Settings Lead_Convert_Closing_Days missing or not a number: " + closing_text,before_map,Map());
+		return;
+	}
+	closing_date = zoho.currentdate.addDay(closing_text.toLong()).toString("yyyy-MM-dd");
+	// ---- 3) existing Account: Website domain first, then Account_Name = Company ----
+	free_text = ifnull(standalone.shr_get_setting("Free_Email_Domains"),"").toString().trim().toLowerCase();
+	free_list = List();
+	for each  fd in free_text.toList(",")
+	{
+		free_list.add(fd.trim());
+	}
+	candidates = List();
+	lead_email = ifnull(lead.get("Email"),"").toString().trim().toLowerCase();
+	if(lead_email.contains("@"))
+	{
+		email_parts = lead_email.toList("@");
+		candidates.add(email_parts.get(email_parts.size() - 1));
+	}
+	lead_domain = ifnull(lead.get("Company_Domain"),"").toString().trim().toLowerCase();
+	candidates.add(lead_domain);
+	account_id = "";
+	for each  cand in candidates
+	{
+		dom = cand.trim();
+		if(dom.startsWith("www."))
+		{
+			dom = dom.substring(4);
+		}
+		if(account_id == "" && dom != "" && dom.matches("[a-z0-9.-]+") && free_text != "" && !free_list.contains(dom))
+		{
+			found = zoho.crm.searchRecords("Accounts","(Website:equals:" + dom + ")");
+			if(found != null && found.size() > 0)
+			{
+				account_id = found.get(0).get("id").toString();
+			}
+		}
+	}
+	if(account_id == "" && company != "")
+	{
+		found_name = zoho.crm.searchRecords("Accounts","(Account_Name:equals:" + company + ")");
+		if(found_name != null && found_name.size() > 0)
+		{
+			account_id = found_name.get(0).get("id").toString();
+		}
+	}
+	// ---- 4) convert through the API ----
+	deal_info = Map();
+	deal_info.put("Deal_Name",company);
+	deal_info.put("Closing_Date",closing_date);
+	deal_info.put("Stage","Discovery");
+	convert_item = Map();
+	convert_item.put("overwrite",true);
+	convert_item.put("notify_lead_owner",false);
+	convert_item.put("notify_new_entity_owner",false);
+	if(account_id != "")
+	{
+		acc_info = Map();
+		acc_info.put("id",account_id);
+		convert_item.put("Accounts",acc_info);
+	}
+	convert_item.put("Deals",deal_info);
+	convert_body = Map();
+	convert_body.put("data",{convert_item});
+	convert_resp = invokeurl
+	[
+		url :"https://www.zohoapis.com/crm/v6/Leads/" + lead_text_id + "/actions/convert"
+		type :POST
+		parameters:convert_body.toString()
+		connection:"conn_crm"
+	];
+	deal_id = "";
+	contact_id = "";
+	new_account_id = "";
+	if(convert_resp != null && convert_resp.toString().trim().startsWith("{"))
+	{
+		resp_data = convert_resp.get("data");
+		if(resp_data != null && resp_data.size() > 0)
+		{
+			// Observed 2026-11-11: {"data":[{"code":"SUCCESS","details":{"Contacts":{"name":..,"id":..},"Deals":{..},"Accounts":{..}},"message":"The record has been converted successfully","status":"success"}]}
+			first = resp_data.get(0);
+			details = first.get("details");
+			if(details != null && ifnull(first.get("status"),"").toString() == "success")
+			{
+				if(details.get("Deals") != null)
+				{
+					deal_id = ifnull(details.get("Deals").get("id"),"").toString();
+				}
+				if(details.get("Contacts") != null)
+				{
+					contact_id = ifnull(details.get("Contacts").get("id"),"").toString();
+				}
+				if(details.get("Accounts") != null)
+				{
+					new_account_id = ifnull(details.get("Accounts").get("id"),"").toString();
+				}
+			}
+		}
+	}
+	if(deal_id == "")
+	{
+		standalone.shr_gov_log_event("Leads",lead_text_id,"Lead_Convert_Failed","Convert API answer: " + ifnull(convert_resp,"").toString(),before_map,Map());
+		return;
+	}
+	// ---- 5) Account.Website from the Lead's domain (only when empty, never overwritten, free domains skipped) ----
+	account_website = "";
+	account_type = "";
+	account_name = company;
+	if(new_account_id != "")
+	{
+		account = zoho.crm.getRecordById("Accounts",new_account_id.toLong());
+		if(account != null && account.get("id") != null)
+		{
+			account_type = ifnull(account.get("Account_Type"),"").toString();
+			account_name = ifnull(account.get("Account_Name"),company).toString().trim();
+			account_website = ifnull(account.get("Website"),"").toString().trim();
+		}
+		domain_to_set = lead_domain;
+		if(domain_to_set.startsWith("www."))
+		{
+			domain_to_set = domain_to_set.substring(4);
+		}
+		if(account_website == "" && domain_to_set != "" && domain_to_set.matches("[a-z0-9.-]+") && free_text != "" && !free_list.contains(domain_to_set))
+		{
+			web_upd = Map();
+			web_upd.put("Website",domain_to_set);
+			web_res = zoho.crm.updateRecord("Accounts",new_account_id.toLong(),web_upd);
+			info web_res;
+			account_website = domain_to_set;
+		}
+	}
+	// ---- 6) Deal name, Is_Existing_Customer, Tender: same rules as ld_after_conversion (an automation-category function cannot be called from another function: "Not able to find 'ld_after_conversion'", Observed 2026-11-11) ----
+	deal = zoho.crm.getRecordById("Deals",deal_id.toLong());
+	if(deal != null && deal.get("id") != null)
+	{
+		business_line = ifnull(deal.get("Business_Line"),"").toString().trim();
+		deal_upd = Map();
+		if(account_name != "" && business_line != "")
+		{
+			deal_upd.put("Deal_Name",account_name + " - " + business_line);
+		}
+		deal_upd.put("Is_Existing_Customer",(account_type == "Customer"));
+		deal_res = zoho.crm.updateRecord("Deals",deal_id.toLong(),deal_upd);
+		info deal_res;
+		if(ifnull(deal.get("Opportunity_Type"),"").toString() == "Tender")
+		{
+			tender_res = standalone.tnd_create_for_deal(deal_id);
+			info "ld_convert_lead: tnd_create_for_deal returned " + tender_res;
+		}
+		deal = zoho.crm.getRecordById("Deals",deal_id.toLong());
+	}
+	// ---- 7) log ----
+	after_map = Map();
+	after_map.put("Deal_ID",deal_id);
+	if(deal != null && deal.get("id") != null)
+	{
+		after_map.put("Deal_Name",ifnull(deal.get("Deal_Name"),"").toString());
+		after_map.put("Is_Existing_Customer",ifnull(deal.get("Is_Existing_Customer"),"").toString());
+	}
+	after_map.put("Account_ID",new_account_id);
+	after_map.put("Account_Type",account_type);
+	after_map.put("Account_Website",account_website);
+	after_map.put("Contact_ID",contact_id);
+	standalone.shr_gov_log_event("Deals",deal_id,"Lead_Converted","Lead " + lead_text_id + " converted to Account " + new_account_id + " and Deal " + deal_id,before_map,after_map);
+}
