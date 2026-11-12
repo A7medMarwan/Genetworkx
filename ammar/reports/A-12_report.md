@@ -60,3 +60,9 @@ Developer: Ammar · Date: 2026-11-10 · Status: Review (rework of 2026-11-09 don
 ## Notes
 - Test records left in the org (no-delete rule): Leads `TEST_A12_1`, `TEST_A12_2`, `TEST_A12_3`, related Governance_Log rows, one Call (`TEST_A12_2`), one Task (`TEST_A12_3`).
 - `TEST_A12_1` was used for several runs; its Lead Owner went Ammar → Mohamed Gad → Ahmed marwan → GNetworkx → Ahmed marwan → GNetworkx.
+
+## Follow-ups of the review 2026-11-11 (done 2026-11-12)
+1. **Q4 restart the SLA on reclaim — already in the code and tested before the review:** `ld_sla_check` writes `Assigned_At` and `SLA_Due_At` in the same update as the reclaim (lines "Every reassignment restarts the SLA"); `TEST_A12_4` (2026-11-10, row "Rework 1" above): after the Date workflow reclaim `Assigned_At` 10:56 AM and `SLA_Due_At` 02:56 PM. Question 4 of this report was the first observation (2026-11-09), answered by that rework. To be seen once more in Session 2 (test 5).
+2. **Q6 role name in config — done in the repo, UNTESTED in the org:** `ld_sla_check` now reads the fallback role from the Cfg_Settings key **`Lead_Reclaim_Fallback_Role`** (new key, Draft value `Sales_Manager`; modelled on G-11's `Dispatch_Override_Role`). Empty / missing key → `shr_get_setting` logs `Missing_Setting`, no fallback, the Lead is not reclaimed when the owner has no Reporting To. **To do in the org:** add the Cfg_Settings row, paste `src/deluge/ld_sla_check.dg`, Save; the Reporting To path is unchanged. FIELD_DICTIONARY §2 to be updated by Claude (new key, added by A-12).
+3. **Q2 Emails:** left as it is (Not Verified).
+4. **T1 (Thursday → Sunday), Thu 2026-11-12:** to be run as Administrator.
