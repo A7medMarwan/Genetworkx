@@ -1,5 +1,5 @@
 # Report — G-09 — Quotation Edits After Accept
-Developer: Gad · Date: 2026-11-12 · Status: **In Progress — Phase 1 built + tested** (cancel transitions, function dry run, button; G09-T2 PASS). Phase 2 (copy + quote Edited, G09-T1 / T1b / T1c) waits Marwan follow-up
+Developer: Gad · Date: 2026-11-13 · Status: **Review** — Phase 1 + Phase 2 built and all task tests PASS (G09-T1, T1b, T1c, T2 + retry + dry runs)
 
 Dependencies: G-06 Ready (Eid 2026-11-11), M-13 Ready. Sources: `tasks/G-09.md`, CRM_DESIGN_SPEC §7–§8, FIELD_DICTIONARY §7 / §9 / §13, DECISION_LOG C5 (2026-10-27), reports G-04 / G-05 / G-06 / G-10, M-12 / M-13. Full plan: `gad/reports/G-09_plan.md`.
 
@@ -51,11 +51,24 @@ Test data 2 — quote with a Recurring line → Agreement (Gad, UI, 2026-11-12 1
 | PO | QT-2026-0075-V1 - A (Goods 1, 1.1 × 100 = 110) | 7668347000001617001 | Draft |
 | Service Agreement | SA-0010 (made by `agr_create_draft`: Source_Quote QT-2026-0075-V1, Fee 140, Account / Deal of the quote, owner GNetworkx = quote owner, Contract Document OK ✔, no Books recurring) | 7668347000001571003 | Approval Status Draft, Contract Status empty |
 
+Test data 3 — accepted **after** `Edit After Accept` was published (Gad, UI, 2026-11-12 15:44–15:45; seen by review 15:55):
+| Record | Name | ID | State |
+|---|---|---|---|
+| Deal | TEST G09 Deal 3 (TEST G04 Account 2, Telecom & Cabling Infrastructure, ITSM) | (see org) | Solution Design |
+| BoM | BOM-0016 (Goods 1 ×2 A 100 · Goods 2 ×3 B 50 · Service 1 ×1 A 100) | 7668347000001583436 | Completed |
+| Quote | QT-2026-0078-V1 (Goods 1 + Goods 2 One-time, Service 1 Recurring) | 7668347000001649001 | Accepted 15:44 → **Edited** |
+| SO | QT-2026-0078-V1 (Goods 1 2 × 154, Goods 2 3 × 70) | 7668347000001640014 | Waiting for POs → **Cancelled - Edited** |
+| PO | QT-2026-0078-V1 - A (Goods 1, 2.2 × 100 = 220) | 7668347000001576032 | Draft → **Cancelled - Edited** |
+| PO | QT-2026-0078-V1 - B (Goods 2, 3 × 50 = 150) | 7668347000001650001 | Draft → **Cancelled - Edited** |
+| Service Agreement | SA-0013 (Source_Quote QT-2026-0078-V1) | 7668347000001619005 | Draft → **Cancelled - Edited** |
+
 | Test ID | Result | Note |
 |---|---|---|
-| G09-T1 Edit before sync | NOT RUN | waits Marwan (qte_copy_quote + Edit After Accept); record QT-2026-0062-V1 |
+| G09-T1 Edit before sync | **PASS** | 2026-11-13 16:08, button on QT-2026-0078-V1 (7668347000001649001): quote **Edited**; SO 7668347000001640014 + POs 7668347000001576032 / 7668347000001650001 **Cancelled - Edited**; copy **QT-2026-0078-V1-Edit-V1** (7668347000001656001) Draft, Parent = V1, same 3 lines, acceptance empty; Governance_Log `Quote_Edit_After_Accept` 16:08 + 5 × `BP_Transition` 16:08 |
+| Retry (second click) | **PASS** | 16:10 on the Edited V1 → `Done: QT-2026-0078-V1 is Edited; its SO / POs / Agreement are Cancelled - Edited. Work on the Edit copy: QT-2026-0078-V1-Edit-V1 (existing, Draft)`; one copy only (Negotiation Clones = 1); Governance_Log `Quote_Edit_After_Accept` 16:10, no new `BP_Transition` |
+| G09-T1b Edit copy → normal cycle → new SO / POs | **PASS** | 16:26–16:27: -Edit-V1 Submit → Send → Signed Quote → Accept (in the Blueprint: `Edit After Accept` shown) → Create Sales Order `Sales Order ready (CREATED), Purchase Orders: 2` → SO **7668347000001660001** (QT-2026-0078-V1-Edit-V1, Waiting for POs), POs **7668347000001576041** (- A, 220) + **7668347000001649016** (- B, 150) Draft; old SO / POs stay Cancelled - Edited. New Service Agreement for -Edit-V1: to be confirmed |
 | G09-T2 After sync → hidden/blocked | **PASS** | 2026-11-12, quote **7668347000001242028** (QT-2026-0045-V1, G-04 rework) → SO 7668347000001242047 = SO-00002 + PO-00003/4/5 Synced (G-06) → `Blocked: the Sales Order and all its Purchase Orders are already synced to Books. QT-2026-0045-V1 cannot be edited.` (first try was on the other QT-2026-0045-V1, see P1) |
-| G09-T1c Agreement cancelled | NOT RUN | waits Marwan; record QT-2026-0075-V1 (SO …616001, PO …617001, SA-0010) |
+| G09-T1c Agreement cancelled | **PASS** | SA-0013 (7668347000001619005, Source_Quote QT-2026-0078-V1) Draft → **Cancelled - Edited** (16:08) |
 | P1 dry run — agreement billing → blocked | **PASS** | 2026-11-12, quote 7668347000001251001 (QT-2026-0045-V1, G04-T1 — its SO 7668347000001241002 is not synced; SA-0009 Books_Recurring_ID 1557917000000185005) → `Blocked: Service Agreement SA-0009 is already billing in Books. QT-2026-0045-V1 cannot be edited.` |
 | P2 dry run — SO + 2 POs, no agreement | **PASS** | QT-2026-0062-V1 → `WAIT (phase 1 dry run): … Would cancel: SO 7668347000001482001, 2 PO(s) 7668347000001484001,7668347000001483001, agreement . …` |
 | P3 dry run — SO + PO + agreement | **PASS** | QT-2026-0075-V1 → `WAIT … Would cancel: SO 7668347000001616001, 1 PO(s) 7668347000001617001, agreement 7668347000001571003. …` |
@@ -84,3 +97,9 @@ Observed while preparing: **Accept** appears only after Edit → Acceptance Docu
 
 ## Placeholders still open
 - None (no Books / Creator call in G-09).
+
+## Cleanup list (Eid decides — nothing deleted)
+- Test data 1: TEST G09 Deal 1, BOM-0013, QT-2026-0062-V1 (accepted before the publish → outside the Blueprint), SO 7668347000001482001, POs 7668347000001483001 / 7668347000001484001.
+- Test data 2: TEST G09 Deal 2, BOM-0014, QT-2026-0075-V1 (same), SO 7668347000001616001, PO 7668347000001617001, SA-0010.
+- Test data 3: TEST G09 Deal 3, BOM-0016, QT-2026-0078-V1 (Edited) + -Edit-V1 (Accepted), old SO / POs / SA-0013 (Cancelled - Edited), new SO 7668347000001660001 + POs 7668347000001576041 / 7668347000001649016 (+ its Service Agreement).
+- Marwan's test copy `QT-2026-0045-V1-Edit-V1` (Draft, on quote 7668347000001251001) — M-13 cleanup.
