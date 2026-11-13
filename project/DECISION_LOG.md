@@ -287,3 +287,4 @@ Append-only. Format: date | decision | basis | evidence status | reversal path
 - 2026-11-12 15:55: Gad branch (no PR yet) reviewed via MCP: G-11 Verified (SA-0012 Active + Books recurring, SA-0007 Terminated — Observed); QB-1 → Renewal section shown when Is_Renewal or Opportunity_Type = ITSM (Claude — delegated); G-09 Phase 1 accepted. FIELD_DICTIONARY §13 Approval_Status + Cancelled - Edited. | Claude — delegated | Observed
 - 2026-11-12 15:52 (Eid): G-11 Ready (5). | Eid | Decided
 - 2026-11-13 16:45: G-09 Phase 2 (PR #155) merged; code review done, org check NOT RUN (Gnetworkx-crm MCP disconnected) → stays Review. Follow-up: on cancel of a Books-synced SO/PO log Books_Void_Needed + notify Accountant (Claude — delegated, wrong-numbers risk). | Claude — delegated | Decided
+- 2026-11-13 17:10: G-09 org check via MCP (connection back) → Verified. Books_Void_Needed follow-up already in org code, test pending. | Claude + MCP | Observed
