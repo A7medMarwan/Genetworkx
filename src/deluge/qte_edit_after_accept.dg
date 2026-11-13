@@ -1,6 +1,6 @@
 string standalone.qte_edit_after_accept(string quote_id)
 {
-// Task: G-09 | Author: Gad | Status: UNTESTED (phase 2 = full run). Phase 1 dry run TESTED 2026-11-12 (G09-T2 + P1-P4, gad/reports/G-09_report.md)
+// Task: G-09 | Author: Gad | Status: TESTED 2026-11-13 (G09-T1 / T1b / T1c + retry on QT-2026-0078-V1; G09-T2 + dry runs 2026-11-12) - gad/reports/G-09_report.md
 // Quotation Edits After Accept (CRM_DESIGN_SPEC §8, FIELD_DICTIONARY §7 / §9 / §13). Called by the button BTN_Quotes_EditAfterAccept.
 // Answers: review 2026-11-12 (gad/reviews/G-batch_review-2026-11-12.md, Q1-Q8) + M-13 follow-up (Marwan, Verified 14:55).
 // Blocked when: quote not Accepted (or Edited = retry) · SO + every not-cancelled PO Synced (G09-T2) · the quote's Service Agreement

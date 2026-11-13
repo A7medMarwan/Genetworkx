@@ -1,6 +1,6 @@
 string button.qte_edit_after_accept_btn(String quote_id)
 {
-// Task: G-09 | Author: Gad | Status: UNTESTED
+// Task: G-09 | Author: Gad | Status: TESTED 2026-11-13 (button used for G09-T1 / retry / T2)
 // Button function for "Edit After Accept" (Description BTN_Quotes_EditAfterAccept; Quotes, In Record -> Details, layout Standard).
 // Argument quote_id = Quotes - Quote Id. Profiles = same as Create Sales Order (review 2026-11-12 Q7):
 // Administrator, Sales Representative, Managing Director/GM, Commercial Manager, Sales Manager, Pre-Sales Engineer.
