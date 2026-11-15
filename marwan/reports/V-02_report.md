@@ -73,4 +73,5 @@ Workflow `test_p3_stage` (Visits, Edited, On Validate): alert `input.Blueprint.C
 
 ## Open probe objects (delete before the PR)
 - Workflow `test_p3_stage` (Visits, On Validate).
+- Report `TEST_V02_Offline_Report` (left from the P2 test form — seen by Claude 2026-11-15) + forms `TEST_V02_Offline` / `TEST_V02_Copy` if still there.
 - Visits No 2 / No 3 on TEST V02 Contract (test records — keep for the tests or delete at the end).
