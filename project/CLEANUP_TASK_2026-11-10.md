@@ -18,7 +18,8 @@ Integration_Log rows of the record → POs → SOs → Service Agreements / COR 
 - Deals TEST_A05_Deal 7668347000000747478 · TEST_A16_1 7668347000000933009 · _2 7668347000000933021 · _3 7668347000000933035 · _4 7668347000000933051 · TEST A15 Admin Deal 7668347000001355018 (name has hidden RLM characters — delete by ID)
 
 **Wave 2 (A-11 / A-12 / A-13 Ready)** — A-11 + A-12 Ready 2026-11-11: their items are due now; A-13 items wait
-- Functions `ld_conversion_probe`, `ld_conversion_snapshot` (A-13 probes, PR #110)
+- Function `ld_conversion_probe` (A-13 probe, PR #110). `ld_conversion_snapshot` = live A-13 function → **keep** (Claude 2026-11-15)
+- Added 2026-11-15 (Claude, IDs via MCP): Lead TEST_A11_13 7668347000001237096, Lead TEST_A13_F1 7668347000001676168; Contacts TEST_A10_1..5, TEST_A11_ACC3, TEST_A11_C3, TEST_A11_C4, TEST_A13_5 (IDs in ammar/reviews/CRM-Closure_review-2026-11-15.md); functions `test_a12_set_due`, `ld_converted_status_probe`. Keep `test_retry_target` (called by shr_retry_dispatch) until the final sweep. `acc_validate_cr` item = template 933106, already gone — keep live `acc_validate_cr1`.
 - Accounts TEST_A11_ACC 7668347000001108733 · ACC2 7668347000001237029 · ACC3 7668347000001237045 · ACC4 7668347000001237063 + A-11/A-12 test Leads
 - **Test Leads of Ammar (list view 2026-11-12, names + Created Time only — IDs to be read by Claude via MCP/COQL, Ammar has no ID column in the list view; converted Leads are not visible in the list):**
   - A-14: Exhibition1 (11 Nov 11:47) · Web1 (14:47) · Web2 (14:49) · Mob1 (14:56) · Sample One / Two / Three (12 Nov 13:19, import example) · Imp1 + Imp2 (03:08 PM, 2 Non-Qualified) · Imp1 (03:10 PM, Non-Qualified) · Imp2 (03:10 PM, New)
