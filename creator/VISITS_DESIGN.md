@@ -1,5 +1,5 @@
-# Field Visits — Creator app design (DRAFT v0.1, Claude 2026-11-15) — owner of the build: Marwan
-Status: **Proposed Design** — waits for Eid on the open questions (§8). Nothing here is built.
+# Field Visits — Creator app design (v0.2, Claude 2026-11-15) — owner of the build: Marwan
+Status: **Approved design (Eid 2026-11-15 11:47: all §8 recommendations accepted)** — Drafts stay Draft until the client confirms (weekdays 2x / Weekly, Auto_Close_Days). Tasks: marwan/tasks/V-00 … V-08.
 
 ## 0. Sources (order: client → BRD) and conflicts kept
 | Source | What it says |

@@ -49,3 +49,16 @@ Developers set In Progress / Review. Claude sets **Verified**. Only Eid sets **R
 | G-11 | Gad | Renewals + On-demand balance | G-10 | **Ready** | Eid 2026-11-12 (rating 5). Follow-up: QB-1 layout rule. 2026-11-12 15:55 via MCP: upgrade chain SA-0012 Active + Books, SA-0007 Terminated; T1–T4 PASS; QB-1 layout rule change (Gad) — gad/reviews/G-batch_review-2026-11-12b.md |
 | G-12 | Gad | Sales Targets + KPI data + Incentives | M-01 | **Ready** | Verified via MCP 2026-11-04 (ST-0001–0004). Incentives installed, plans wait for CQ-34 |
 | G-13 | Gad | SPIKE-01 cleanup (delete TEST_ items) | G-01 | **Ready** | Verified via MCP 2026-11-03; 6 Deals deleted by mistake, restored by Eid |
+
+## Creator — Field Visits (owner Marwan, design creator/VISITS_DESIGN.md)
+| ID | Owner | Task | Depends on | Status | Notes |
+|---|---|---|---|---|---|
+| V-00 | Marwan | SPIKE — Creator mobile: GPS, signature, photos offline | – | Not Started | |
+| V-01 | Marwan | Settings + Checklist Templates + Service Contracts | V-00 report | Not Started | |
+| V-02 | Marwan | Visits form + subforms + Blueprint | V-01 | Not Started | |
+| V-03 | Marwan | CRM → Creator contract sync | V-01, G-10 (Ready) | Not Started | |
+| V-04 | Marwan | Monthly visit plan generator | V-02, V-03 | Not Started | |
+| V-05 | Marwan | Dispatch gate + completion → CRM | V-02, V-03, G-11 (Ready) | Not Started | |
+| V-06 | Marwan | Field Service Report PDF + email | V-02 | Not Started | |
+| V-07 | Marwan | Anomalies + reassign to backup | V-02 | Not Started | |
+| V-08 | Marwan | Dedicated IT daily log | V-01 | Not Started | |
