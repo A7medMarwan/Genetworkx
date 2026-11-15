@@ -1,0 +1,59 @@
+// Task: V-02 | Author: Marwan | Status: TESTED (2026-11-15: 14 rows copied from Site Health Audit, Equipment empty)
+// Form workflow: Visits — Record event: Created — Form event: Successful form submission (On Success; no On Load / On Validate, so the form stays offline-capable).
+// Copies the contract's Visit Template items into the Checklist subform, and the Active Equipment template into Equipment_Check.
+// Nothing is hardcoded: the templates are records of Checklist_Templates (V-01).
+// Subform rows have no count() (save error "Not able to find 'COUNT' function", Observed 2026-11-15) -> counted with a loop.
+v = Visits[ID == input.ID];
+checklist_rows = 0;
+for each  x in v.Checklist
+{
+	checklist_rows = checklist_rows + 1;
+}
+if(checklist_rows == 0 && input.Contract != null)
+{
+	c = Service_Contracts[ID == input.Contract];
+	if(c.count() > 0 && c.Visit_Template != null)
+	{
+		tpl = Checklist_Templates[ID == c.Visit_Template];
+		rows = Collection();
+		for each  it in tpl.Items
+		{
+			r = Visits.Checklist();
+			r.Item = it.Item;
+			r.Required = it.Required;
+			r.Input_Type = it.Input_Type;
+			rows.insert(r);
+		}
+		v.Checklist.insert(rows);
+	}
+	else
+	{
+		info "vst_on_create_copy_templates: contract has no Visit Template, visit " + input.ID;
+	}
+}
+equipment_rows = 0;
+for each  x in v.Equipment_Check
+{
+	equipment_rows = equipment_rows + 1;
+}
+if(equipment_rows == 0)
+{
+	eq = Checklist_Templates[Applies_To == "Equipment" && Active == true];
+	if(eq.count() == 1)
+	{
+		erows = Collection();
+		for each  it in eq.Items
+		{
+			e = Visits.Equipment_Check();
+			e.Item = it.Item;
+			e.Mandatory = it.Required;
+			e.Checked = false;
+			erows.insert(e);
+		}
+		v.Equipment_Check.insert(erows);
+	}
+	else
+	{
+		info "vst_on_create_copy_templates: Active Equipment templates found = " + eq.count() + " (expected 1) — Equipment_Check left empty, visit " + input.ID;
+	}
+}
