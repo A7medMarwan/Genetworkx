@@ -289,3 +289,4 @@ Append-only. Format: date | decision | basis | evidence status | reversal path
 - 2026-11-13 16:45: G-09 Phase 2 (PR #155) merged; code review done, org check NOT RUN (Gnetworkx-crm MCP disconnected) → stays Review. Follow-up: on cancel of a Books-synced SO/PO log Books_Void_Needed + notify Accountant (Claude — delegated, wrong-numbers risk). | Claude — delegated | Decided
 - 2026-11-13 17:10: G-09 org check via MCP (connection back) → Verified. Books_Void_Needed follow-up already in org code, test pending. | Claude + MCP | Observed
 - 2026-11-13 17:12 (Eid): G-09 Ready (5). Board: 44 Ready, G-08 Deferred. | Eid | Decided
+- 2026-11-15: PR #159 (G-09 follow-up Books_Void_Needed) checked via MCP + merged; small fix: Accountant role from config. Status report project/STATUS_REPORT_2026-11-15.md; PROJECT_STATE updated. | Claude | Observed

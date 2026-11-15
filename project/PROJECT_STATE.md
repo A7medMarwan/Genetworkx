@@ -1,11 +1,11 @@
 # PROJECT_STATE — GNETWORX
-Updated: 2026-10-17
+Updated: 2026-11-15
 
 ## Target
 Platform: Zoho (CRM, Books, Inventory, Desk, Projects, People/Payroll, Analytics; FSM/Creator = Open Question)
 Environment: Development — no users, not live; all built items may be deleted/reworked (stated by Eid 2026-10-17)
-Org / app IDs: Not Verified (no system accessed yet)
-Current build: none — Status: Not started
+Org / app IDs: CRM org944865691 (Zoho One Enterprise trial), Books org 944873589 (Observed via MCP)
+Current build: CRM — 44 / 45 tasks Ready, G-08 Deferred (see project/STATUS_REPORT_2026-11-15.md)
 
 ## Source of truth (order confirmed by Eid 2026-10-28: client sources first, then BRD)
 1. GNETWORX BRD BIlingual.pdf — BRD-TSK-001 v3.0, 23/24-Sep-2026, 207 pages
@@ -26,7 +26,7 @@ E7 ITSM (Desk), E8 Sales KPI, E9 Projects, E10 Books/ETA, E11 HR/Payroll, E12 An
 Out of scope (BRD): on-prem server hardware, "any third party integration" (conflicts with Apollo/ETA/biometric)
 
 ## Current phase and active work
-Phase: BUILD (CRM) started 2026-11-01 in GNETWORX org (org944865691, Zoho One Enterprise trial). Repo ahmedmeidhassan-byte/gnetworx-zoho = master for design/tasks/state.
+Phase: BUILD (CRM) started 2026-11-01 — build done 2026-11-13 except G-08; next = CRM closure + UAT, then next phase (Eid decides) in GNETWORX org (org944865691, Zoho One Enterprise trial). Repo ahmedmeidhassan-byte/gnetworx-zoho = master for design/tasks/state.
 Delivery model: 3 developers execute MD task files; Eid + Claude supervise, test and review via MCP
 
 ## Confirmed decisions
