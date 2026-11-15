@@ -300,3 +300,4 @@ Append-only. Format: date | decision | basis | evidence status | reversal path
 - 2026-11-15 14:20 (Eid): Android test of the Visits mobile flow deferred to the end of the Visits build. Marwan ratings (V-00 5, M1 4) set by Claude on Eid's instruction. | Eid | Decided
 - 2026-11-15 14:16 (Eid): Creator code reviewed from the repo — each Deluge workflow / function saved as creator/src/<app>/<name>.dg in the same PR; no .ds export. Behaviour reviewed via Gentworx-creator MCP. | Eid | Decided
 - 2026-11-15 14:16 (Eid): .ds exports are sent to Claude by Eid only (or Claude reviews via MCP with Eid). Developers never send .ds exports. | Eid | Decided
+- 2026-11-15 15:14 (Eid): Visits drafts approved — Weekdays_Daily = Sun,Mon,Tue,Wed,Thu (Draft); Geofence_Meters = 200 (Draft); Ambient Temperature Min/Max empty until the client gives a range; BRD checklist = 14 rows only (UPS runtime / HVAC inside points 7 / 3). | Eid | Decided (Draft values may change with the client)
