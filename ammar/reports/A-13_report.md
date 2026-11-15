@@ -145,3 +145,23 @@ Lead `TEST_A13_2` (Company `TEST A13 Tender Co`, Opportunity Type Tender, Busine
 
 ## Placeholders still open
 - none
+
+## CRM Closure A3 — Lead_Convert_Failed notify (2026-11-15, Ammar)
+- **Org code = repo:** the org function `ld_convert_lead` was compared with `src/deluge/ld_convert_lead.dg` — same logic (Zoho only removed a redundant pair of parentheses in `Is_Existing_Customer`); both `shr_notify` calls (Closing_Days missing, Convert API failure) are in the org. No paste was needed.
+- **Config before the test (Observed):** Cfg_Settings `Lead_Convert_Closing_Days` = 30 (Draft); `Admin_Alert_Emails` = gnetworx@outlook.com (Draft).
+- **Test:** new Lead `TEST_A13_F1` (7668347000001676168, Company "TEST A13 F1 Co", Qualified) → `Lead_Convert_Closing_Days` set empty at 03:24 PM → Blueprint transition **Convert** (not the native Convert button) → value restored to 30 at 03:29 PM (Observed, screenshot).
+- **Result:**
+
+| Check | Result | Evidence |
+|---|---|---|
+| Lead_Convert_Failed row in Governance_Log | PASS | Event Type Lead_Convert_Failed, Module Leads, Record_ID 7668347000001676168, Event Time 03:25 PM, Reason "Cfg_Settings Lead_Convert_Closing_Days missing or not a number:", Before Snapshot filled, After Snapshot {} |
+| Lead state after failure | Observed | Lead_Status = Converted, still a Lead (no Account / Deal / Contact made), as documented in the function header |
+| Function run | PASS | Functions → ld_convert_lead → Logs: 03:25 PM, 200 Success, 2011 ms; no sendmail / shr_notify error |
+| Mail received at gnetworx@outlook.com | NOT RUN | Delivery check = E1 (Eid); not checked |
+
+- The Convert API failure branch (second `shr_notify` call) was **not** run; only the missing-config branch.
+- `Lead_Convert_Closing_Days` was empty for about 5 minutes (03:24–03:29 PM). Any Lead converted through the Blueprint in that window would have failed.
+
+### Questions
+1. Test Lead `TEST_A13_F1` (7668347000001676168) is new test data and is not in any cleanup list. Delete it? Governance_Log row of the test stays.
+2. The second failure branch (Convert API error) was not tested. Is the missing-config test enough for A3?
