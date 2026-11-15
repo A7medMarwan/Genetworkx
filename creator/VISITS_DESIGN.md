@@ -41,7 +41,7 @@ Status: **Approved design (Eid 2026-11-15 11:47: all §8 recommendations accepte
 Scheduled → **Dispatch** (before: `agr_check_dispatch` ALLOWED or ALLOWED_OVERRIDE; Equipment_Check mandatory items checked) → Dispatched → **Check In** (time + location) → In Progress → **Complete** (server check: required checklist done, Requested_Tasks have a status, Min_Photos, both signatures; then PDF + email + `agr_consume_visit` in CRM) → Completed. Side: Cancel (reason), Missed (no check-in by end of day), Reassign (to backup). Customer sign-off missing → **Pending Sign-off**, auto-closed after Auto_Close_Days (MOM §F).
 
 ## 4. Automation
-1. **CRM → Creator:** when a Service Agreement becomes Active / changes / ends (G-10 functions) → upsert the Service_Contracts row (CRM function, connection `{{CONN_CREATOR}}` — not created yet).
+1. **CRM → Creator:** when a Service Agreement becomes Active / changes / ends (G-10 functions) → upsert the Service_Contracts row (CRM function, connection `conn_creator` — not created yet).
 2. **Plan generator** (Creator schedule, Settings.Plan_Generate_Day): next month's Scheduled visits per Active contract from Visit_Frequency + weekdays in Settings, skipping holidays (list = CQ-36 pending) and dates outside Start / End; engineer = Primary. Test = BRD UT-5.1 (Oct 2026, Sun/Tue/Thu → 13).
 3. **Extra / On-demand / Urgent visit:** created by Ops; Dispatch runs the CRM gate (G-11) → blocked attempts logged in CRM Governance_Log.
 4. **Completion → CRM:** `agr_consume_visit` (G-11) once per visit (CRM_Consumed flag = idempotent).
