@@ -4,5 +4,6 @@
 | `{{CONN_BOOKS}}` | CRM → Books connection link name | `conn_books` (scope ZohoBooks.fullaccess.all, authorized, org-based — MCP 2026-11-05) | **Ready** 2026-11-05 |
 | `{{BOOKS_ORG_ID}}` | Zoho Books organization ID | `944873589` | **Ready** 2026-11-05 (Eid) |
 | `{{APOLLO_KEY}}` | Apollo.io API key (stored in connection/vault, never in code) | | Not created |
-| `{{CONN_CREATOR}}` | CRM → Creator connection (bank guarantees app) | | Not created |
+| `{{CONN_CREATOR}}` | **conn_creator** (CRM → Creator, created by Eid 2026-11-15, authenticated — Observed via MCP) |
+| `{{CONN_CRM_FROM_CREATOR}}` | **crm_conn** (Creator → CRM, created by Eid 2026-11-15 — Not Verified) |
 | `{{CONN_CRM}}` | CRM → CRM connection (read users) for shr_gov_log_event Actor | `conn_crm` (scope ZohoCRM.users.READ, authorized, org-based) | **Ready** 2026-11-02 |
