@@ -1,6 +1,7 @@
 string standalone.qte_edit_after_accept(string quote_id)
 {
 // Task: G-09 | Author: Gad | Status: TESTED 2026-11-13 (G09-T1 / T1b / T1c + retry on QT-2026-0078-V1; G09-T2 + dry runs 2026-11-12) - gad/reports/G-09_report.md
+// Follow-up 2026-11-13 (review G-09_review-2026-11-13 item 1, Books_Void_Needed + notify Accountant): TESTED 2026-11-13 17:53 (QT-2026-0079-V1, Governance_Log 7668347000001637004; mail NOT RUN - shr_notify Pending)
 // Quotation Edits After Accept (CRM_DESIGN_SPEC §8, FIELD_DICTIONARY §7 / §9 / §13). Called by the button BTN_Quotes_EditAfterAccept.
 // Answers: review 2026-11-12 (gad/reviews/G-batch_review-2026-11-12.md, Q1-Q8) + M-13 follow-up (Marwan, Verified 14:55).
 // Blocked when: quote not Accepted (or Edited = retry) · SO + every not-cancelled PO Synced (G09-T2) · the quote's Service Agreement
@@ -31,15 +32,18 @@ if(stage != "Accepted" && stage != "Edited")
 // SO of this quote (not already cancelled) + its POs (not already cancelled)
 so_id = "";
 so_sync = "";
+so_books_id = "";
 for each  s in ifnull(zoho.crm.searchRecords("Sales_Orders","(Source_Quote:equals:" + qid + ")"),List())
 {
 	if(ifnull(s.get("Status"),"") != "Cancelled - Edited")
 	{
 		so_id = s.get("id").toString();
 		so_sync = ifnull(s.get("Books_Sync_Status"),"");
+		so_books_id = ifnull(s.get("Books_ID"),"").toString().trim();
 	}
 }
 po_ids = List();
+po_books = Map();
 all_po_synced = true;
 if(so_id != "")
 {
@@ -48,6 +52,7 @@ if(so_id != "")
 		if(ifnull(p.get("Status"),"") != "Cancelled - Edited")
 		{
 			po_ids.add(p.get("id").toString());
+			po_books.put(p.get("id").toString(),ifnull(p.get("Books_ID"),"").toString().trim());
 			if(ifnull(p.get("Books_Sync_Status"),"") != "Synced")
 			{
 				all_po_synced = false;
@@ -112,7 +117,12 @@ if(copy_label == "")
 		copy_label = "NOT CREATED";
 	}
 }
-// 3. Cancel POs, then the SO, then the Agreement
+// 3. Cancel POs, then the SO, then the Agreement.
+// Review 2026-11-13 follow-up 1: a cancelled SO / PO that is already in Books (Books_ID filled) stays open in Books (Q6: Books not touched)
+// -> list it as Books_Void_Needed (Books id + number) in the Governance_Log reason and notify the Accountant role.
+books_base = "https://www.zohoapis.com/books/v3/";
+org_q = "?organization_id=944873589";
+void_list = List();
 for each  po in po_ids
 {
 	r = standalone.shr_bp_transition("Purchase_Orders",po,"Cancel - Edited",Map());
@@ -120,6 +130,21 @@ for each  po in po_ids
 	if(r != "OK")
 	{
 		all_ok = false;
+	}
+	else if(ifnull(po_books.get(po),"") != "")
+	{
+		po_number = "";
+		po_get = invokeurl
+		[
+			url :books_base + "purchaseorders/" + po_books.get(po) + org_q
+			type :GET
+			connection:"conn_books"
+		];
+		if(po_get != null && po_get.get("purchaseorder") != null)
+		{
+			po_number = ifnull(po_get.get("purchaseorder").get("purchaseorder_number"),"").toString();
+		}
+		void_list.add("PO " + po_number + " (Books id " + po_books.get(po) + ", CRM " + po + ")");
 	}
 }
 if(so_id != "")
@@ -129,6 +154,21 @@ if(so_id != "")
 	if(r != "OK")
 	{
 		all_ok = false;
+	}
+	else if(so_books_id != "")
+	{
+		so_number = "";
+		so_get = invokeurl
+		[
+			url :books_base + "salesorders/" + so_books_id + org_q
+			type :GET
+			connection:"conn_books"
+		];
+		if(so_get != null && so_get.get("salesorder") != null)
+		{
+			so_number = ifnull(so_get.get("salesorder").get("salesorder_number"),"").toString();
+		}
+		void_list.add("SO " + so_number + " (Books id " + so_books_id + ", CRM " + so_id + ")");
 	}
 }
 if(agr_id != "")
@@ -143,7 +183,17 @@ if(agr_id != "")
 after_map = Map();
 after_map.put("Edit_Copy",copy_label);
 after_map.put("Results",results.toString());
-standalone.shr_gov_log_event("Quotes",qid,"Quote_Edit_After_Accept",subject + " -> " + copy_label,null,after_map);
+log_reason = subject + " -> " + copy_label;
+if(void_list.size() > 0)
+{
+	void_text = void_list.toString("; ");
+	log_reason = log_reason + " | Books_Void_Needed: " + void_text;
+	after_map.put("Books_Void_Needed",void_text);
+	// Mail delivery is Pending (Eid 2026-11-12): the Governance_Log row is what counts now.
+	body = "Quote <b>" + subject + "</b> was edited after acceptance (G-09). These documents are cancelled in CRM but still open in Zoho Books - please void them in Books: " + void_text + ". New copy: " + copy_label + ".";
+	standalone.shr_notify(ifnull(standalone.shr_role_emails("Accountant"),"").trim(),"Void in Books: " + subject,body,"");
+}
+standalone.shr_gov_log_event("Quotes",qid,"Quote_Edit_After_Accept",log_reason,null,after_map);
 if(!all_ok)
 {
 	return "ERROR: " + subject + " is Edited but not every step worked: " + results.toString() + ". Click Edit After Accept again (finished steps are skipped) or ask the admin.";
