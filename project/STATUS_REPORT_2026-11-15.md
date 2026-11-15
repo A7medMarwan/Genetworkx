@@ -14,7 +14,7 @@
 | E13 Enablers (roles, config, logs, shared functions) | built (A-01..A-07, A-16) | 100% |
 | E4 Tenders | built except bank guarantees (G-08 Deferred) | ~85% |
 | E8 Sales KPI | Sales Targets done (G-12); commission plans wait CQ-34; KPI reports = Analytics | ~40% |
-| E10 Books / ETA | SO / PO / recurring push done (G-02, G-05, G-06, G-10); invoices / payments / WHT / ETA e-invoice not built | ~35% |
+| E10 Books / ETA | SO / PO / recurring push done (G-02, G-05, G-06, G-10); invoices / payments / WHT / ETA e-invoice not built — ETA is NOT native in Zoho Books (needs connector / partner / custom + signing token/HSM) | ~35% |
 | E5 Field Visits | not started (platform decision OI-04) | 0% |
 | E6 CMDB | not started (platform decision) | 0% |
 | E7 ITSM (Desk) | not started | 0% |
