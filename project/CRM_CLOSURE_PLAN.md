@@ -9,7 +9,7 @@ Rule: no new features. Each developer closes **his own** items, one PR per devel
 | A3 | Ammar | A-13: paste the `Lead_Convert_Failed` notify code in the org + run the failure path once | ammar/reviews/A-followups_check-2026-11-12.md | Governance_Log row (mail = Pending) |
 | A4 | Ammar | A-11 / A-12 Thursday → Sunday SLA + Due_Date test (next Thursday) | A-12 review | PASS with record names |
 | A5 | Ammar | PR body filled (process) | HOW_WE_WORK | — |
-| M1 | Marwan | Cleanup **Wave 2** (M-05 / M-12 / M-13 test data, DEBUG copies, `bom_debug_save_probe`, QT-2026-0045-V1-Edit-V1) | CLEANUP_TASK | IDs gone |
+| M1 | Marwan | Cleanup **Wave 2** (M-05 / M-12 / M-13 test data, DEBUG copies, `bom_debug_save_probe`, QT-2026-0045-V1-Edit-V1) | CLEANUP_TASK | IDs gone — **Ready** 2026-11-15 (rating 4, set by Claude on Eid's instruction; Verified via MCP, PR #169) |
 | G1 | Gad | Cleanup **Wave 2** (G-04..G-11, G-09 test data; stop / void Books test docs first: recurring 1557917000000179001, SO-00003, PO-00006) | CLEANUP_TASK + G-09 review | IDs gone + Books docs void |
 | G2 | Gad | G-11 QB-1 layout rule (Renewal section when Is_Renewal or Opportunity_Type = ITSM) | G-batch_review-2026-11-12b | screenshot / MCP layout rule |
 | G3 | Gad | G-10: Governance_Log + notify on every `agr_activate` FAILED | G-batch_review-2026-11-12 | test with a hand-made agreement |

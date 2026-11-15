@@ -53,7 +53,7 @@ Developers set In Progress / Review. Claude sets **Verified**. Only Eid sets **R
 ## Creator — Field Visits (owner Marwan, design creator/VISITS_DESIGN.md)
 | ID | Owner | Task | Depends on | Status | Notes |
 |---|---|---|---|---|---|
-| V-00 | Marwan | SPIKE — Creator mobile: GPS, signature, photos offline | – | **Verified** | Verified via MCP 2026-11-15 (marwan/reviews/M1-V00_review-2026-11-15.md); Android NOT RUN = known gap before UAT. 2026-11-15: GO — device GPS read as numbers (`input.Added_Location.latitude / .longitude`), signature + photos survive offline; Android NOT RUN (no device). marwan/reports/V-00_report.md |
+| V-00 | Marwan | SPIKE — Creator mobile: GPS, signature, photos offline | – | **Ready** | Ready 2026-11-15 (rating 5, set by Claude on Eid's instruction). Verified via MCP (marwan/reviews/M1-V00_review-2026-11-15.md). Android test deferred to the end of the Visits build (Eid 2026-11-15). |
 | V-01 | Marwan | Settings + Checklist Templates + Service Contracts | V-00 report | Not Started | |
 | V-02 | Marwan | Visits form + subforms + Blueprint | V-01 | Not Started | |
 | V-03 | Marwan | CRM → Creator contract sync | V-01, G-10 (Ready) | Not Started | |
