@@ -89,3 +89,13 @@ Deleted = Y (date) / Skipped + reason.
 1. TEST M02 Deal 3 + `test_m02_closed_won` (M-02 report: "Wave 2 of M-02") are not in `CLEANUP_TASK_2026-11-10.md`. Delete them in this wave?
 2. Repo: remove `src/deluge/test_m13_edit_copy.dg`, `test_m11_probe_quote_count.dg` (deleted in Wave 1) and `test_m02_closed_won.dg` (if Q1 = yes) so `src/` matches the org?
 3. Account `Test M03 Account 1` 7668347000000803221 skipped: it still has Deals that look like Gad's / Ammar's (also the Account of TEST M12 Tender Deal and TEST M05 Deal 1). Who deletes it, and when — final sweep before UAT?
+
+## Follow-up 2026-11-15 (review `marwan/reviews/M1-V00_review-2026-11-15.md`: items M1-1, M1-2, V00-2)
+| Item | ID | Deleted |
+|---|---|---|
+| Deal TEST M02 Deal 3 (Closed Won; Account Test M03 Account 1 kept — final sweep) | 7668347000001404054 | Y (2026-11-15) |
+| Function test_m02_closed_won | (name only in the UI) | Y (2026-11-15) |
+| Repo: `src/deluge/test_m13_edit_copy.dg`, `test_m11_probe_quote_count.dg`, `bom_import_csv_spike.dg`, `test_m02_closed_won.dg` | — | Y (removed in this PR, functions gone from the org) |
+| Creator Field Visits: records Test notes 5015998000000020004, Test 2 5015998000000020008, Test offline 5015998000000021004, T2 offline photos 5015998000000022004 | see IDs | Y (2026-11-15) |
+| Creator Field Visits: workflow `v00_location_probe` | — | Y (2026-11-15) |
+| Creator Field Visits: report `All_Spike_Visits` + form `Spike_Visit` | — | Y (2026-11-15) |
