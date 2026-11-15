@@ -26,7 +26,7 @@ Source: BRD US-5.3 (VST-03), acceptance criteria 1–3 ("all 14 mandatory" → R
 |---|---|---|---|---|
 | 1 | Site Access Clearance | Yes | Yes-No | |
 | 2 | Client PoC Alignment | Yes | Yes-No | |
-| 3 | Ambient Temperature | Yes | **Number** (°C — BRD AC2) | **Open (Eid)** — BRD says "valid physical ranges", no values |
+| 3 | Ambient Temperature | Yes | **Number** (°C — BRD AC2) | empty until the client gives the range (Eid 2026-11-15) |
 | 4 | Humidity & Cleanliness | Yes | Yes-No | |
 | 5 | Rack Cabling Hygiene | Yes | Yes-No | |
 | 6 | PDU Power Distribution | Yes | Yes-No | |
@@ -39,7 +39,7 @@ Source: BRD US-5.3 (VST-03), acceptance criteria 1–3 ("all 14 mandatory" → R
 | 13 | Local Backup Appliance State | Yes | Yes-No | |
 | 14 | Time-stamped Photographic Evidence with PoC Sign-Off | Yes | **Photo** (≥ Min_Photos = 2: Server Rack Front + Back — BRD AC3) | |
 
-Open (Eid / client): BRD AC2 also asks for **UPS load runtime** and **HVAC status** as inputs, but they are not separate points in the 14 → one extra Number row (runtime, minutes) + one Yes-No row (HVAC OK) under point 7 / 3, or keep them inside point 7 / 3? Until answered: seed the 14 rows only.
+Decided (Eid 2026-11-15): keep **14 rows only**. UPS load runtime and HVAC status stay inside points 7 and 3 (engineer writes them in the item note / value); no extra rows. Revisit if the client asks.
 
 ## Template 3 — Equipment (Applies_To = Equipment)
 No source rows — empty until Eid / Operations send the pre-departure list (client sheet task "Provide Visit Plan & Checklist Sheets" = Operations, Status TBD).
