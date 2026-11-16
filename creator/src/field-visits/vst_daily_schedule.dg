@@ -1,0 +1,49 @@
+// Task: V-02 | Author: Marwan | Status: TESTED (2026-11-16, V-02 tests A, B, T5)
+// Custom schedule (Workflow → Schedules), Daily, Deluge script.
+// 1. Missed: Scheduled / Dispatched visits whose Scheduled_Date is before today (no check-in by end of day) → transition link names Missed3 (from Scheduled) / Missed4 (from Dispatched) — re-created 2026-11-16, Creator added the numbers.
+// 2. Auto close: Pending Sign-off visits with Check_Out_Time + Auto_Close_Days <= now → transition link name Auto_Close1, reason in Remarks.
+// Max 50 blueprint statements per run (Documented) → stop at 45 and leave the rest for the next run.
+max_moves = 45;
+moves = 0;
+today = zoho.currentdate;
+// 1. Missed
+for each  v in Visits[Scheduled_Date < today]
+{
+	stage = ifnull(v.Blueprint.Current_Stage,"").toString();
+	if(moves < max_moves && (stage == "Scheduled" || stage == "Dispatched"))
+	{
+		if(stage == "Scheduled")
+		{
+			thisapp.blueprint.executeTransition("Visits","Visit_Process","Missed3",v.ID);
+		}
+		else
+		{
+			thisapp.blueprint.executeTransition("Visits","Visit_Process","Missed4",v.ID);
+		}
+		v.Remarks = ifnull(v.Remarks,"") + "\nMissed: no check-in on " + v.Scheduled_Date.toString("dd-MMM-yyyy") + ".";
+		moves = moves + 1;
+	}
+}
+// 2. Auto close
+days_txt = thisapp.cfg_get("Auto_Close_Days");
+if(days_txt.startsWith("ERROR:"))
+{
+	info "vst_daily_schedule: " + days_txt + " — auto close skipped";
+}
+else
+{
+	days = days_txt.toLong();
+	for each  v in Visits[Blueprint.Current_Stage == "Pending Sign-off"]
+	{
+		if(moves < max_moves && v.Check_Out_Time != null && v.Check_Out_Time.addDay(days) <= zoho.currenttime)
+		{
+			thisapp.blueprint.executeTransition("Visits","Visit_Process","Auto_Close1",v.ID);
+			v.Remarks = ifnull(v.Remarks,"") + "\nAuto-closed: no customer sign-off " + days + " day(s) after check-out (" + zoho.currenttime.toString("dd-MMM-yyyy HH:mm") + ").";
+			moves = moves + 1;
+		}
+	}
+}
+if(moves >= max_moves)
+{
+	info "vst_daily_schedule: stopped at " + max_moves + " moves — the rest runs next time";
+}

@@ -1,0 +1,4 @@
+// Task: V-02 | Author: Marwan | Status: TESTED (2026-11-16, V-02 tests A, B, T5)
+// Blueprint Visit_Process — After → Deluge script of BOTH transitions Complete and Complete_Pending_Sign_off (same code).
+// Device location is not readable in a Blueprint After script (Observed 2026-11-16) -> Check_Out_Location left empty.
+thisapp.vst_set_check_out(input.ID,"");

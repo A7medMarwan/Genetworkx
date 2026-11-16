@@ -1,0 +1,17 @@
+// Task: V-02 | Author: Marwan | Status: TESTED (2026-11-16 gate smoke test on visit No 3)
+// Form workflow: Visits — Record event: Created or Edited — Form event: Successful form submission (On Success). Never blocks a save.
+// Writes the check result into Missing_Items; the Blueprint transition criteria read it:
+//   Dispatch = "Ready to dispatch" · Complete / Customer_Sign_off = "Ready to complete" · Complete_Pending_Sign_off = "Ready to complete - customer signature missing".
+// Probe P3: On Validate cannot tell a transition from an edit -> the gate is criteria on this field (Marwan 2026-11-16).
+stage = ifnull(input.Blueprint.Current_Stage,"").toString();
+res = "";
+if(stage == "" || stage == "Scheduled")
+{
+	res = thisapp.vst_check_dispatch(input.ID);
+}
+else if(stage == "In Progress" || stage == "Pending Sign-off")
+{
+	res = thisapp.vst_check_complete(input.ID);
+}
+v = Visits[ID == input.ID];
+v.Missing_Items = res;

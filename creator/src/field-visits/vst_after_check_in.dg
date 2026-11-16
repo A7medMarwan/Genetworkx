@@ -1,0 +1,8 @@
+// Task: V-02 | Author: Marwan | Status: TESTED (2026-11-16, V-02 tests A, B, T5)
+// Blueprint Visit_Process — transition Check_In — After → Deluge script.
+// Device location is NOT readable here (Observed 2026-11-16): input.Modified_Location -> "Variable 'Modified_Location' is not defined";
+// fetched record v.Modified_Location -> "Variable Modified_Location does not exist in Visits". Check_In_Location stays empty (question in the report).
+// Sets the check-in time and starts the completion check so Missing_Items shows what the engineer still has to do.
+v = Visits[ID == input.ID];
+v.Check_In_Time = zoho.currenttime;
+v.Missing_Items = thisapp.vst_check_complete(input.ID);

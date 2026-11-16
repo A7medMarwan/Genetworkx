@@ -1,0 +1,28 @@
+// Task: V-02 | Author: Marwan | Status: TESTED (2026-11-16 gate smoke test on visit No 3)
+// Function (Workflow → Functions). Dispatch check (BRD US-5.2): Assigned Engineer set + every Mandatory Equipment_Check row Checked.
+// Returns "Ready to dispatch" or "Missing: <item>; <item>". The CRM gate is added in V-05.
+string vst_check_dispatch(int visit_id)
+{
+	v = Visits[ID == visit_id];
+	if(v.count() == 0)
+	{
+		return "ERROR: visit " + visit_id + " not found.";
+	}
+	missing = List();
+	if(ifnull(v.Assigned_Engineer,"").toString() == "")
+	{
+		missing.add("Assigned Engineer");
+	}
+	for each  row in v.Equipment_Check
+	{
+		if(row.Mandatory == true && row.Checked != true)
+		{
+			missing.add("Equipment not checked: " + ifnull(row.Item,""));
+		}
+	}
+	if(missing.size() > 0)
+	{
+		return "Missing: " + missing.toString("; ");
+	}
+	return "Ready to dispatch";
+}
