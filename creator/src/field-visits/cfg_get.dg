@@ -1,9 +1,9 @@
+string cfg_get(string key)
+{
 // Task: V-01 | Author: Marwan | Status: TESTED (2026-11-15, Execute: V01-T1 + T2 PASS)
 // App Field Visits — Workflow → Functions (Deluge). Called as thisapp.cfg_get("<Key>").
 // Reads one row of the Settings form by Key. Missing key or empty value -> text starting with "ERROR:", never a default.
 // Callers must check: if(v.startsWith("ERROR:")) { ...stop... }
-string cfg_get(string key)
-{
 	if(key == null || key.trim() == "")
 	{
 		return "ERROR: cfg_get called without a key.";

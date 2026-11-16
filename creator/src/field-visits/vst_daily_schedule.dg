@@ -1,4 +1,4 @@
-// Task: V-02 | Author: Marwan | Status: TESTED (2026-11-16, V-02 tests A, B, T5)
+// Task: V-02 | Author: Marwan | Status: TESTED (rework R4 2026-11-16 — 2026-11-16 rework tests)
 // Custom schedule (Workflow → Schedules), Daily, Deluge script.
 // 1. Missed: Scheduled / Dispatched visits whose Scheduled_Date is before today (no check-in by end of day) → transition link names Missed3 (from Scheduled) / Missed4 (from Dispatched) — re-created 2026-11-16, Creator added the numbers.
 // 2. Auto close: Pending Sign-off visits with Check_Out_Time + Auto_Close_Days <= now → transition link name Auto_Close1, reason in Remarks.
@@ -7,7 +7,8 @@ max_moves = 45;
 moves = 0;
 today = zoho.currentdate;
 // 1. Missed
-for each  v in Visits[Scheduled_Date < today]
+// R4 (review 2026-11-16): filter by stage in the query — the list must not grow with every past visit
+for each  v in Visits[Scheduled_Date < today && (Blueprint.Current_Stage == "Scheduled" || Blueprint.Current_Stage == "Dispatched")]
 {
 	stage = ifnull(v.Blueprint.Current_Stage,"").toString();
 	if(moves < max_moves && (stage == "Scheduled" || stage == "Dispatched"))

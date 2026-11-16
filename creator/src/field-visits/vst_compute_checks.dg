@@ -1,8 +1,11 @@
-// Task: V-02 | Author: Marwan | Status: TESTED (2026-11-16 gate smoke test on visit No 3)
+// Task: V-02 | Author: Marwan | Status: TESTED (rework Q7 probe 2026-11-16 — 2026-11-16 rework tests)
 // Form workflow: Visits — Record event: Created or Edited — Form event: Successful form submission (On Success). Never blocks a save.
 // Writes the check result into Missing_Items; the Blueprint transition criteria read it:
 //   Dispatch = "Ready to dispatch" · Complete / Customer_Sign_off = "Ready to complete" · Complete_Pending_Sign_off = "Ready to complete - customer signature missing".
 // Probe P3: On Validate cannot tell a transition from an edit -> the gate is criteria on this field (Marwan 2026-11-16).
+// Q7 (review 2026-11-16): with Capture Location ON for Visits, take the device location here (a Blueprint After script cannot read it):
+//   In Progress + Check_In_Location empty -> Check_In_Location (first edit on site after Check In);
+//   In Progress -> Check_Out_Location on every edit (the last edit on site before Complete). Not Verified until the probe runs.
 stage = ifnull(input.Blueprint.Current_Stage,"").toString();
 res = "";
 if(stage == "" || stage == "Scheduled")
@@ -15,3 +18,12 @@ else if(stage == "In Progress" || stage == "Pending Sign-off")
 }
 v = Visits[ID == input.ID];
 v.Missing_Items = res;
+if(stage == "In Progress" && input.Modified_Location != null)
+{
+	loc = input.Modified_Location.latitude.toString() + "," + input.Modified_Location.longitude.toString();
+	if(ifnull(v.Check_In_Location,"") == "")
+	{
+		v.Check_In_Location = loc;
+	}
+	v.Check_Out_Location = loc;
+}

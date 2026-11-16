@@ -72,6 +72,7 @@ else
 renewal_result = standalone.agr_close_renewal_deals(clean_id,clean_reason);
 after.put("renewal_deals",renewal_result);
 result_txt = result_txt + " | renewal deals " + renewal_result;
+info "agr_end: creator sync -> " + standalone.agr_sync_to_creator(clean_id); // V-03 (Marwan): CRM -> Creator Service_Contracts
 standalone.shr_gov_log_event("Service_Agreements",clean_id,"Agreement_End",clean_reason,before,after);
 return result_txt;
 }

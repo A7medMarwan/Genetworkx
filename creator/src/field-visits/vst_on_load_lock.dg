@@ -1,0 +1,6 @@
+// Task: V-02 | Author: Marwan | Status: UNTESTED (rework R2 2026-11-16)
+// Form workflow: Visits — Record event: Created or Edited — Form event: Load of the form (On Load).
+// R2 (review 2026-11-16): engineers (not Admin) must SEE Missing Items, but nobody may type in it (the criteria read it).
+// Field visibility changed from "Admin Only" to Everyone; this script makes it read-only in the form.
+// On Load was avoided before because it blocks offline — Field Visits is online only since Eid 2026-11-16 11:22.
+disable Missing_Items;

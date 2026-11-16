@@ -1,0 +1,23 @@
+string test_v05_call_crm(string agreement_id)
+{
+// V-05 probe (delete after) — can a Creator function call the CRM function agr_check_dispatch through crm_conn?
+// CRM function REST API (Documented: /crm/v7/functions/{name}/actions/execute?auth_type=oauth, arguments in a form field "arguments").
+// Needs: REST API (OAuth) enabled on agr_check_dispatch in CRM + crm_conn scope ZohoCRM.functions.execute.READ / .CREATE (Not Verified).
+	args = Map();
+	args.put("agreement_id",agreement_id);
+	args.put("override_user_id","");
+	resp = invokeurl
+	[
+		url :"https://www.zohoapis.com/crm/v7/functions/agr_check_dispatch/actions/execute?auth_type=oauth"
+		type :POST
+		parameters:{"arguments":args.toString()}
+		connection:"crm_conn"
+	];
+	info "RESPONSE: " + resp;
+	out = "";
+	if(resp.get("details") != null)
+	{
+		out = ifnull(resp.get("details").get("output"),"").toString();
+	}
+	return "output=[" + out + "] code=[" + ifnull(resp.get("code"),"") + "]";
+}

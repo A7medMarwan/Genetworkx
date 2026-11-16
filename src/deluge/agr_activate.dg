@@ -158,6 +158,7 @@ upd.put("Books_Recurring_ID",ri_id);
 upd.put("Books_Sync_Status","Synced");
 u_resp = zoho.crm.updateRecord("Service_Agreements",clean_id.toLong(),upd);
 info "agr_activate: update -> " + u_resp;
+info "agr_activate: creator sync -> " + standalone.agr_sync_to_creator(clean_id); // V-03 (Marwan): CRM -> Creator Service_Contracts
 reason = "Agreement active, Books recurring invoice " + ri_id + " from " + books_start.toString("yyyy-MM-dd");
 if(late_start)
 {

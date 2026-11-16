@@ -1,0 +1,153 @@
+string standalone.agr_sync_to_creator_run(String agreement_id, String log_key)
+{
+// Task: V-03 | Author: Marwan | Status: TESTED (2026-11-16, V03-T2 / T3 / T4 + retry)
+// CRM → Creator (app Field Visits): upsert one Service_Contracts row per Service Agreement, key CRM_Agreement_ID.
+// Called (one line each) by agr_activate, agr_end (also covers agr_end_on_upgrade), agr_set_expired, agr_start_renewal.
+// Connection conn_creator (CRM → Creator, Eid 2026-11-15). Owner / app link names from Cfg_Settings (Creator_Owner, Creator_Visits_App).
+// Engineers are never sent (Creator Users field needs the Creator username, CRM has only the e-mail — Observed 2026-11-16); they are kept in Creator.
+// Visit_Template is set on create to the template named "Default (client)" (V-01 review: read the ID by name, never hard-code it).
+// Failure → Integration_Log (shr_integration_log) + retry (shr_schedule_retry, retry function agr_sync_to_creator_retry).
+// log_key: "" = normal call (key = agreement + Modified_Time); the retry passes the key of the row it retries, so THAT row becomes Success / Failed
+// (Observed 2026-11-16: row 43 stayed Retrying because the retry logged under a new key).
+// Returns: "OK: created <id>" / "OK: updated <id>" / "SKIP: <reason>" / "FAILED: <reason>"
+clean_id = ifnull(agreement_id,"").trim();
+if(clean_id == "")
+{
+	return "FAILED: empty agreement_id";
+}
+rec = zoho.crm.getRecordById("Service_Agreements",clean_id.toLong());
+if(rec == null || rec.get("id") == null)
+{
+	return "FAILED: agreement not found " + clean_id;
+}
+status = ifnull(rec.get("Contract_Status"),"").toString().trim();
+if(status == "")
+{
+	return "SKIP: Contract Status empty (not active yet)";
+}
+owner = standalone.shr_get_setting("Creator_Owner");
+app = standalone.shr_get_setting("Creator_Visits_App");
+if(owner == "" || app == "")
+{
+	return "FAILED: Cfg_Settings Creator_Owner / Creator_Visits_App missing";
+}
+// ---- values (design §2 Service_Contracts) ----
+data = Map();
+data.put("CRM_Agreement_ID",clean_id);
+data.put("Agreement_No",ifnull(rec.get("Name"),"").toString());
+data.put("Contract_Status",status);
+data.put("Services_Provided",ifnull(rec.get("Services_Provided"),"").toString());
+data.put("Visit_Frequency",ifnull(rec.get("Visit_Frequency"),"").toString());
+start_txt = ifnull(rec.get("Start_Date"),"").toString().trim();
+end_txt = ifnull(rec.get("End_Date"),"").toString().trim();
+if(start_txt != "")
+{
+	data.put("Start_Date",start_txt.toDate("yyyy-MM-dd").toString("dd-MMM-yyyy"));
+}
+if(end_txt != "")
+{
+	data.put("End_Date",end_txt.toDate("yyyy-MM-dd").toString("dd-MMM-yyyy"));
+}
+if(rec.get("Prepaid_Visits") != null)
+{
+	data.put("Prepaid_Visits",rec.get("Prepaid_Visits"));
+}
+data.put("Allow_On_Credit",ifnull(rec.get("Allow_On_Credit"),false));
+// Account + site address (Account billing address)
+if(rec.get("Account") != null)
+{
+	acc_id = rec.get("Account").get("id").toString();
+	data.put("Account_Name",ifnull(rec.get("Account").get("name"),"").toString());
+	data.put("CRM_Account_ID",acc_id);
+	acc = zoho.crm.getRecordById("Accounts",acc_id.toLong());
+	parts = List();
+	for each  f in {"Billing_Street","Billing_City","Billing_State","Billing_Country"}
+	{
+		p = ifnull(acc.get(f),"").toString().trim();
+		if(p != "")
+		{
+			parts.add(p);
+		}
+	}
+	data.put("Site_Address",parts.toString(", "));
+}
+// Customer contact = the Deal's contact
+if(rec.get("Deal") != null)
+{
+	deal = zoho.crm.getRecordById("Deals",rec.get("Deal").get("id").toLong());
+	if(deal.get("Contact_Name") != null)
+	{
+		con = zoho.crm.getRecordById("Contacts",deal.get("Contact_Name").get("id").toLong());
+		data.put("Contact_Name",ifnull(con.get("Full_Name"),"").toString());
+		data.put("Contact_Mobile",ifnull(con.get("Mobile"),"").toString());
+		data.put("Contact_Email",ifnull(con.get("Email"),"").toString());
+	}
+}
+// ---- find the row ----
+crit = "(CRM_Agreement_ID == \"" + clean_id + "\")";
+found = zoho.creator.getRecords(owner,app,"All_Service_Contracts",crit,1,10,"conn_creator");
+existing_id = "";
+if(found != null && found.get("data") != null && found.get("data").size() > 0)
+{
+	existing_id = found.get("data").get(0).get("ID").toString();
+}
+op = "";
+if(existing_id != "")
+{
+	op = "updated";
+	resp = zoho.creator.updateRecord(owner,app,"All_Service_Contracts",existing_id.toLong(),data,Map(),"conn_creator");
+}
+else
+{
+	op = "created";
+	// Engineers are NOT sent: a Creator Users field needs the Creator username; an e-mail is accepted and stored empty (Observed 2026-11-16,
+	// test_v03_users_format). Engineers are picked in Creator (design Q4) — decision pending (report Question 3).
+	// default visit template, read by name
+	tpl = zoho.creator.getRecords(owner,app,"All_Checklist_Templates","(Template_Name == \"Default (client)\")",1,10,"conn_creator");
+	if(tpl != null && tpl.get("data") != null && tpl.get("data").size() > 0)
+	{
+		data.put("Visit_Template",tpl.get("data").get(0).get("ID"));
+	}
+	resp = zoho.creator.createRecord(owner,app,"Service_Contracts",data,Map(),"conn_creator");
+}
+ok = resp != null && resp.get("code") == 3000;
+creator_id = existing_id;
+if(ok && op == "created" && resp.get("data") != null)
+{
+	creator_id = ifnull(resp.get("data").get("ID"),"").toString();
+}
+// ---- log + retry ----
+// Key = agreement + its Modified_Time: each CRM change gets its own log row; a failed and a later successful run of the SAME version share one row.
+// (Before: key = agreement + status. A failure after a Success with the same key left the Success row unchanged (shr_integration_log contract),
+//  and shr_schedule_retry then marked it Retrying with the old success response — Observed 2026-11-16, V03-T4 run 1.)
+mod_txt = ifnull(rec.get("Modified_Time"),"").toString().replaceAll("[^0-9]","");
+key = "CREATOR_SC_" + clean_id + "_" + mod_txt;
+if(ifnull(log_key,"").trim() != "")
+{
+	key = log_key.trim();
+}
+resp_map = Map();
+resp_map.put("response",ifnull(resp,"").toString());
+log_status = "Failed";
+if(ok)
+{
+	log_status = "Success";
+}
+log_id = standalone.shr_integration_log("Creator","Upsert_Service_Contract","Service_Agreements",clean_id,key,data,resp_map,log_status,"agr_sync_to_creator_retry");
+if(!ok)
+{
+	// schedule a retry only when the row is not a Success row (re-running an already synced version must not flip it to Retrying)
+	log_status_now = "";
+	if(ifnull(log_id,"") != "")
+	{
+		log_row = zoho.crm.getRecordById("Integration_Log",log_id.toLong());
+		log_status_now = ifnull(log_row.get("Status"),"").toString();
+	}
+	if(ifnull(log_id,"") != "" && log_status_now != "Success")
+	{
+		standalone.shr_schedule_retry(log_id);
+	}
+	return "FAILED: " + ifnull(resp,"").toString();
+}
+return "OK: " + op + " " + creator_id;
+}

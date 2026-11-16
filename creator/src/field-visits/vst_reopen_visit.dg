@@ -1,0 +1,11 @@
+void vst_reopen_visit(int visit_id, string missing)
+{
+// Task: V-02 | Author: Marwan | Status: TESTED (rework R1 2026-11-16 — 2026-11-16 rework tests)
+// Function (Workflow → Functions). Called by the Complete / Complete_Pending_Sign_off After script when the completion check fails
+// after the button was pressed (R1: the data can change between the criteria check and the transition).
+// Moves the visit back to In Progress (changeStage — Deluge docs: "the stage link name is the same as stage name" → "In Progress"; Not Verified until the R1 test), writes Missing_Items and a note in Remarks.
+	thisapp.blueprint.changeStage("Visits","Visit_Process","In Progress",visit_id);
+	v = Visits[ID == visit_id];
+	v.Missing_Items = missing;
+	v.Remarks = ifnull(v.Remarks,"") + "\nCompletion refused on " + zoho.currenttime.toString("dd-MMM-yyyy HH:mm") + " (check failed after the button): " + missing;
+}

@@ -118,6 +118,7 @@ if(upd_resp.get("id") == null)
 	info "agr_start_renewal: agreement update failed " + upd_resp;
 	return "ERROR: " + agr_no + " not set to Under Renewal: " + upd_resp.toString() + " (Renewal Deal " + deal_id_new + ")";
 }
+info "agr_start_renewal: creator sync -> " + standalone.agr_sync_to_creator(clean_id); // V-03 (Marwan): CRM -> Creator Service_Contracts
 // 5. Log
 before_map = Map();
 before_map.put("Contract_Status",status);
