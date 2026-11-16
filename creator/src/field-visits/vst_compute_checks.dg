@@ -1,10 +1,12 @@
-// Task: V-02 | Author: Marwan | Status: TESTED (rework Q7 probe 2026-11-16 — 2026-11-16 rework tests)
+// Task: V-02 | Author: Marwan | Status: TESTED (follow-up 2026-11-16)
 // Form workflow: Visits — Record event: Created or Edited — Form event: Successful form submission (On Success). Never blocks a save.
 // Writes the check result into Missing_Items; the Blueprint transition criteria read it:
 //   Dispatch = "Ready to dispatch" · Complete / Customer_Sign_off = "Ready to complete" · Complete_Pending_Sign_off = "Ready to complete - customer signature missing".
 // Probe P3: On Validate cannot tell a transition from an edit -> the gate is criteria on this field (Marwan 2026-11-16).
 // Q7 (review 2026-11-16): with Capture Location ON for Visits, take the device location here (a Blueprint After script cannot read it):
-//   In Progress + Check_In_Location empty -> Check_In_Location (first edit on site after Check In);
+//   C1 (review 2026-11-16): Check In itself is an edit (Check_In During = Update fields) -> On Success still sees the OLD stage "Dispatched" (P3),
+//   so Check_In_Location is taken when stage = Dispatched and it is still empty (the Check In popup on the phone).
+//   Fallback: In Progress + Check_In_Location still empty -> first edit on site.
 //   In Progress -> Check_Out_Location on every edit (the last edit on site before Complete). Not Verified until the probe runs.
 stage = ifnull(input.Blueprint.Current_Stage,"").toString();
 res = "";
@@ -18,6 +20,10 @@ else if(stage == "In Progress" || stage == "Pending Sign-off")
 }
 v = Visits[ID == input.ID];
 v.Missing_Items = res;
+if(stage == "Dispatched" && input.Modified_Location != null && ifnull(v.Check_In_Location,"") == "")
+{
+	v.Check_In_Location = input.Modified_Location.latitude.toString() + "," + input.Modified_Location.longitude.toString();
+}
 if(stage == "In Progress" && input.Modified_Location != null)
 {
 	loc = input.Modified_Location.latitude.toString() + "," + input.Modified_Location.longitude.toString();
