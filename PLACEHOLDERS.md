@@ -7,4 +7,4 @@
 | `{{CONN_CREATOR}}` | **conn_creator** (CRM → Creator, created by Eid 2026-11-15, authenticated — Observed via MCP) |
 | `{{CONN_CRM_FROM_CREATOR}}` | **crm_conn** (Creator → CRM, created by Eid 2026-11-15 — Not Verified) |
 | `{{CONN_CRM}}` | CRM → CRM connection (read users) for shr_gov_log_event Actor | `conn_crm` (scope ZohoCRM.users.READ, authorized, org-based) | **Ready** 2026-11-02 |
-| `{{CONN_CRM_APIKEY}}` | Creator custom-service connection holding the CRM functions API key (V-05) | Eid | `crm-agr_check_dispatch` (service `crm_fn_apikey`) — created by Eid 2026-11-16 14:26; used for agr_check_dispatch; agr_consume_visit: same connection if the key is the same (Eid to confirm) |
+| `{{CONN_CRM_APIKEY}}` | Creator custom-service connection holding the CRM functions API key (V-05) | Eid | `crm-agr_check_dispatch` (service `crm_fn_apikey`) — created by Eid 2026-11-16 14:26; used for **both** agr_check_dispatch and agr_consume_visit (same key — Eid 14:28) |
