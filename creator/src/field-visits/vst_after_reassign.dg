@@ -1,0 +1,10 @@
+// Task: V-02 | Author: Marwan | Status: TESTED (2026-11-16, V-02 tests A, B, T5)
+// Blueprint Visit_Process — transition Reassign (Dispatched → Scheduled) — After → Deluge script.
+// Criteria of Reassign: Backup Engineer is not empty. The backup becomes the assigned engineer; the old one becomes the backup.
+// The visit goes back to Scheduled and must be dispatched again (equipment check with the new engineer).
+v = Visits[ID == input.ID];
+old_assigned = v.Assigned_Engineer;
+v.Assigned_Engineer = v.Backup_Engineer;
+v.Backup_Engineer = old_assigned;
+v.Remarks = ifnull(v.Remarks,"") + "\nReassigned to the backup engineer on " + zoho.currenttime.toString("dd-MMM-yyyy HH:mm") + ".";
+v.Missing_Items = thisapp.vst_check_dispatch(input.ID);

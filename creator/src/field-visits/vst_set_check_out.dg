@@ -1,0 +1,26 @@
+// Task: V-02 | Author: Marwan | Status: TESTED (2026-11-16, V-02 tests A, B, T5)
+// Function (Workflow → Functions). Called by the After script of Complete and Complete_Pending_Sign_off.
+// Sets Check_Out_Time = now, Check_Out_Location (text "lat,lng", may be empty) and Time_On_Site in minutes
+// (Number field, not a formula — a formula makes the form not offline-capable, Question 1).
+void vst_set_check_out(int visit_id, string location)
+{
+	v = Visits[ID == visit_id];
+	if(v.count() == 0)
+	{
+		info "vst_set_check_out: visit " + visit_id + " not found";
+		return;
+	}
+	now = zoho.currenttime;
+	v.Check_Out_Time = now;
+	if(ifnull(location,"") != "")
+	{
+		v.Check_Out_Location = location;
+	}
+	if(v.Check_In_Time != null)
+	{
+		diff_ms = now.toLong() - v.Check_In_Time.toLong();
+		// "/" returns DECIMAL; the Number field needs BIGINT (save error "Expecting BIGINT expression found DECIMAL expression", Observed 2026-11-16)
+		minutes = (diff_ms / 60000).round(0).toLong();
+		v.Time_On_Site = minutes;
+	}
+}
