@@ -1,0 +1,56 @@
+string vst_send_report(int visit_id)
+{
+// Task: V-06 | Author: Marwan | Status: UNTESTED (v2 2026-11-16: HTML → zoho.file.convertToPDF instead of the record template)
+// Function (Workflow → Functions). Emails the bilingual Field Service Report as PDF to the contract's customer contact (BRD US-5.5, MOM §F)
+// and stores the same PDF in Report_PDF (Not Verified). Called when the visit becomes Completed: After of Complete and Customer_Sign_off,
+// and the Auto_Close1 step of the daily schedule. Sender = zoho.adminuserid (Creator default) until Eid sets one.
+// v1 used the record template: subform rows came out comma-joined in one cell (Observed, PDF of visit 4) → v2 builds the HTML in Deluge
+// (vst_build_report_html, one row per subform row) and converts it with zoho.file.convertToPDF (Documented; options page-width / margins).
+	v = Visits[ID == visit_id];
+	if(v.count() == 0)
+	{
+		return "ERROR: visit " + visit_id + " not found";
+	}
+	to_email = "";
+	account = "";
+	if(v.Contract != null)
+	{
+		c = Service_Contracts[ID == v.Contract];
+		if(c.count() > 0)
+		{
+			to_email = ifnull(c.Contact_Email,"").toString().trim();
+			account = ifnull(c.Account_Name,"").toString();
+		}
+	}
+	html = thisapp.vst_build_report_html(visit_id);
+	opts = Collection();
+	opts.insert("top-margin":"10");
+	opts.insert("bottom-margin":"10");
+	opts.insert("left-margin":"10");
+	opts.insert("right-margin":"10");
+	pdf = zoho.file.convertToPDF(html,opts);
+	if(pdf == null || !pdf.isFile())
+	{
+		info "vst_send_report: convertToPDF failed: " + pdf;
+		v.Remarks = ifnull(v.Remarks,"") + "\nReport PDF failed on " + zoho.currenttime.toString("dd-MMM-yyyy HH:mm") + ".";
+		return "ERROR: convertToPDF failed";
+	}
+	pdf.setFileName("Field_Service_Report_" + v.Visit_No + ".pdf");
+	// keep a copy on the visit (File Upload field) — Not Verified
+	v.Report_PDF = pdf;
+	if(to_email == "")
+	{
+		v.Remarks = ifnull(v.Remarks,"") + "\nReport not emailed on " + zoho.currenttime.toString("dd-MMM-yyyy HH:mm") + ": the contract has no customer contact e-mail.";
+		return "SKIP: no customer contact e-mail (PDF stored)";
+	}
+	sendmail
+	[
+		from :zoho.adminuserid
+		to :to_email
+		subject :"Field Service Report / تقرير الزيارة الفنية — Visit " + v.Visit_No + " — " + account
+		message :"<p>Dear Customer,<br>Please find attached the Field Service Report of visit " + v.Visit_No + " on " + v.Scheduled_Date.toString("dd-MMM-yyyy") + ".</p><p dir='rtl'>عميلنا العزيز،<br>مرفق تقرير الزيارة الفنية رقم " + v.Visit_No + " بتاريخ " + v.Scheduled_Date.toString("dd-MMM-yyyy") + ".</p>"
+		Attachments :file:pdf
+	]
+	v.Remarks = ifnull(v.Remarks,"") + "\nReport emailed to " + to_email + " on " + zoho.currenttime.toString("dd-MMM-yyyy HH:mm") + ".";
+	return "OK: sent to " + to_email;
+}

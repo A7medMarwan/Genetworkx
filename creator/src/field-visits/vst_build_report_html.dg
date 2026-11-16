@@ -1,0 +1,92 @@
+string vst_build_report_html(int visit_id)
+{
+// Task: V-06 | Author: Marwan | Status: UNTESTED
+// Function (Workflow → Functions). Builds the bilingual Field Service Report as HTML (BRD US-5.5) — one table row per subform row.
+// Why HTML: the record template builder puts all subform rows of a field into ONE cell, comma-separated (Observed 2026-11-16, PDF of visit 4);
+// community: "an RTF field populated by Deluge with custom HTML and CSS"; here the HTML goes straight to zoho.file.convertToPDF (vst_send_report).
+// Photos / signatures: the raw value of an Image / Signature field is printed by the probe in vst_send_report — whether the PDF service can load it
+// is Not Verified (the image needs a URL reachable by the converter).
+	v = Visits[ID == visit_id];
+	if(v.count() == 0)
+	{
+		return "";
+	}
+	account = "";
+	agreement = "";
+	if(v.Contract != null)
+	{
+		c = Service_Contracts[ID == v.Contract];
+		if(c.count() > 0)
+		{
+			account = ifnull(c.Account_Name,"");
+			agreement = ifnull(c.Agreement_No,"");
+		}
+	}
+	check_in = "";
+	if(v.Check_In_Time != null)
+	{
+		check_in = v.Check_In_Time.toString("dd-MMM-yyyy HH:mm");
+	}
+	check_out = "";
+	if(v.Check_Out_Time != null)
+	{
+		check_out = v.Check_Out_Time.toString("dd-MMM-yyyy HH:mm");
+	}
+	signed_at = "";
+	if(v.Signed_At != null)
+	{
+		signed_at = v.Signed_At.toString("dd-MMM-yyyy HH:mm");
+	}
+	css = "<style>body{font-family:Tahoma,Arial,sans-serif;font-size:11px;color:#222;} h1{font-size:18px;margin:0 0 8px 0;} h2{font-size:13px;margin:14px 0 4px 0;border-bottom:1px solid #999;} table{width:100%;border-collapse:collapse;} th,td{border:1px solid #999;padding:4px;vertical-align:top;} th{background:#eee;} .ar{direction:rtl;unicode-bidi:embed;font-family:Tahoma,Arial,sans-serif;} .lbl{width:35%;}</style>";
+	h = "<html><head><meta charset='utf-8'/>" + css + "</head><body>";
+	h = h + "<h1>Field Service Report — <span class='ar'>تقرير الزيارة الفنية</span></h1>";
+	// visit details
+	h = h + "<table>";
+	h = h + "<tr><td class='lbl'>Customer / <span class='ar'>العميل</span></td><td>" + thisapp.vst_html_escape(account) + "</td></tr>";
+	h = h + "<tr><td class='lbl'>Contract / <span class='ar'>العقد</span></td><td>" + thisapp.vst_html_escape(agreement) + "</td></tr>";
+	h = h + "<tr><td class='lbl'>Visit No / <span class='ar'>رقم الزيارة</span></td><td>" + thisapp.vst_html_escape(ifnull(v.Visit_No,"").toString()) + "</td></tr>";
+	h = h + "<tr><td class='lbl'>Date / <span class='ar'>التاريخ</span></td><td>" + v.Scheduled_Date.toString("dd-MMM-yyyy") + "</td></tr>";
+	h = h + "<tr><td class='lbl'>Engineer / <span class='ar'>المهندس</span></td><td>" + thisapp.vst_html_escape(ifnull(v.Assigned_Engineer,"").toString()) + "</td></tr>";
+	h = h + "<tr><td class='lbl'>Check In / <span class='ar'>وقت الوصول</span></td><td>" + check_in + "</td></tr>";
+	h = h + "<tr><td class='lbl'>Check Out / <span class='ar'>وقت الانصراف</span></td><td>" + check_out + "</td></tr>";
+	h = h + "<tr><td class='lbl'>Time on Site (min) / <span class='ar'>مدة الزيارة (دقيقة)</span></td><td>" + ifnull(v.Time_On_Site,"").toString() + "</td></tr>";
+	h = h + "</table>";
+	// requested tasks — one row per subform row
+	h = h + "<h2>Requested Tasks / <span class='ar'>المهام المطلوبة</span></h2><table>";
+	h = h + "<tr><th>Task / <span class='ar'>المهمة</span></th><th>Status / <span class='ar'>الحالة</span></th><th>Note / <span class='ar'>ملاحظة</span></th></tr>";
+	for each  t in v.Requested_Tasks
+	{
+		h = h + "<tr><td>" + thisapp.vst_html_escape(ifnull(t.Task,"").toString()) + "</td><td>" + thisapp.vst_html_escape(ifnull(t.Status,"").toString()) + "</td><td>" + thisapp.vst_html_escape(ifnull(t.Note,"").toString()) + "</td></tr>";
+	}
+	h = h + "</table>";
+	// checklist — one row per subform row
+	h = h + "<h2>Checklist / <span class='ar'>قائمة الفحص</span></h2><table>";
+	h = h + "<tr><th>Item / <span class='ar'>البند</span></th><th>Value / <span class='ar'>القيمة</span></th><th>Done / <span class='ar'>تم</span></th></tr>";
+	for each  r in v.Checklist
+	{
+		done_txt = "";
+		if(r.Done == true)
+		{
+			done_txt = "✔";
+		}
+		h = h + "<tr><td>" + thisapp.vst_html_escape(ifnull(r.Item,"").toString()) + "</td><td>" + thisapp.vst_html_escape(ifnull(r.Value,"").toString()) + "</td><td style='text-align:center'>" + done_txt + "</td></tr>";
+	}
+	h = h + "</table>";
+	// photos — one row per subform row (image rendering Not Verified)
+	h = h + "<h2>Photos / <span class='ar'>الصور</span></h2><table>";
+	h = h + "<tr><th>Photo / <span class='ar'>الصورة</span></th><th>Caption / <span class='ar'>الوصف</span></th></tr>";
+	for each  p in v.Photos
+	{
+		h = h + "<tr><td>" + ifnull(p.Photo,"").toString() + "</td><td>" + thisapp.vst_html_escape(ifnull(p.Caption,"").toString()) + "</td></tr>";
+	}
+	h = h + "</table>";
+	// sign-off
+	h = h + "<h2>Sign-off / <span class='ar'>التوقيعات</span></h2><table>";
+	h = h + "<tr><td class='lbl'>Remarks / <span class='ar'>ملاحظات</span></td><td>" + thisapp.vst_html_escape(ifnull(v.Remarks,"").toString()).replaceAll("\n","<br>") + "</td></tr>";
+	h = h + "<tr><td class='lbl'>Engineer Signature / <span class='ar'>توقيع المهندس</span></td><td>" + ifnull(v.Engineer_Signature,"").toString() + "</td></tr>";
+	h = h + "<tr><td class='lbl'>Customer Name / <span class='ar'>اسم العميل</span></td><td>" + thisapp.vst_html_escape(ifnull(v.Customer_Signatory_Name,"").toString()) + "</td></tr>";
+	h = h + "<tr><td class='lbl'>Customer Signature / <span class='ar'>توقيع العميل</span></td><td>" + ifnull(v.Customer_Signature,"").toString() + "</td></tr>";
+	h = h + "<tr><td class='lbl'>Signed At / <span class='ar'>تاريخ التوقيع</span></td><td>" + signed_at + "</td></tr>";
+	h = h + "</table></body></html>";
+	return h;
+}
