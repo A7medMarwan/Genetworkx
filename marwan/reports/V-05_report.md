@@ -1,8 +1,16 @@
 # Report — V-05 — Dispatch gate + completion → CRM
-Developer: Marwan · Date: 2026-11-16 · Status: Blocked (questions before building, as the task asks)
+Developer: Marwan · Date: 2026-11-16 · Status: Done (Review) — T3 blocked (crm_conn not authorized → Eid)
 
 ## Built
-(nothing yet)
+| Item | Type | Actual link name | Notes |
+|---|---|---|---|
+| vst_call_crm_function(fn_name, query) | function | `vst_call_crm_function` | API-key URL `…/crm/v7/functions/<fn>/actions/execute?auth_type=apikey&<query>` through connection `crm_agr_check_dispatch`; returns `details.output` or `ERROR: …` |
+| vst_dispatch_crm_check(visit_id, override_user_id) | function | `vst_dispatch_crm_check` | `agr_check_dispatch(CRM_Agreement_ID, override)` → Dispatch_Result; not ALLOWED… → changeStage **Scheduled** + Missing_Items + Remarks |
+| Dispatch After | Blueprint After | (vst_after_dispatch.dg) | no override |
+| Dispatch (Override) | Blueprint transition + After | (vst_after_dispatch_override.dg) | Scheduled → Dispatched, owners = Operations Managers; CRM user id by e-mail through `crm_conn` (scope Not Verified) |
+| vst_consume(visit_id) | function | `vst_consume` | `agr_consume_visit` once; OK / NO_BALANCE → CRM_Consumed = true; ERROR → false + Remarks |
+| Complete After / Customer_Sign_off After / schedule Auto_Close1 | consume calls | vst_after_complete.dg, vst_after_customer_sign_off.dg, vst_daily_schedule.dg | Complete_Pending_Sign_off After split out (vst_after_complete_pending.dg, no consume) |
+| Report + button | report `Completed - CRM not consumed` + action **Retry consume** | (vst_retry_consume.dg) | stage Completed and CRM Consumed = false |
 
 ## Deviations from the task
 (none yet)
@@ -10,10 +18,10 @@ Developer: Marwan · Date: 2026-11-16 · Status: Blocked (questions before build
 ## Tests
 | Test ID | Result | Note |
 |---|---|---|
-| V05-T1 Active contract, prepaid > 0 → Dispatch → ALLOWED | NOT RUN | |
-| V05-T2 Expired contract → refused with the CRM text | NOT RUN | |
-| V05-T3 Operations_Manager override → ALLOWED_OVERRIDE + billable | NOT RUN | |
-| V05-T4 Complete an On-demand visit → Prepaid −1 once | NOT RUN | |
+| V05-T1 Active contract, prepaid > 0 → Dispatch → ALLOWED | PASS | SA-0012 (prepaid set for the test — Gad's test agreement): Dispatch → Dispatch_Result ALLOWED, stays Dispatched (Marwan 2026-11-16) |
+| V05-T2 Expired contract → refused with the CRM text | PASS | SA-0011 (Terminated): Dispatch → back to Scheduled, Dispatch_Result = CRM BLOCKED text, Missing Items "Dispatch refused: …" (Marwan 2026-11-16) |
+| V05-T3 Operations_Manager override → ALLOWED_OVERRIDE + billable | NOT RUN — blocked | visit No 53 (SA-0011) → Dispatch Override → "One or more connections used in this transition are unauthorized" → `crm_conn` (Eid's Creator → CRM connection, used for the CRM user lookup) is **not authorized** → Eid. Also: no CRM user has role Operations_Manager yet (G-11). |
+| V05-T4 Complete an On-demand visit → Prepaid −1 once | PASS | SA-0012 Prepaid 2: On-demand visit → Complete → CRM_Consumed ✓, CRM Prepaid 2 → 1; `vst_consume` run again → `SKIP: already consumed`, Prepaid still 1 (Marwan 2026-11-16) |
 
 ## Questions / blockers (asked before building — task: "ask Eid / Claude for the exact call style")
 1. **Call style Creator → CRM function.** (2026-11-16: probe `test_v05_call_crm` written — `creator/src/field-visits/test_v05_call_crm.dg` — but **Marwan has no access to the Creator connection `crm_conn`** (scopes cannot be checked / added) → sent to Eid.) Proposal: CRM function REST API —
@@ -23,3 +31,23 @@ Developer: Marwan · Date: 2026-11-16 · Status: Blocked (questions before build
 3. **Override.** Who asks for it and how: a second transition **Dispatch (Override)** (owners = Operations Managers) that passes the current user's **CRM user id** (looked up by e-mail through `crm_conn`)? The CRM checks the role (`Dispatch_Override_Role`).
 4. **Billable flag.** Design §2 has no "Billable" field. Use `Dispatch_Result = ALLOWED_OVERRIDE` as the flag, or add a checkbox `Billable`?
 5. **Error log + retry button** (consume failure): design §2 has no error-log form in Creator. Proposal: a small form `CRM_Sync_Errors` (Visit, Operation, Response, Time) + a report action / button "Retry consume" on the visit when CRM_Consumed = false. OK?
+
+## Probe `test_v05_call_crm` v2 (2026-11-16, call style of Eid 14:16 / 14:28)
+| Step | Result |
+|---|---|
+| Save with `connection:"crm-agr_check_dispatch"` | "Connection crm-agr_check_dispatch does not exists" → the **link name** is `crm_agr_check_dispatch` ("-" → "_") — saved (Observed) |
+| Execute | **"Connection 'crm-agr_check_dispatch' is not authorized. Unable to execute the workflow. Authorize the connection to execute the workflow." Line 13** (Observed) → the connection exists but is **not authorized** → Eid (owner of the connection; Marwan has no access to Connections) |
+| Execute after Eid authorized the connection | `{"code":"success","details":{"output":"BLOCKED: agreement_id is empty","userMessage":["agr_check_dispatch: agreement_id is empty"],"output_type":"string",…},"message":"function executed successfully"}` → **the call works** (API-key URL `…/crm/v7/functions/agr_check_dispatch/actions/execute?auth_type=apikey` + connection; result in `details.output`), but the **form field `arguments` did not reach the function** (same family as M-07). Probe v3 tries 3 ways (query params, plain parameters map, `arguments` in the URL). |
+| Probe v3 (3 ways, run with the **Creator** row ID 5015998000000028053 by mistake) | A (query params) → `BLOCKED: agreement not found` + userMessage "agreement not found 5015998000000028053"; B (parameters map) → `agreement_id is empty`; C (`arguments` JSON in the URL) → `agreement not found 5015998000000028053`. → **A and C deliver the arguments, B does not** (Observed). The ID must be the **CRM** agreement ID (Service_Contracts.CRM_Agreement_ID), not the Creator row ID. Chosen style: **A** (plain query parameters). |
+| Probe v3 re-run with SA-0012's **CRM** agreement ID | A and C → `BLOCKED: Prepaid Visits = 0 and Allow On Credit is off` (Gad's real rule answered); B → `agreement_id is empty`. **Probe PASS — call style = API-key URL + query parameters (A), result in `details.output`** (Observed 2026-11-16). |
+
+## Deviations / notes
+- Complete and Complete_Pending_Sign_off now have **separate** After scripts (consume only when the visit is Completed: Complete, Customer_Sign_off, Auto_Close1). R1 logic unchanged.
+- Report action **Retry consume** = "Run a function" `vst_retry_consume` with `visit_id` = ID (no Deluge script on the action).
+- No error form (review answer 5): a failed consume leaves `CRM_Consumed` = false + a Remarks note; report **Completed - CRM not consumed** lists them.
+
+## Questions / blockers (open)
+6. **T3 / override:** `Dispatch (Override)` looks up the CRM user id through `crm_conn` → "connections … unauthorized" → Eid: authorize `crm_conn` with `ZohoCRM.users.READ`, or change `agr_check_dispatch` to accept the override user's e-mail (Gad's function). No CRM user has role Operations_Manager yet.
+
+## Test records kept
+SA-0012 Prepaid Visits changed for the tests (Gad's test agreement — now 1). Test visits on SA-0011 / SA-0012 (incl. No 53). Probe `test_v05_call_crm` — delete after Verified.

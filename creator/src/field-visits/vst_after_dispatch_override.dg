@@ -1,0 +1,20 @@
+// Task: V-05 | Author: Marwan | Status: UNTESTED
+// Blueprint Visit_Process — transition Dispatch (Override) (Scheduled → Dispatched, owners = Operations Managers) — After → Deluge script.
+// The CRM decides whether the user may override (Cfg_Settings Dispatch_Override_Role). We pass the current user's CRM id, found by e-mail
+// through crm_conn (Creator → CRM, Eid) — scope ZohoCRM.users.READ on crm_conn is Not Verified.
+crm_user_id = "";
+u_resp = invokeurl
+[
+	url :"https://www.zohoapis.com/crm/v6/users/search?email=" + encodeUrl(zoho.loginuserid)
+	type :GET
+	connection:"crm_conn"
+];
+if(u_resp != null && u_resp.get("users") != null && u_resp.get("users").size() > 0)
+{
+	crm_user_id = u_resp.get("users").get(0).get("id").toString();
+}
+else
+{
+	info "vst_after_dispatch_override: CRM user not found for " + zoho.loginuserid + " -> " + u_resp;
+}
+thisapp.vst_dispatch_crm_check(input.ID,crm_user_id);

@@ -1,0 +1,13 @@
+// Task: V-02 | Author: Marwan | Status: TESTED (2026-11-16, V-05 tests)
+// Blueprint Visit_Process — transition Complete_Pending_Sign_off — After → Deluge script.
+// Same R1 check as Complete (customer signature optional here); NO consume — the visit is not Completed yet
+// (consume happens at Customer_Sign_off or Auto_Close1).
+res = thisapp.vst_check_complete(input.ID);
+if(!res.startsWith("Ready to complete"))
+{
+	thisapp.vst_reopen_visit(input.ID,res);
+}
+else
+{
+	thisapp.vst_set_check_out(input.ID,"");
+}

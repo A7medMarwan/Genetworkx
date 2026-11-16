@@ -1,0 +1,44 @@
+string vst_consume(int visit_id)
+{
+// Task: V-05 | Author: Marwan | Status: TESTED (2026-11-16, V05-T1 / T2 / T4)
+// Function (Workflow → Functions). Called when a visit becomes Completed (After of Complete and Customer_Sign_off, the Auto_Close1 step
+// of the daily schedule) and by the report button "Retry consume". Calls CRM agr_consume_visit ONCE per visit (CRM_Consumed = true after).
+//   "OK: <balance>" / "NO_BALANCE" (nothing prepaid to consume — on credit / override / not On-demand) -> CRM_Consumed = true
+//   "ERROR: …" (CRM or call failure) -> CRM_Consumed stays false + note in Remarks (review 2026-11-16 answer 5: no error form)
+	v = Visits[ID == visit_id];
+	if(v.count() == 0)
+	{
+		return "ERROR: visit " + visit_id + " not found";
+	}
+	if(v.CRM_Consumed == true)
+	{
+		return "SKIP: already consumed";
+	}
+	agr = "";
+	if(v.Contract != null)
+	{
+		c = Service_Contracts[ID == v.Contract];
+		if(c.count() > 0)
+		{
+			agr = ifnull(c.CRM_Agreement_ID,"").toString().trim();
+		}
+	}
+	res = "";
+	if(agr == "")
+	{
+		res = "ERROR: the contract has no CRM agreement";
+	}
+	else
+	{
+		res = thisapp.vst_call_crm_function("agr_consume_visit","agreement_id=" + encodeUrl(agr));
+	}
+	if(res.startsWith("OK") || res == "NO_BALANCE")
+	{
+		v.CRM_Consumed = true;
+	}
+	else
+	{
+		v.Remarks = ifnull(v.Remarks,"") + "\nCRM consume failed on " + zoho.currenttime.toString("dd-MMM-yyyy HH:mm") + ": " + res + " (use Retry consume)";
+	}
+	return res;
+}
