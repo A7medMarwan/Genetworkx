@@ -1,0 +1,25 @@
+string standalone.agr_sync_to_creator_retry(String log_id)
+{
+// Task: V-03 | Author: Marwan | Status: TESTED (2026-11-16, V03-T2 / T3 / T4 + retry)
+// Retry entry for agr_sync_to_creator (Integration_Log Retry_Function = "agr_sync_to_creator_retry"); branch in shr_retry_dispatch.
+// Reads the row and runs the sync again for its Source_Record_ID WITH THE ROW'S OWN Idempotency_Key, so this row becomes Success
+// (or Failed + next retry). v1 called agr_sync_to_creator → new key → the retried row stayed "Retrying" (Observed 2026-11-16, row 43).
+clean_id = ifnull(log_id,"").trim();
+if(clean_id == "")
+{
+	return "ERROR: empty log_id";
+}
+row = zoho.crm.getRecordById("Integration_Log",clean_id.toLong());
+if(row == null || row.get("id") == null)
+{
+	return "ERROR: Integration_Log row not found " + clean_id;
+}
+src_module = ifnull(row.get("Source_Module"),"");
+src_id = ifnull(row.get("Source_Record_ID"),"").toString().trim();
+row_key = ifnull(row.get("Idempotency_Key"),"").toString().trim();
+if(src_module != "Service_Agreements" || src_id == "")
+{
+	return "ERROR: row " + clean_id + " is not a Service_Agreements row (" + src_module + " " + src_id + ")";
+}
+return standalone.agr_sync_to_creator_run(src_id,row_key);
+}

@@ -31,6 +31,7 @@ resp = zoho.crm.updateRecord("Service_Agreements",agreement_id.toLong(),upd);
 info "agr_set_expired: update -> " + resp;
 stop_result = standalone.agr_stop_recurring(agreement_id.toString());
 info "agr_set_expired: stop recurring -> " + stop_result;
+info "agr_set_expired: creator sync -> " + standalone.agr_sync_to_creator(agreement_id.toString()); // V-03 (Marwan): CRM -> Creator Service_Contracts
 before = Map();
 before.put("Contract_Status",status);
 after = Map();

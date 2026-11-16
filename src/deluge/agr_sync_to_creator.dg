@@ -1,0 +1,6 @@
+string standalone.agr_sync_to_creator(String agreement_id)
+{
+// Task: V-03 | Author: Marwan | Status: TESTED (2026-11-16, V03-T2 / T3 / T4 + retry)
+// CRM → Creator Service_Contracts sync. Called (one line each) by agr_activate, agr_end, agr_set_expired, agr_start_renewal — signature unchanged.
+return standalone.agr_sync_to_creator_run(agreement_id,"");
+}
