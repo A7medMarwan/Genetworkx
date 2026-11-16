@@ -305,3 +305,4 @@ Append-only. Format: date | decision | basis | evidence status | reversal path
 - 2026-11-15 17:00 (Eid): V-01 Ready (4) — rating set by Claude on Eid's instruction. | Eid | Decided
 - 2026-11-16 11:22 (Eid): Field Visits = **online only**; offline mode dropped (engineer must be online at the client site). Eid informs the client. V02-T7 dropped. | Eid | Decided
 - 2026-11-16 11:23 (Eid): Visits cancel / auto-close / missed reasons written to Remarks, no new field. | Eid | Decided
+- 2026-11-16 14:07 (Eid): Visits cancel reason optional (Remarks, no enforcement). V-05: Creator→CRM via CRM function REST call over crm_conn; Eid adds the execute scope. | Eid | Decided
