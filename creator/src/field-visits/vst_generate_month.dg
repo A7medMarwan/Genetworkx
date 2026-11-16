@@ -1,10 +1,10 @@
 string vst_generate_month(int year, int month)
 {
-// Task: V-04 | Author: Marwan | Status: TESTED (follow-up 2026-11-16)
+// Task: V-04 | Author: Marwan | Status: TESTED (fix 2026-11-16, Jan 2027 Daily test: Daily key = Weekdays_Daily; v1 TESTED T1..T5 + Under Renewal)
 // Function (Workflow → Functions). Monthly visit plan (design §4.2, BRD US-5.1 / UT-5.1).
 // For each Active or Under Renewal Service_Contracts row with Visit_Frequency Daily / 3x/Week / 2x/Week / Weekly: one Scheduled visit per matching weekday
 // of <year>-<month>, inside Start_Date / End_Date, skipping Holidays rows. Assigned = Primary Engineer, Backup = Secondary Engineer.
-// Weekdays come from Settings (cfg_get): Daily -> Working_Days, 3x/Week -> Weekdays_3x_Week, 2x/Week -> Weekdays_2x_Week, Weekly -> Weekdays_Weekly.
+// Weekdays come from Settings (cfg_get): Daily -> Weekdays_Daily, 3x/Week -> Weekdays_3x_Week, 2x/Week -> Weekdays_2x_Week, Weekly -> Weekdays_Weekly.
 // On-demand (or any other frequency) -> no plan. Idempotent: an existing visit of the same contract on the same date is never duplicated.
 // Weekday of a date = toString("EEE") -> Sun / Mon / … (Not Verified until V04-T1).
 // Returns a summary text.
@@ -34,7 +34,7 @@ string vst_generate_month(int year, int month)
 		key = "";
 		if(freq == "Daily")
 		{
-			key = "Working_Days";
+			key = "Weekdays_Daily"; // review 2026-11-16 15:05: keep Weekdays_Daily (Working_Days row was deleted by mistake)
 		}
 		else if(freq == "3x/Week")
 		{
