@@ -1,3 +1,5 @@
+string vst_check_complete(int visit_id)
+{
 // Task: V-02 | Author: Marwan | Status: TESTED (2026-11-16 V02-T1..T4 on visit No 3)
 // Function (Workflow → Functions). Completion check (task V-02 "Complete server check"):
 // - every Required checklist row Done; Number rows: a numeric Value inside the template's Min / Max (when set); Text rows: Value when Required
@@ -6,8 +8,6 @@
 // - Engineer Signature present
 // Returns "Missing: ..." | "Ready to complete - customer signature missing" | "Ready to complete".
 // Min / Max are read from the contract's template (by item name), not copied to the visit (no extra fields — design §2).
-string vst_check_complete(int visit_id)
-{
 	v = Visits[ID == visit_id];
 	if(v.count() == 0)
 	{
