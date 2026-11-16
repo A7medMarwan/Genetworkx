@@ -33,3 +33,9 @@ Developer: Marwan · Date: 2026-11-16 · Status: Done (Review)
 
 ## Test records kept
 Contract `TEST V04 3x` (CRM Agreement ID TEST-V04-1, now On-demand) + its 25 visits (13 in Oct, 12 in Nov 2026); Holidays row 17-Nov-2026 "TEST V04 holiday". Delete after Verified.
+
+## Follow-up 2026-11-16 (review `marwan/reviews/V-02-V05_review-2026-11-16.md` + Eid 14:31)
+| Item | Change | Test | Result |
+|---|---|---|---|
+| Under Renewal planned | `vst_generate_month`: `Service_Contracts[Contract_Status == "Active" \|\| Contract_Status == "Under Renewal"]` | contract set to Under Renewal (3x/Week) → generate a month with no visits yet → visits created on Sun / Tue / Thu | PASS (Marwan 2026-11-16) |
+| Duplicate Settings row | delete `Weekdays_Daily` (keep `Working_Days`, used by the code) | row gone | PASS (Marwan 2026-11-16) |

@@ -104,3 +104,10 @@ Contract `TEST V02 Contract` (CRM Agreement ID TEST-V02-1) and its test visits (
 
 ## Rework questions
 8. **For Eid (Marwan 2026-11-16: left to Eid).** **Cancel reason mandatory:** the Blueprint During "Update fields" has no per-field Mandatory option (Observed). Options: (a) During = **Open new form** — a tiny form `Visit_Cancellations` (Visit lookup + Reason, **mandatory** in that form); its On Success copies the reason into the visit Remarks (Remarks stays the record — Eid Q4) — one small form not in design §2, and "Open new form" blocking the stage until submit is Not Verified; (b) After script on Cancel / Cancel1: if Remarks is empty → changeStage back (weak: Remarks often already holds older notes, so a missing new reason is not detected); (c) accept Remarks as optional in the popup. Recommended (a). Without a decision Cancel stays as it is (reason not enforced).
+
+## Follow-up 2026-11-16 (review `marwan/reviews/V-02-V05_review-2026-11-16.md`)
+| Item | Change | Test | Result |
+|---|---|---|---|
+| C1 check-in location at Check In | `vst_compute_checks`: stage = Dispatched (old stage seen by On Success during the Check In popup) + Check_In_Location empty → take `input.Modified_Location`; Check_In During = Update fields (Travel Minutes) | Check In from the phone → Check_In_Location filled at that moment (before any edit in In Progress) | PASS (Marwan 2026-11-16) |
+| Q8 cancel reason | Eid 14:07 = (c): Remarks stays optional — nothing built | — | closed |
+Note C1: an edit by Ops on a **Dispatched** visit before the engineer's Check In would store the office location as Check-in (the field is still empty). Accepted risk for now; a fix would need to know the edit is the Check In popup (not possible — P3).
