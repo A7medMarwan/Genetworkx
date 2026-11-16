@@ -18,7 +18,7 @@ Status: **Approved design (Eid 2026-11-15 11:47: all §8 recommendations accepte
 **Conflicts (not resolved silently):** C1 checklist content — client 14 process items vs BRD 14 technical points. C2 consumption unit — BRD "hours" vs our Service Agreement balance in visits (Balance unit config exists). C3 BRD puts engineers on the CRM Account; the engineers work in Creator.
 
 ## 1. Platform facts that shape the design
-- Offline (Documented 2026-10-27): forms cached, offline submits sync later; **on load / on user input / mandatory / no-duplicate checks do NOT run offline** → every hard rule (checklist complete, photos, signatures) is checked **server-side when the status moves to Completed** (workflow on edit / Blueprint before-transition), not only in the form.
+- **Online only (Eid 2026-11-16): offline mode is dropped — the engineer must be online at the client site; Eid informs the client.** History: Offline (Documented 2026-10-27): forms cached, offline submits sync later; **on load / on user input / mandatory / no-duplicate checks do NOT run offline** → every hard rule (checklist complete, photos, signatures) is checked **server-side when the status moves to Completed** (workflow on edit / Blueprint before-transition), not only in the form.
 - Device GPS in a Creator mobile form: **Not Verified** (address geo-coordinates come from the typed address) → **SPIKE-V0 first** (go / no-go for check-in location + geofence).
 - Signature field in Creator mobile forms: confirmed by Eid (2026-10-27). Offline support for signature / image: Not Stated.
 - Feature radar (Creator): Enhanced Audit Trail with restore (F-CRE-003) → no custom audit form; formula result types (F-CRE-004); Deluge `throw` (F-CRE-001) for clean validation errors.
