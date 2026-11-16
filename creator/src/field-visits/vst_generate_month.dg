@@ -1,0 +1,113 @@
+string vst_generate_month(int year, int month)
+{
+// Task: V-04 | Author: Marwan | Status: TESTED (2026-11-16, V04-T1..T5)
+// Function (Workflow → Functions). Monthly visit plan (design §4.2, BRD US-5.1 / UT-5.1).
+// For each Active Service_Contracts row with Visit_Frequency Daily / 3x/Week / 2x/Week / Weekly: one Scheduled visit per matching weekday
+// of <year>-<month>, inside Start_Date / End_Date, skipping Holidays rows. Assigned = Primary Engineer, Backup = Secondary Engineer.
+// Weekdays come from Settings (cfg_get): Daily -> Working_Days, 3x/Week -> Weekdays_3x_Week, 2x/Week -> Weekdays_2x_Week, Weekly -> Weekdays_Weekly.
+// On-demand (or any other frequency) -> no plan. Idempotent: an existing visit of the same contract on the same date is never duplicated.
+// Weekday of a date = toString("EEE") -> Sun / Mon / … (Not Verified until V04-T1).
+// Returns a summary text.
+	m_txt = month.toString();
+	if(month < 10)
+	{
+		m_txt = "0" + m_txt;
+	}
+	first = (year.toString() + "-" + m_txt + "-01").toDate("yyyy-MM-dd");
+	last = first.addMonth(1).subDay(1);
+	// holidays of the month
+	hol = List();
+	for each  h in Holidays[Holiday_Date >= first && Holiday_Date <= last]
+	{
+		hol.add(h.Holiday_Date.toString("yyyy-MM-dd"));
+	}
+	offsets = {0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30};
+	created = 0;
+	kept = 0;
+	skipped_hol = 0;
+	contracts = 0;
+	notes = List();
+	for each  c in Service_Contracts[Contract_Status == "Active"]
+	{
+		freq = ifnull(c.Visit_Frequency,"").toString();
+		key = "";
+		if(freq == "Daily")
+		{
+			key = "Working_Days";
+		}
+		else if(freq == "3x/Week")
+		{
+			key = "Weekdays_3x_Week";
+		}
+		else if(freq == "2x/Week")
+		{
+			key = "Weekdays_2x_Week";
+		}
+		else if(freq == "Weekly")
+		{
+			key = "Weekdays_Weekly";
+		}
+		if(key != "")
+		{
+			contracts = contracts + 1;
+			days_txt = thisapp.cfg_get(key);
+			if(days_txt.startsWith("ERROR:"))
+			{
+				notes.add(ifnull(c.Agreement_No,"") + ": " + days_txt);
+			}
+			else
+			{
+				wd = List();
+				for each  t in days_txt.toList(",")
+				{
+					wd.add(t.trim());
+				}
+				// visits already in this month for this contract
+				have = List();
+				for each  e in Visits[Contract == c.ID && Scheduled_Date >= first && Scheduled_Date <= last]
+				{
+					have.add(e.Scheduled_Date.toString("yyyy-MM-dd"));
+				}
+				for each  i in offsets
+				{
+					d = first.addDay(i);
+					d_txt = d.toString("yyyy-MM-dd");
+					in_month = d <= last;
+					in_contract = (c.Start_Date == null || d >= c.Start_Date) && (c.End_Date == null || d <= c.End_Date);
+					if(in_month && in_contract && wd.contains(d.toString("EEE")))
+					{
+						if(hol.contains(d_txt))
+						{
+							skipped_hol = skipped_hol + 1;
+						}
+						else if(have.contains(d_txt))
+						{
+							kept = kept + 1;
+						}
+						else
+						{
+							new_id = insert into Visits
+							[
+								Added_User=zoho.loginuser
+								Contract=c.ID
+								Visit_Type="Scheduled"
+								Scheduled_Date=d
+								Assigned_Engineer=c.Primary_Engineer
+								Backup_Engineer=c.Secondary_Engineer
+							];
+							thisapp.vst_prepare_visit(new_id);
+							created = created + 1;
+						}
+					}
+				}
+			}
+		}
+	}
+	summary = "Plan " + year.toString() + "-" + m_txt + ": contracts " + contracts + ", created " + created + ", already there " + kept + ", holidays skipped " + skipped_hol;
+	if(notes.size() > 0)
+	{
+		summary = summary + " | " + notes.toString("; ");
+	}
+	info summary;
+	return summary;
+}

@@ -1,0 +1,14 @@
+// Task: V-04 | Author: Marwan | Status: UNTESTED
+// Custom schedule (Workflow → Schedules), Daily, Deluge script. Runs every day; acts only on the day of month = Settings Plan_Generate_Day
+// (no hardcoded day), then generates NEXT month's plan with vst_generate_month (idempotent, so a second run creates nothing).
+day_txt = thisapp.cfg_get("Plan_Generate_Day");
+if(day_txt.startsWith("ERROR:"))
+{
+	info "vst_plan_schedule: " + day_txt;
+}
+else if(zoho.currentdate.getDay() == day_txt.toLong())
+{
+	nm = zoho.currentdate.addMonth(1);
+	res = thisapp.vst_generate_month(nm.getYear(),nm.getMonth());
+	info "vst_plan_schedule: " + res;
+}
