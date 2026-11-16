@@ -1,7 +1,7 @@
-// Task: V-02 | Author: Marwan | Status: TESTED (rework R1 2026-11-16 — 2026-11-16 rework tests)
-// Blueprint Visit_Process — After → Deluge script of BOTH transitions Complete and Complete_Pending_Sign_off (same code).
-// R1 (review 2026-11-16): re-run the completion check; if something is missing now, back to In Progress (vst_reopen_visit) and no check-out.
-// Complete needs "Ready to complete"; Complete_Pending_Sign_off accepts both "Ready to complete…" results (customer signature optional there).
+// Task: V-02 + V-05 | Author: Marwan | Status: TESTED (2026-11-16, V-05 tests)
+// Blueprint Visit_Process — transition Complete — After → Deluge script.
+// R1: re-run the completion check; if something is missing now, back to In Progress (vst_reopen_visit) and no check-out.
+// V-05: the visit is Completed → consume one prepaid visit in CRM (once).
 res = thisapp.vst_check_complete(input.ID);
 if(!res.startsWith("Ready to complete"))
 {
@@ -10,4 +10,5 @@ if(!res.startsWith("Ready to complete"))
 else
 {
 	thisapp.vst_set_check_out(input.ID,"");
+	info "consume: " + thisapp.vst_consume(input.ID);
 }

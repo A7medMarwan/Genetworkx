@@ -1,4 +1,4 @@
-// Task: V-02 | Author: Marwan | Status: TESTED (rework R4 2026-11-16 — 2026-11-16 rework tests)
+// Task: V-02 + V-05 | Author: Marwan | Status: UNTESTED (V-05: consume after Auto_Close1; R4 TESTED)
 // Custom schedule (Workflow → Schedules), Daily, Deluge script.
 // 1. Missed: Scheduled / Dispatched visits whose Scheduled_Date is before today (no check-in by end of day) → transition link names Missed3 (from Scheduled) / Missed4 (from Dispatched) — re-created 2026-11-16, Creator added the numbers.
 // 2. Auto close: Pending Sign-off visits with Check_Out_Time + Auto_Close_Days <= now → transition link name Auto_Close1, reason in Remarks.
@@ -40,6 +40,7 @@ else
 		{
 			thisapp.blueprint.executeTransition("Visits","Visit_Process","Auto_Close1",v.ID);
 			v.Remarks = ifnull(v.Remarks,"") + "\nAuto-closed: no customer sign-off " + days + " day(s) after check-out (" + zoho.currenttime.toString("dd-MMM-yyyy HH:mm") + ").";
+			info "consume: " + thisapp.vst_consume(v.ID); // V-05: Completed by auto-close -> consume once (after the Remarks update, so its note is not overwritten)
 			moves = moves + 1;
 		}
 	}

@@ -39,3 +39,10 @@ Contract `TEST V04 3x` (CRM Agreement ID TEST-V04-1, now On-demand) + its 25 vis
 |---|---|---|---|
 | Under Renewal planned | `vst_generate_month`: `Service_Contracts[Contract_Status == "Active" \|\| Contract_Status == "Under Renewal"]` | contract set to Under Renewal (3x/Week) → generate a month with no visits yet → visits created on Sun / Tue / Thu | PASS (Marwan 2026-11-16) |
 | Duplicate Settings row | delete `Weekdays_Daily` (keep `Working_Days`, used by the code) | row gone | PASS (Marwan 2026-11-16) |
+
+## Fix 2026-11-16 (review `marwan/reviews/V-02-V04_followup-2026-11-16.md`)
+The follow-up deleted the **wrong** Settings row: `Working_Days` was removed and `Weekdays_Daily` kept (Observed by Claude via MCP) → Daily contracts would get "ERROR: Setting 'Working_Days' not found". Fix (Claude: keep the `Weekdays_*` naming): the Daily branch of `vst_generate_month` now reads **`Weekdays_Daily`**; no new Settings row.
+| Test | Result |
+|---|---|
+| Daily TEST contract → one month → visits Sun–Thu only | PASS | TEST V04 Daily (TEST-V04-2, Active, Daily, Jan 2027): `Plan 2027-01: contracts 3, created 26, already there 0, holidays skipped 0` = 21 (Sun–Thu of Jan 2027, Daily) + 5 (SA-0012 Weekly, Sundays 3 / 10 / 17 / 24 / 31); TEST V04 3x ends 31-Dec-2026 → 0. No "Setting not found" (Marwan 2026-11-16) |
+Test records added: contract `TEST V04 Daily` (TEST-V04-2) + its 21 visits (Jan 2027); 5 Jan-2027 visits on SA-0012. Delete after Verified.

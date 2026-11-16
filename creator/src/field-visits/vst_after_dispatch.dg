@@ -1,0 +1,3 @@
+// Task: V-05 | Author: Marwan | Status: TESTED (2026-11-16, V-05 tests)
+// Blueprint Visit_Process — transition Dispatch — After → Deluge script. CRM entitlement check (no override).
+thisapp.vst_dispatch_crm_check(input.ID,"");

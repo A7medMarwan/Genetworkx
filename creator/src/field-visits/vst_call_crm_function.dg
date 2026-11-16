@@ -1,0 +1,22 @@
+string vst_call_crm_function(string fn_name, string query)
+{
+// Task: V-05 | Author: Marwan | Status: TESTED (2026-11-16, V05-T1 / T2 / T4)
+// Function (Workflow → Functions). Calls a CRM function by its REST API URL with an API key (Eid 2026-11-16 14:16 / 14:28).
+// The key is added by the Creator connection crm_agr_check_dispatch (display name crm-agr_check_dispatch, service crm_fn_apikey, by Eid)
+// — never written in code, Settings or the repo. One connection serves agr_check_dispatch and agr_consume_visit (same key).
+// Probe test_v05_call_crm (Observed 2026-11-16): arguments must go in the URL query string (a parameters map does NOT reach the function);
+// the answer is details.output.
+// query = "name=value&name=value" (values already URL-encoded by the caller). Returns details.output, or "ERROR: <response>".
+	resp = invokeurl
+	[
+		url :"https://www.zohoapis.com/crm/v7/functions/" + fn_name + "/actions/execute?auth_type=apikey&" + query
+		type :POST
+		connection:"crm_agr_check_dispatch"
+	];
+	if(resp != null && resp.get("code") == "success" && resp.get("details") != null)
+	{
+		return ifnull(resp.get("details").get("output"),"").toString();
+	}
+	info "vst_call_crm_function " + fn_name + ": " + resp;
+	return "ERROR: " + ifnull(resp,"").toString();
+}
