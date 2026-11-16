@@ -1,6 +1,6 @@
 void vst_retry_consume(int visit_id)
 {
-// Task: V-05 | Author: Marwan | Status: UNTESTED
+// Task: V-05 | Author: Marwan | Status: TESTED (2026-11-16, V05-T7)
 // Function for the report button "Retry consume" (report "Completed - CRM not consumed": stage Completed and CRM Consumed = false).
 	info "retry consume: " + thisapp.vst_consume(visit_id);
 }
