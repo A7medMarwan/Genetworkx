@@ -51,3 +51,11 @@ Developer: Marwan · Date: 2026-11-16 · Status: Done (Review) — T3 blocked (c
 
 ## Test records kept
 SA-0012 Prepaid Visits changed for the tests (Gad's test agreement — now 1). Test visits on SA-0011 / SA-0012 (incl. No 53). Probe `test_v05_call_crm` — delete after Verified.
+
+## Rework 2026-11-16 (review `marwan/reviews/V-05_review-2026-11-16.md`)
+| Test | Steps | Result |
+|---|---|---|
+| T5 Pending sign-off → no consume; Customer_Sign_off → consume once | SA-0012 Prepaid set to 3; On-demand visit → Complete_Pending_Sign_off → Prepaid 3, CRM_Consumed false → customer signs → Customer_Sign_off → Prepaid 2, CRM_Consumed true | PASS (Marwan 2026-11-16) |
+| T6 Auto_Close1 → consume once, Remarks kept | Auto_Close_Days = 0; visit in Pending Sign-off → run vst_daily_schedule → Completed, Prepaid −1, CRM_Consumed true, Remarks has "Auto-closed…"; Auto_Close_Days back to 3 | PASS (Marwan 2026-11-16) |
+| T7 failure → report → Retry consume | visit on TEST V02 Contract (CRM Agreement ID "TEST-V02-1", not a CRM id) → Complete → CRM_Consumed false + "CRM consume failed" note → listed in "Completed - CRM not consumed" → contract CRM Agreement ID set to SA-0012's id → Retry consume → consumed once | Step 1 (visit No 3, 5015998000000023152): `vst_consume` → `ERROR: {"code":"INVALID_DATA",…,"message":"Unable to cast the 'TEXT' value into a 'Long' value because the input is in an invalid format"}` (CRM agr_consume_visit on "TEST-V02-1") — failure path reached (Observed). Then: CRM_Consumed false + Remarks note, listed in "Completed - CRM not consumed"; contract fixed → **Retry consume** → consumed once, gone from the report; re-run → SKIP; contract restored to TEST-V02-1 — PASS (Marwan 2026-11-16). |
+| T3 override | waits for Eid (crm_conn authorization + a test user in role Operations_Manager); if `users/search?email=` fails → `GET /crm/v6/users?type=ActiveUsers` + match e-mail (review item 2) | blocked |
