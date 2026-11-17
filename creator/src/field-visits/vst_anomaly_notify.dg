@@ -1,0 +1,58 @@
+// Task: V-07 | Author: Marwan | Status: TESTED (2026-11-17, V07-T1..T3)
+// Form workflow: Visit_Anomalies — Record event: Created — Form event: Successful form submission (On Success).
+// BRD US-5.4 / design §4.7:
+//   Needs_Billable_Parts = true → e-mail the CRM Account owner (owner e-mail via crm_conn — vst_crm_account_owner_email).
+//   Severity = Urgent → flag + Ops e-mail (Settings Ops_Notify_Emails, comma-separated — value from Eid). No Desk ticket now (Desk phase).
+// System notes start with "[SYS] " (review 2026-11-16 18:00: the customer report drops [SYS] lines).
+
+v = Visits[ID == input.Visit];
+c = Service_Contracts[ID == v.Contract];
+account = ifnull(c.Account_Name,"");
+subject_base = "Visit " + ifnull(v.Visit_No,"") + " — " + account + " — " + ifnull(input.Severity,"") + " anomaly";
+body = "<p>Visit: " + ifnull(v.Visit_No,"") + " (" + v.Scheduled_Date.toString("dd-MMM-yyyy") + ")<br>Customer: " + account + "<br>Severity: " + ifnull(input.Severity,"") + "<br>Needs billable parts: " + input.Needs_Billable_Parts + "</p><p>" + ifnull(input.Description,"").replaceAll("\n","<br>") + "</p>";
+notes = List();
+// 1. billable parts → CRM Account owner
+if(input.Needs_Billable_Parts == true)
+{
+	owner_mail = thisapp.vst_crm_account_owner_email(ifnull(c.CRM_Account_ID,""));
+	if(owner_mail.startsWith("ERROR:"))
+	{
+		notes.add("[SYS] Billable parts: Account owner not notified — " + owner_mail);
+	}
+	else
+	{
+		sendmail
+		[
+			from :zoho.adminuserid
+			to :owner_mail
+			subject :"Billable parts needed — " + subject_base
+			message :body
+		]
+		notes.add("[SYS] Billable parts: Account owner " + owner_mail + " notified on " + zoho.currenttime.toString("dd-MMM-yyyy HH:mm"));
+	}
+}
+// 2. urgent → Ops
+if(input.Severity == "Urgent")
+{
+	ops = thisapp.cfg_get("Ops_Notify_Emails");
+	if(ops.startsWith("ERROR:"))
+	{
+		notes.add("[SYS] Urgent: Ops not notified — " + ops);
+	}
+	else
+	{
+		sendmail
+		[
+			from :zoho.adminuserid
+			to :ops
+			subject :"URGENT — " + subject_base
+			message :body
+		]
+		notes.add("[SYS] Urgent: Ops notified (" + ops + ") on " + zoho.currenttime.toString("dd-MMM-yyyy HH:mm"));
+	}
+}
+// log in the visit's Remarks ([SYS] lines — no new field; the customer report drops [SYS] lines)
+if(notes.size() > 0)
+{
+	v.Remarks = ifnull(v.Remarks,"") + "\n" + notes.toString("\n");
+}

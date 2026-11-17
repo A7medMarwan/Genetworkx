@@ -1,0 +1,28 @@
+string vst_crm_account_owner_email(string crm_account_id)
+{
+// Task: V-07 | Author: Marwan | Status: TESTED (2026-11-17, V07-T2)
+// Function (Workflow → Functions). E-mail of the CRM Account owner, read through crm_conn (Creator → CRM, Eid; access fixed 2026-11-16 17:56).
+// GET /crm/v6/Accounts/{id}?fields=Owner → data[0].Owner.email (Owner returns name / id / email in CRM v6 — Not Verified here).
+// Returns the e-mail or "ERROR: …".
+	id = ifnull(crm_account_id,"").trim();
+	if(id == "")
+	{
+		return "ERROR: no CRM account id";
+	}
+	resp = invokeurl
+	[
+		url :"https://www.zohoapis.com/crm/v6/Accounts/" + id + "?fields=Owner"
+		type :GET
+		connection:"crm_conn"
+	];
+	if(resp != null && resp.get("data") != null && resp.get("data").size() > 0 && resp.get("data").get(0).get("Owner") != null)
+	{
+		mail = ifnull(resp.get("data").get(0).get("Owner").get("email"),"").toString().trim();
+		if(mail != "")
+		{
+			return mail;
+		}
+	}
+	info "vst_crm_account_owner_email " + id + ": " + resp;
+	return "ERROR: " + ifnull(resp,"").toString();
+}

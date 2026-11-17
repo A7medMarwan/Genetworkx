@@ -1,0 +1,17 @@
+// Task: V-07 | Author: Marwan | Status: TESTED (2026-11-17, V07-T1..T3)
+// Form workflow: Visit_Anomalies — Record event: Created or Edited — Form event: Validations on form submission (On Validate).
+// V07-T1: an anomaly needs at least one photo (BRD US-5.4 "anomaly from mobile with photos"). Server-side check on submit
+// (Field Visits is online only — Eid 2026-11-16 11:22, so On Validate is allowed). A subform cannot be marked mandatory per row count.
+photo_rows = 0;
+for each  p in input.Photos
+{
+	if(ifnull(p.Photo,"").toString() != "")
+	{
+		photo_rows = photo_rows + 1;
+	}
+}
+if(photo_rows == 0)
+{
+	alert "Add at least one photo of the anomaly. / أضف صورة واحدة على الأقل للمشكلة.";
+	cancel submit;
+}
