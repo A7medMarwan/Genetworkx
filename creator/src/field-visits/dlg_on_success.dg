@@ -1,0 +1,27 @@
+// Task: V-08 | Author: Marwan | Status: TESTED (2026-11-17, V08-T1..T3)
+// Form workflow: Daily_Logs — Record event: Created or Edited — Form event: Successful form submission (On Success). Never blocks a save.
+// Check-in = the log is created (time + device location once). Check-out = "Check Out" ticked (time + location once).
+// Location: Capture Location ON for Daily_Logs; On Success reads input.Added_Location / input.Modified_Location (Observed on Visits 2026-11-16).
+r = Daily_Logs[ID == input.ID];
+loc = "";
+if(input.Modified_Location != null)
+{
+	loc = input.Modified_Location.latitude.toString() + "," + input.Modified_Location.longitude.toString();
+}
+else if(input.Added_Location != null)
+{
+	loc = input.Added_Location.latitude.toString() + "," + input.Added_Location.longitude.toString();
+}
+if(r.Check_In_Time == null)
+{
+	r.Check_In_Time = zoho.currenttime;
+	r.Check_In_Location = loc;
+}
+if(input.Check_Out == true)
+{
+	if(r.Check_Out_Time == null)
+	{
+		r.Check_Out_Time = zoho.currenttime;
+		r.Check_Out_Location = loc;
+	}
+}
