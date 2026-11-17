@@ -76,3 +76,4 @@
 - **Draft (2026-11-12, Eid):** Closing Date of a Deal created by Lead conversion = conversion date + 30 days (Cfg_Settings `Lead_Convert_Closing_Days`); may change with the client.
 - **Draft (2026-11-12, G-11):** Loss_Competitor on a Renewal Deal closed by End Agreement = `None - not renewing`.
 - 2026-11-16 (Eid to inform, not a question): Field Visits app works **online only** — engineers need mobile data at the client site. | Status: Eid informs the client
+- 2026-11-17 (Review — Eid takes it to the client): Who receives Urgent field-visit anomaly e-mails (Creator Settings Ops_Notify_Emails)? Test value = Marwan. | Status: Review
