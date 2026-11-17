@@ -1,3 +1,4 @@
-// Task: V-05 | Author: Marwan | Status: TESTED (2026-11-16, V05-T5)
+// Task: V-05 + V-06 | Author: Marwan | Status: TESTED (2026-11-16 V05-T5; report line UNTESTED here — same function as V06-T1)
 // Blueprint Visit_Process — transition Customer_Sign_off (Pending Sign-off → Completed) — After → Deluge script.
 info "consume: " + thisapp.vst_consume(input.ID);
+info "report: " + thisapp.vst_send_report(input.ID); // V-06: bilingual PDF to the customer

@@ -1,27 +1,32 @@
-// Task: V-02 + V-05 | Author: Marwan | Status: TESTED (2026-11-16, V05-T6 consume after Auto_Close1; R4 TESTED)
+// Task: V-02 + V-05 + V-06 | Author: Marwan | Status: TESTED (v4 2026-11-17, V06-T3 auto close; no mixed && / || — see below)
 // Custom schedule (Workflow → Schedules), Daily, Deluge script.
 // 1. Missed: Scheduled / Dispatched visits whose Scheduled_Date is before today (no check-in by end of day) → transition link names Missed3 (from Scheduled) / Missed4 (from Dispatched) — re-created 2026-11-16, Creator added the numbers.
-// 2. Auto close: Pending Sign-off visits with Check_Out_Time + Auto_Close_Days <= now → transition link name Auto_Close1, reason in Remarks.
+// 2. Auto close: Pending Sign-off visits with Check_Out_Time + Auto_Close_Days <= now → transition link name Auto_Close1, reason in Remarks,
+//    Customer_Signatory_Name = "Auto-closed — not signed by customer" (Eid / review 2026-11-16 18:00), consume in CRM (V-05), report e-mail (V-06).
 // Max 50 blueprint statements per run (Documented) → stop at 45 and leave the rest for the next run.
+// v4 (Observed 2026-11-17): the code saved in Creator had LOST the parentheses of "a && (b || c)" → "a && b || c", i.e. every Dispatched visit
+// (also future ones) would be marked Missed. So: no mixed && / || at all — one query per stage, nested ifs.
+// System notes start with "[SYS] " (review 2026-11-16 18:00).
 max_moves = 45;
 moves = 0;
 today = zoho.currentdate;
-// 1. Missed
-// R4 (review 2026-11-16): filter by stage in the query — the list must not grow with every past visit
-for each  v in Visits[Scheduled_Date < today && (Blueprint.Current_Stage == "Scheduled" || Blueprint.Current_Stage == "Dispatched")]
+// 1a. Missed — Scheduled
+for each  v in Visits[Scheduled_Date < today && Blueprint.Current_Stage == "Scheduled"]
 {
-	stage = ifnull(v.Blueprint.Current_Stage,"").toString();
-	if(moves < max_moves && (stage == "Scheduled" || stage == "Dispatched"))
+	if(moves < max_moves)
 	{
-		if(stage == "Scheduled")
-		{
-			thisapp.blueprint.executeTransition("Visits","Visit_Process","Missed3",v.ID);
-		}
-		else
-		{
-			thisapp.blueprint.executeTransition("Visits","Visit_Process","Missed4",v.ID);
-		}
-		v.Remarks = ifnull(v.Remarks,"") + "\nMissed: no check-in on " + v.Scheduled_Date.toString("dd-MMM-yyyy") + ".";
+		thisapp.blueprint.executeTransition("Visits","Visit_Process","Missed3",v.ID);
+		v.Remarks = ifnull(v.Remarks,"") + "\n[SYS] Missed: no check-in on " + v.Scheduled_Date.toString("dd-MMM-yyyy") + ".";
+		moves = moves + 1;
+	}
+}
+// 1b. Missed — Dispatched
+for each  v in Visits[Scheduled_Date < today && Blueprint.Current_Stage == "Dispatched"]
+{
+	if(moves < max_moves)
+	{
+		thisapp.blueprint.executeTransition("Visits","Visit_Process","Missed4",v.ID);
+		v.Remarks = ifnull(v.Remarks,"") + "\n[SYS] Missed: no check-in on " + v.Scheduled_Date.toString("dd-MMM-yyyy") + ".";
 		moves = moves + 1;
 	}
 }
@@ -36,12 +41,21 @@ else
 	days = days_txt.toLong();
 	for each  v in Visits[Blueprint.Current_Stage == "Pending Sign-off"]
 	{
-		if(moves < max_moves && v.Check_Out_Time != null && v.Check_Out_Time.addDay(days) <= zoho.currenttime)
+		if(moves < max_moves)
 		{
-			thisapp.blueprint.executeTransition("Visits","Visit_Process","Auto_Close1",v.ID);
-			v.Remarks = ifnull(v.Remarks,"") + "\nAuto-closed: no customer sign-off " + days + " day(s) after check-out (" + zoho.currenttime.toString("dd-MMM-yyyy HH:mm") + ").";
-			info "consume: " + thisapp.vst_consume(v.ID); // V-05: Completed by auto-close -> consume once (after the Remarks update, so its note is not overwritten)
-			moves = moves + 1;
+			if(v.Check_Out_Time != null)
+			{
+				if(v.Check_Out_Time.addDay(days) <= zoho.currenttime)
+				{
+					thisapp.blueprint.executeTransition("Visits","Visit_Process","Auto_Close1",v.ID);
+					v.Customer_Signatory_Name = "Auto-closed — not signed by customer / أُغلقت تلقائياً — لم يوقّع العميل";
+					v.Remarks = ifnull(v.Remarks,"") + "\n[SYS] Auto-closed: no customer sign-off " + days + " day(s) after check-out (" + zoho.currenttime.toString("dd-MMM-yyyy HH:mm") + ").";
+					// consume + report AFTER the record updates above, so their own [SYS] notes are not overwritten
+					info "consume: " + thisapp.vst_consume(v.ID);
+					info "report: " + thisapp.vst_send_report(v.ID);
+					moves = moves + 1;
+				}
+			}
 		}
 	}
 }
