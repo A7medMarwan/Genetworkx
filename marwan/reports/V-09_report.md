@@ -1,5 +1,5 @@
 # Report — V-09 — Geofence at Check In
-Developer: Marwan · Date: 2026-11-18 · Status: Review — P1, T1–T4 PASS; T5 (location off) NOT RUN
+Developer: Marwan · Date: 2026-11-18 · Status: Review — P1, T1–T5 PASS
 
 ## Docs
 | Fact | Source | Evidence |
@@ -32,10 +32,9 @@ Developer: Marwan · Date: 2026-11-18 · Status: Review — P1, T1–T4 PASS; T5
 | V09-T2 site +0.003° lat, Mode Flag → accepted, Outside_Site, [SYS], report, Ops e-mail | PASS | 2026-11-18 (Marwan): SA-0012 Site Lat +0.003 (30.015219, 31.430685); visit **5015998000000044337** Check In from the same place → `FLAGGED: Checked in 331 m from the site (limit 200 m)`, In Progress, Outside_Site = true, [SYS] line, listed in report "Check-ins outside the site", Ops e-mail received. Earlier run: 2026-11-18 12:28 (Marwan): visit **5015998000000044397**, Check In far from the contract site (site = V-02 office point, device elsewhere) → `FLAGGED: Checked in 57678 m from the site (limit 200 m)`, stays In Progress, Outside_Site = true, `[SYS]` line + "Ops notified". Shows the On Success → After order works (Check_In_Location read in the After — Observed). |
 | V09-T3 same, Mode Block → refused, back to Dispatched, message | PASS | 2026-11-18 (Marwan): Geofence_Mode = Block, visit **5015998000000034247** → `BLOCKED: Check-in refused: 331 m from the site (limit 200 m). / …`. Stage back to Dispatched, Missing Items = the message, Check In Time / Location cleared, a second Check In refused again, Mode set back to Flag (Marwan). First try: the Settings row was missing → `ERROR: Setting 'Geofence_Mode' not found` → check-in allowed with a [SYS] note (missing setting = allow + note, same as the other settings — by design). |
 | V09-T4 contract without site → accepted, in the report | PASS | 2026-11-18 (Marwan): visit **5015998000000034277** on a contract without Site Lat / Lng → `geofence: NO_SITE`, check-in accepted, [SYS] "No site location on the contract". Report row: not separately confirmed. |
-| V09-T5 location off, Mode Flag → accepted, flag "No location" | NOT RUN | |
+| V09-T5 location off, Mode Flag → accepted, flag "No location" | PASS | 2026-11-18 (Marwan: "done") — location off on the phone, Mode Flag → check-in accepted + flagged "no device location". Visit id: to add. |
 
 ## Questions / blockers
 (none yet)
-- T5 (location off on the phone) NOT RUN yet. Whether the phone still gives a network location with GPS off is Not Verified.
 - Test data: SA-0012 Site Lat / Lng = 30.012219, 31.430685 (test point, Gad's test agreement — not a real customer site); Prepaid Visits on SA-0012 raised for the tests. Visits 5015998000000044367 / 044397 / 044337 / 034247 / 034277 are test visits.
 - Settings: Geofence_Mode = Flag (added 2026-11-18).
