@@ -1,0 +1,118 @@
+string trs_seed_config()
+{
+	// Task: TR-01 | Author: Marwan | Status: TESTED (2026-11-18, seed v1 + v2 run) (v2 2026-11-18: + Currency_ID_USD, Base_Currency, Currency_Words_EGP, Books_Key_Field)
+	// Function (Workflow → Functions) in Treasury. One-time seed, safe to run again (adds only what is missing, never changes a value).
+	// 1. Settings rows of TR-01 (Draft values as the task says). Alert e-mails = the user who runs it (test inbox until Eid gives the real ones).
+	// 2. GL_Accounts keys only (Books account = empty until TEST / real accounts are picked).
+	// 3. Journal_Rules = exactly the Draft rows of creator/TREASURY_JOURNAL_RULES_DRAFT.md (Claude 2026-11-18). LG_FORFEIT has no row (accountant).
+	//    Account_Source / Amount_Field written as in the draft; "GL:<Debit_Account of the cheque>" and "Extensions.Fee" are resolved by TR-05 / TR-03.
+	out = List();
+	// 1. Settings
+	sets = List();
+	sets.add("Books_Org_ID~~944873589~~GNETWORX Books org (Eid 2026-11-18 14:40)");
+	sets.add("Books_Connection~~zoho_oauth_connection~~Books connection (Eid 2026-11-18). Documentation only: invokeurl needs the connection name as a literal in code (lesson).");
+	sets.add("LG_Alert_Days~~30,15,7~~Draft — BRD US-10.5, client to confirm");
+	sets.add("Due_Alert_Days~~3,1~~Draft — Eid's app");
+	sets.add("Receivable_Payment_By~~Treasury~~Draft — Q6 open (Treasury / Books)");
+	sets.add("Alert_Emails_LG~~" + zoho.loginuserid + "~~TEST inbox — real addresses from Eid");
+	sets.add("Alert_Emails_Due~~" + zoho.loginuserid + "~~TEST inbox — real addresses from Eid");
+	// v2 (TR-00 review 2026-11-18 15:50 + P6)
+	sets.add("Currency_ID_USD~~1557917000000000097~~Books USD currency_id (Observed TR00-P2)");
+	sets.add("Base_Currency~~EGP~~Books base currency (Observed TR00-P2) — no currency_id sent for it");
+	sets.add("Currency_Words_EGP~~جنيه مصري|قرش~~Draft — accountant confirms (main|sub-unit)");
+	sets.add("Books_Key_Field~~cf_creator_key~~Books Manual Journals custom field holding the Creator key (TR00-P6)");
+	added = 0;
+	for each  s in sets
+	{
+		p = s.toList("~~"); // "~~" because Currency_Words values contain "|" (and "^" could be read as a regex anchor)
+		if(Settings[Key == p.get(0)].count() == 0)
+		{
+			insert into Settings
+			[
+				Added_User=zoho.loginuser
+				Key=p.get(0)
+				Value=p.get(1)
+				Description=p.get(2)
+			];
+			added = added + 1;
+		}
+	}
+	out.add("Settings added " + added);
+	// 2. GL_Accounts keys
+	gls = List();
+	gls.add("NOTES_RECEIVABLE~~أوراق القبض");
+	gls.add("NOTES_PAYABLE~~أوراق الدفع");
+	gls.add("CHEQUES_UNDER_COLLECTION~~شيكات تحت التحصيل");
+	gls.add("BANK_FEES~~مصروفات بنكية");
+	gls.add("VENDOR_ADVANCES~~دفعات مقدمة موردين");
+	gls.add("ACCOUNTS_RECEIVABLE~~Accounts Receivable");
+	gls.add("ACCOUNTS_PAYABLE~~Accounts Payable");
+	added = 0;
+	for each  g in gls
+	{
+		p = g.toList("~~");
+		if(GL_Accounts[Key == p.get(0)].count() == 0)
+		{
+			insert into GL_Accounts
+			[
+				Added_User=zoho.loginuser
+				Key=p.get(0)
+				Description=p.get(1)
+			];
+			added = added + 1;
+		}
+	}
+	out.add("GL keys added " + added);
+	// 3. Journal_Rules (Event~~Line~~Dr/Cr~~Account_Source~~Amount_Field~~Note) — "~~" separator: "|" may be read as a regex by toList (Not Verified)
+	rules = List();
+	rules.add("LG_ISSUE~~1~~Dr~~BANK:LG_Cash_Cover_Account~~Cash_Margin_Amount~~L/G Draft→Open");
+	rules.add("LG_ISSUE~~2~~Dr~~BANK:LG_Expense_Account~~Commission_Fees~~L/G Draft→Open");
+	rules.add("LG_ISSUE~~3~~Cr~~BANK:Books_Bank_Account_ID~~Bank_Debit_Amount~~= margin + fees, computed (L/G Draft→Open, Bank credit Amount)");
+	rules.add("LG_EXTEND_FEE~~1~~Dr~~BANK:LG_Expense_Account~~Extensions.Fee~~per extension row");
+	rules.add("LG_EXTEND_FEE~~2~~Cr~~BANK:Books_Bank_Account_ID~~Extensions.Fee~~per extension row");
+	rules.add("LG_RELEASE~~1~~Dr~~BANK:Books_Bank_Account_ID~~Cash_Margin_Amount~~.ds credits bank (credit − expenses) — accountant");
+	rules.add("LG_RELEASE~~2~~Cr~~BANK:LG_Cash_Cover_Account~~Cash_Margin_Amount~~L/G Open→Close");
+	rules.add("LOAN_RECEIVE~~1~~Dr~~BANK:Books_Bank_Account_ID~~Amount~~Loan Draft→Received");
+	rules.add("LOAN_RECEIVE~~2~~Cr~~BANK:Loan_Liability_Account~~Amount~~Loan Draft→Received");
+	rules.add("INSTALLMENT_PAY~~1~~Dr~~BANK:Loan_Liability_Account~~Principal~~Installment Draft→Paid");
+	rules.add("INSTALLMENT_PAY~~2~~Dr~~BANK:Interest_Account~~Interest~~Installment Draft→Paid");
+	rules.add("INSTALLMENT_PAY~~3~~Cr~~BANK:Books_Bank_Account_ID~~Total~~Installment Draft→Paid");
+	rules.add("CHQ_PAY_ISSUE_OTHER~~1~~Dr~~GL:<Debit_Account of the cheque>~~Amount~~Payment Other (CreateJournal) — account from the cheque, TR-05");
+	rules.add("CHQ_PAY_ISSUE_OTHER~~2~~Cr~~GL:NOTES_PAYABLE~~Amount~~Inferred: credit side = NOTES_PAYABLE");
+	rules.add("CHQ_PAY_CLEAR~~1~~Dr~~GL:NOTES_PAYABLE~~Amount~~Used cheque Pay The Bank");
+	rules.add("CHQ_PAY_CLEAR~~2~~Cr~~BANK:Books_Bank_Account_ID~~Amount~~Used cheque Pay The Bank");
+	rules.add("CHQ_REC_DEPOSIT~~1~~Dr~~GL:CHEQUES_UNDER_COLLECTION~~Amount~~Wallet Bank Deposit / Carrier");
+	rules.add("CHQ_REC_DEPOSIT~~2~~Cr~~GL:NOTES_RECEIVABLE~~Amount~~Wallet Bank Deposit / Carrier");
+	rules.add("CHQ_REC_COLLECT~~1~~Dr~~BANK:Books_Bank_Account_ID~~Amount~~Under Collection → Collected (USD: TR00-P2 currency method)");
+	rules.add("CHQ_REC_COLLECT~~2~~Cr~~GL:CHEQUES_UNDER_COLLECTION~~Amount~~Under Collection → Collected");
+	rules.add("CHQ_REC_BANK_FEE~~1~~Dr~~GL:BANK_FEES~~Bank_Fee~~Collected → Collected With Expense");
+	rules.add("CHQ_REC_BANK_FEE~~2~~Cr~~BANK:Books_Bank_Account_ID~~Bank_Fee~~Collected → Collected With Expense");
+	rules.add("CHQ_REC_RETURN~~1~~Dr~~GL:NOTES_RECEIVABLE~~Amount~~Rejected → Returned (+ Books payment deleted — Eid 2026-11-18 16:31, API has no un-apply)");
+	rules.add("CHQ_REC_RETURN~~2~~Cr~~GL:CHEQUES_UNDER_COLLECTION~~Amount~~Rejected → Returned");
+	added = 0;
+	for each  rl in rules
+	{
+		p = rl.toList("~~");
+		ev = p.get(0);
+		ln = p.get(1).toLong();
+		if(Journal_Rules[Event == ev && Line_No == ln].count() == 0)
+		{
+			insert into Journal_Rules
+			[
+				Added_User=zoho.loginuser
+				Event=ev
+				Line_No=ln
+				Dr_or_Cr=p.get(2)
+				Account_Source=p.get(3)
+				Amount_Field=p.get(4)
+				Active=true
+				Note="Draft (Eid's app, Claude 2026-11-18) — " + p.get(5)
+			];
+			added = added + 1;
+		}
+	}
+	out.add("Journal rules added " + added + " of " + rules.size());
+	res = out.toString(" | ");
+	info res;
+	return res;
+}

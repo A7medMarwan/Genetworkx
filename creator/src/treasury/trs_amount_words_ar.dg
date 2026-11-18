@@ -1,0 +1,27 @@
+string trs_amount_words_ar(float amount, string currency_code)
+{
+	// Task: TR-01 | Author: Marwan | Status: UNTESTED (2026-11-18)
+	// Function (Workflow → Functions) in Treasury. Arabic amount in words for cheques (TR00-P5: toWords("ar") has no currency words and reads
+	// .50 as "فاصل خمسة", not piasters). = whole part toWords("ar") + main word + [" و " + piasters toWords("ar") + sub-unit word].
+	// Words from Settings Currency_Words_<code> = "<main>|<sub>" (EGP = جنيه مصري|قرش — Draft, accountant confirms). Returns text or "ERROR: …".
+	words = thisapp.cfg_get("Currency_Words_" + ifnull(currency_code,"").trim());
+	if(words.startsWith("ERROR:"))
+	{
+		return words;
+	}
+	pos = words.indexOf("|"); // indexOf / subString, not toList("|") — "|" may be read as a regex (Not Verified)
+	if(pos <= 0)
+	{
+		return "ERROR: Currency_Words_" + currency_code + " must be '<main>|<sub>'";
+	}
+	whole = amount.floor().toLong(); // floor: toLong alone may round — Not Verified
+	cents = ((amount - whole) * 100).round(0).toLong();
+	main_w = words.subString(0,pos).trim();
+	sub_w = words.subString(pos + 1).trim();
+	txt = whole.toWords("ar") + " " + main_w;
+	if(cents > 0)
+	{
+		txt = txt + " و " + cents.toWords("ar") + " " + sub_w;
+	}
+	return txt;
+}

@@ -1,0 +1,248 @@
+string trs_post_journal(string form, int record_id, string event)
+{
+	// Task: TR-01 | Author: Marwan | Status: TESTED (2026-11-18, TR01-T1..T5) — v2 2026-11-18: TR-00 review + P6)
+	// Function (Workflow → Functions) in Treasury. THE ONLY place that posts journals to Books (design §4).
+	// key = <event>-<record_id>. Steps:
+	// (1) Journal_Log row with Success + Books_Journal_ID for the key → SKIP, no Books call (normal path).
+	// (2) Settings + source values + active rules of the event (Line_No order) → accounts (trs_resolve_account) + amounts (0 lines dropped).
+	// (3) debit total = credit total, else Failed, no Books call.
+	// (4) ONLY when a Journal_Log row already exists without a Books ID (earlier attempt failed / timed out): search Books by the Creator key
+	//     custom field (TR00-P6: GET /journals?cf_creator_key=<key> → hit 1 / miss 0) → found → store its ID, SKIP.
+	// (5) Journal_Log row written BEFORE the Books call (so a timeout leaves a row without Books ID → step 4 next time).
+	// (6) POST /journals with custom_fields [{api_name = Settings Books_Key_Field, value = key}]; reference_number left free for the accountant
+	//     (Eid 2026-11-18 15:51). Currency ≠ Settings Base_Currency → currency_id from Settings Currency_ID_<code> + exchange_rate; Books computes
+	//     bcy_amount (TR00-P2) — no conversion here.
+	// (7) Journal_Log updated (Status, Books_Journal_ID, Attempts, Error, Posted_On).
+	// Returns "OK: <journal id>" / "SKIP: already posted (<id>)" / "ERROR: …". Connection name is a literal (lesson). No mixed && / ||.
+	key = event + "-" + record_id;
+	lg = Journal_Log[Idempotency_Key == key];
+	had_row = false;
+	if(lg.count() > 0)
+	{
+		had_row = true;
+		if(lg.Status == "Success")
+		{
+			if(ifnull(lg.Books_Journal_ID,"") != "")
+			{
+				return "SKIP: already posted (" + lg.Books_Journal_ID + ")";
+			}
+		}
+	}
+	base = "https://www.zohoapis.com/books/v3/";
+	err = "";
+	jid = "";
+	note = "";
+	lines = List();
+	dr_total = 0.0;
+	cr_total = 0.0;
+	cur = "";
+	rate = 0.0;
+	org = thisapp.cfg_get("Books_Org_ID");
+	key_field = thisapp.cfg_get("Books_Key_Field");
+	base_cur = thisapp.cfg_get("Base_Currency");
+	if(org.startsWith("ERROR:"))
+	{
+		err = org;
+	}
+	else if(key_field.startsWith("ERROR:"))
+	{
+		err = key_field;
+	}
+	else if(base_cur.startsWith("ERROR:"))
+	{
+		err = base_cur;
+	}
+	// 2. source values + rules
+	if(err == "")
+	{
+		src = thisapp.trs_source_values(form,record_id);
+		if(src.get("ERROR") != null)
+		{
+			err = "ERROR: " + src.get("ERROR");
+		}
+		else
+		{
+			cur = ifnull(src.get("Currency"),"").toString().trim();
+			rate = ifnull(src.get("Exchange_Rate"),0).toDecimal();
+			rules = Journal_Rules[Event == event && Active == true] sort by Line_No;
+			if(rules.count() == 0)
+			{
+				err = "ERROR: no active journal rule for event " + event;
+			}
+			for each  ru in rules
+			{
+				if(err == "")
+				{
+					acc = thisapp.trs_resolve_account(ru.Account_Source,src);
+					if(acc.startsWith("ERROR:"))
+					{
+						err = acc + " (" + event + " line " + ru.Line_No + ")";
+					}
+					else
+					{
+						raw = src.get(ru.Amount_Field);
+						if(raw == null)
+						{
+							err = "ERROR: amount field " + ru.Amount_Field + " is not on " + form + " (" + event + " line " + ru.Line_No + ")";
+						}
+						else
+						{
+							amt = raw.toDecimal().round(2);
+							if(amt > 0)
+							{
+								ln = Map();
+								ln.put("account_id",acc);
+								ln.put("amount",amt);
+								ln.put("description",event + " — " + form + " " + record_id);
+								if(ru.Dr_or_Cr == "Dr")
+								{
+									ln.put("debit_or_credit","debit");
+									dr_total = dr_total + amt;
+								}
+								else
+								{
+									ln.put("debit_or_credit","credit");
+									cr_total = cr_total + amt;
+								}
+								lines.add(ln);
+							}
+						}
+					}
+				}
+			}
+		}
+	}
+	// 3. balance
+	if(err == "")
+	{
+		if(lines.size() == 0)
+		{
+			err = "ERROR: all amounts are 0 — nothing to post";
+		}
+		else if(dr_total.round(2) != cr_total.round(2))
+		{
+			err = "ERROR: not balanced — debit " + dr_total + " / credit " + cr_total + " (" + event + ")";
+		}
+	}
+	// currency (from Settings — no Books call)
+	cur_id = "";
+	if(err == "")
+	{
+		if(cur != "")
+		{
+			if(cur != base_cur)
+			{
+				cur_id = thisapp.cfg_get("Currency_ID_" + cur);
+				if(cur_id.startsWith("ERROR:"))
+				{
+					err = cur_id;
+				}
+				else if(rate <= 0)
+				{
+					err = "ERROR: exchange rate missing for " + cur;
+				}
+			}
+		}
+	}
+	// 4. retry only: already in Books?
+	if(err == "")
+	{
+		if(had_row)
+		{
+			rs = invokeurl
+			[
+				url :base + "journals?organization_id=" + org + "&" + key_field + "=" + encodeUrl(key)
+				type :GET
+				connection:"zoho_oauth_connection"
+			];
+			if(rs.get("code") == 0)
+			{
+				if(rs.get("journals").size() > 0)
+				{
+					jid = rs.get("journals").get(0).get("journal_id").toString();
+					note = "found in Books by " + key_field;
+				}
+			}
+			else
+			{
+				err = "ERROR: Books search failed — " + rs.get("message");
+			}
+		}
+	}
+	// 5. log row before the call
+	if(!had_row)
+	{
+		insert into Journal_Log
+		[
+			Added_User=zoho.loginuser
+			Source_Form=form
+			Source_ID=record_id.toString()
+			Event=event
+			Idempotency_Key=key
+			Status="Failed"
+			Attempts=0
+			Error="posting started"
+		];
+		lg = Journal_Log[Idempotency_Key == key];
+	}
+	// 6. post
+	if(err == "")
+	{
+		if(jid == "")
+		{
+			cf = Map();
+			cf.put("api_name",key_field);
+			cf.put("value",key);
+			cfs = List();
+			cfs.add(cf);
+			body = Map();
+			body.put("journal_date",zoho.currentdate.toString("yyyy-MM-dd"));
+			body.put("notes","Treasury " + event + " — " + form + " " + record_id);
+			body.put("line_items",lines);
+			body.put("custom_fields",cfs);
+			if(cur_id != "")
+			{
+				body.put("currency_id",cur_id);
+				body.put("exchange_rate",rate);
+			}
+			rp = invokeurl
+			[
+				url :base + "journals?organization_id=" + org
+				type :POST
+				parameters:body.toString()
+				headers:{"Content-Type":"application/json"}
+				connection:"zoho_oauth_connection"
+			];
+			if(rp.get("code") == 0)
+			{
+				jid = rp.get("journal").get("journal_id").toString();
+			}
+			else
+			{
+				err = "ERROR: Books " + rp.get("code") + " — " + rp.get("message");
+			}
+		}
+	}
+	// 7. log
+	if(err == "")
+	{
+		lg.Status = "Success";
+	}
+	else
+	{
+		lg.Status = "Failed";
+	}
+	lg.Books_Journal_ID = jid;
+	lg.Attempts = ifnull(lg.Attempts,0) + 1;
+	lg.Error = err;
+	lg.Posted_On = zoho.currenttime;
+	if(err != "")
+	{
+		return err;
+	}
+	if(note != "")
+	{
+		return "SKIP: already posted (" + jid + ", " + note + ")";
+	}
+	return "OK: " + jid;
+}
