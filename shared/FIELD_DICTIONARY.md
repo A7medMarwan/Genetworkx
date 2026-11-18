@@ -215,7 +215,17 @@ SO lines: List Price = quote line **Selling_Unit_Price**, Quantity = customer Qt
 | Award Date | Award_Date | Date | | | Award |
 Subform **GoNoGo**: Criterion (Lookup → Cfg_GoNoGo_Criteria, Req) · Weight % (Percent, RO, from criterion) · Score (Integer 0–100, Req).
 Subform **Compliance_Matrix**: Clause No (Single Line 20, Req) · Required Spec (Multi-line Small, Req) · Compliance Status (Pick List Compliant · Non-Compliant · Alternative, Req) · Proposed Alternative (Multi-line Small) · Datasheet (File Upload, Req).
-Bank-guarantee fields: G-08 (after the Creator .ds).
+Bank-guarantee fields (G-08 — Marwan, Claude 2026-11-18; section **Bank Guarantees**, read-only, written by functions only — UX §6):
+| Label | API name | Type | Rules | Req | Section |
+|---|---|---|---|---|---|
+| Bid Bond ID | Creator_Bid_Bond_ID | Single Line (30) | RO — Treasury L/G record ID | | Bank Guarantees |
+| Bid Bond Status | Bid_Bond_Status | Pick List | Not Requested · Requested · Issued · Release Requested · Released · Forfeited · Cancelled; RO | | Bank Guarantees |
+| Bid Bond Expiry | Bid_Bond_Expiry | Date | RO | | Bank Guarantees |
+| Performance Bond ID | Creator_Performance_Bond_ID | Single Line (30) | RO | | Bank Guarantees |
+| Performance Bond Status | Performance_Bond_Status | Pick List | same values as Bid Bond Status; RO | | Bank Guarantees |
+| Performance Bond Amount | Performance_Bond_Amount | Currency | RO — issued amount from Treasury | | Bank Guarantees |
+| Performance Bond Deadline | Performance_Bond_Deadline | Date | RO = Award_Date + Cfg `Performance_Bond_Days` | | Bank Guarantees |
+| LG Action Required | LG_Action_Required | Checkbox | RO — set by Treasury alert (UT-4.3-01 "Extend or Release") | | Bank Guarantees |
 
 ## 13. Service_Agreements (custom, Private) — Gad G-10/G-11
 | Label | API | Type | Values / rule | Req | Section |
