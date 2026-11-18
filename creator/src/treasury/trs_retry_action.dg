@@ -1,0 +1,6 @@
+// Task: TR-01 | Author: Marwan | Status: TESTED (2026-11-18, TR01-T1..T5)
+// Report "Failed postings" (Journal_Log) — action item "Retry" (Always, At once) → workflow "trs_retry_action" → Deluge script.
+// input = the Journal_Log row the user clicked. Calls the engine again through trs_retry_posting (same key → never posts twice).
+// The result is written on the row itself (Status / Books_Journal_ID / Attempts / Error are updated by trs_post_journal).
+res = thisapp.trs_retry_posting(input.ID);
+info res;

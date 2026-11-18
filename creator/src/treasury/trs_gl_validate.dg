@@ -1,0 +1,33 @@
+// Task: TR-01 | Author: Marwan | Status: TESTED (2026-11-18, TR01-T1..T5)
+// Form workflow: GL_Accounts — Record event: Created or Edited — Form event: Validations on form submission (On Validate).
+// "Books_Account_Name picked from Books live (P3)": the user types / pastes the Books account ID; this reads the account from Books
+// (GET /books/v3/chartofaccounts/{id}) → wrong ID = refused; right ID = Books_Account_Name filled from Books. Empty ID = allowed (key only).
+acc = ifnull(input.Books_Account_ID,"").toString().trim();
+if(acc != "")
+{
+	org = thisapp.cfg_get("Books_Org_ID");
+	if(org.startsWith("ERROR:"))
+	{
+		alert org;
+		cancel submit;
+	}
+	else
+	{
+		r = invokeurl
+		[
+			url :"https://www.zohoapis.com/books/v3/chartofaccounts/" + acc + "?organization_id=" + org
+			type :GET
+			connection:"zoho_oauth_connection"
+		];
+		if(r.get("code") == 0)
+		{
+			input.Books_Account_ID = acc;
+			input.Books_Account_Name = r.get("chart_of_account").get("account_name");
+		}
+		else
+		{
+			alert "Books account " + acc + " not found: " + r.get("message") + " / الحساب مش موجود في Books.";
+			cancel submit;
+		}
+	}
+}

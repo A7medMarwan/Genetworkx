@@ -1,0 +1,29 @@
+map trs_source_values(string form, int record_id)
+{
+	// Task: TR-01 | Author: Marwan | Status: TESTED (2026-11-18, TR01-T1..T5)
+	// Function (Workflow → Functions) in Treasury. Used ONLY by trs_post_journal.
+	// Creator Deluge cannot read a form / field by name at run time, so each journal source form gets one branch here that returns
+	// its amount fields + Currency (code, "" = base) + Exchange_Rate + Bank (Banks ID) as a map. TR-02 … TR-06 add their forms.
+	// Unknown form / record → map with key "ERROR".
+	m = Map();
+	if(form == "Settings")
+	{
+		// TEST source for TR-01 only (no Treasury form exists yet): Amount_Field "Value" = the numeric value of a TEST Settings row.
+		r = Settings[ID == record_id];
+		if(r.count() == 0)
+		{
+			m.put("ERROR","Settings record " + record_id + " not found");
+		}
+		else
+		{
+			m.put("Value",ifnull(r.Value,"0").toString().trim().toDecimal());
+			m.put("Currency","");
+			m.put("Exchange_Rate",0);
+		}
+	}
+	else
+	{
+		m.put("ERROR","form " + form + " is not a journal source yet");
+	}
+	return m;
+}

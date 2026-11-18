@@ -1,0 +1,29 @@
+string trs_resolve_account(string account_source, map src)
+{
+	// Task: TR-01 | Author: Marwan | Status: TESTED (2026-11-18, TR01-T1..T5)
+	// Function (Workflow → Functions) in Treasury. Used ONLY by trs_post_journal.
+	// "GL:<key>"    → GL_Accounts.Books_Account_ID of that key.
+	// "BANK:<field>" → the field of the record's bank (Banks form, TR-02) — not available before TR-02.
+	// Returns the Books account ID or "ERROR: …".
+	s = ifnull(account_source,"").trim();
+	if(s.startsWith("GL:"))
+	{
+		k = s.subString(3).trim();
+		g = GL_Accounts[Key == k];
+		if(g.count() == 0)
+		{
+			return "ERROR: GL key " + k + " not found in GL_Accounts";
+		}
+		acc = ifnull(g.Books_Account_ID,"").toString().trim();
+		if(acc == "")
+		{
+			return "ERROR: GL key " + k + " has no Books account";
+		}
+		return acc;
+	}
+	if(s.startsWith("BANK:"))
+	{
+		return "ERROR: " + s + " needs the Banks form (TR-02)";
+	}
+	return "ERROR: unknown account source '" + s + "'";
+}
