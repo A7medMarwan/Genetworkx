@@ -35,3 +35,10 @@ Developer: Marwan · Date: 2026-11-17 (updated 2026-11-18) · Status: Verified +
 ## Questions (new)
 3. ~~Engineer overwritten on Edit~~ — solved 2026-11-18 (Marwan): guard `if(input.Engineer == null || input.Engineer == "")` fills it (Observed), so an existing log keeps its engineer. Edit by a second user: NOT RUN (one test user).
 4. The Contract Status condition is in the lookup filter only (not checked server-side in dlg_validate). OK?
+
+## Update 2026-11-18 — Q4 (review Visits_followups_review-2026-11-18b)
+- `dlg_validate` v2: server-side contract status check — Contract_Status must be Active or Under Renewal (separate ifs, no mixed && / ||). The lookup filter stays (UI only).
+- Note: the check runs on Create **and** Edit → an old log on a contract that later ended cannot be edited any more. Switch to Create only if Eid prefers.
+| Test | Result | Note |
+|---|---|---|
+| V08-T6 edit a log on a Terminated contract → refused; on an Active contract → saved | PASS | Marwan 2026-11-18 ("done"): log 5015998000000040110 (SA-0011, Terminated) refused with the status message; a log on an Active Dedicated contract saved. |

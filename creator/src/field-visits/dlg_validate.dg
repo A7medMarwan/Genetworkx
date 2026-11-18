@@ -1,4 +1,4 @@
-// Task: V-08 | Author: Marwan | Status: TESTED (2026-11-17, V08-T1..T3)
+// Task: V-08 | Author: Marwan | Status: TESTED (v2 2026-11-18, V08-T6: Q4 contract status check; v1 TESTED 2026-11-17, V08-T1..T3)
 // Form workflow: Daily_Logs — Record event: Created or Edited — Form event: Validations on form submission (On Validate).
 // Server-side checks on submit (Field Visits is online only — Eid 2026-11-16, so On Validate is allowed):
 //   V08-T3 the contract must be a Dedicated IT contract: Services_Provided == Settings "Daily_Log_Service" (value "ITO: Dedicated").
@@ -25,6 +25,26 @@ else
 		{
 			msg = msg + "Daily logs are only for " + allowed + " contracts. / السجل اليومي لعقود " + allowed + " فقط.\n";
 		}
+	}
+}
+// Q4 (review 2026-11-18b) — contract status Active or Under Renewal, checked here too (the lookup filter is UI only).
+// Separate ifs, no mixed && / ||. Same status values as vst_generate_month (Eid 2026-11-16 14:31).
+cs = Service_Contracts[ID == input.Contract];
+if(cs.count() > 0)
+{
+	st = ifnull(cs.Contract_Status,"").toString();
+	st_ok = false;
+	if(st == "Active")
+	{
+		st_ok = true;
+	}
+	if(st == "Under Renewal")
+	{
+		st_ok = true;
+	}
+	if(!st_ok)
+	{
+		msg = msg + "The contract is " + st + " — daily logs need an Active or Under Renewal contract. / العقد حالته " + st + " — السجل اليومي لازم يكون على عقد Active أو Under Renewal.\n";
 	}
 }
 // T1 — one log per engineer per day
