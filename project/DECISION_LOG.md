@@ -316,3 +316,4 @@ Append-only. Format: date | decision | basis | evidence status | reversal path
 - 2026-11-18 11:12 (Eid): geofence gap → new task V-09; test = our office as site, then site moved > 200 m, check accept / refuse. Geofence_Mode = Block (Draft, configurable Block / Flag). | Eid / Claude | Decided (Mode Draft)
 - 2026-11-18 11:15 (Eid): geofence = alert only (Geofence_Mode = Flag), never refuse the check-in. | Eid | Decided
 - 2026-11-18 11:16 (Eid): V-09 keeps both geofence options (Flag / Block) in Settings; default Flag. | Eid | Decided
+- 2026-11-18 11:17 (Eid): ratings of V-04 and V-08 delegated to Claude — set after Marwan's fixes are verified (V-04 lost-parentheses check, V-08 engineer default + contract filter). | Eid | Decided
