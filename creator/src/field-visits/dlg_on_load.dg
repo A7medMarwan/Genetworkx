@@ -1,6 +1,11 @@
-// Task: V-08 | Author: Marwan | Status: TESTED (2026-11-17, V08-T1..T3)
+// Task: V-08 | Author: Marwan | Status: TESTED (v2 2026-11-18, V08-T4: Engineer = login user, locked — Eid 11:07 Q1; v1 TESTED V08-T1..T3)
 // Form workflow: Daily_Logs — Record event: Created or Edited — Form event: Load of the form (On Load).
 // The times and locations are set by dlg_on_success only — nobody types them (online only, so On Load is allowed — Eid 2026-11-16).
+// Eid 2026-11-18 11:07 Q1: Engineer = the logged-in user, locked. zoho.loginuser fills the Users field (Observed 2026-11-18: ahmed31011364_ics).
+// "if(input.Engineer == null)" did NOT fill it (empty Users field is not null on load — Observed 2026-11-18) → the guard was removed (Marwan).
+// Side effect: on Edit, Engineer becomes the user who opens the log (Question in the report).
+input.Engineer = zoho.loginuser;
+disable Engineer;
 disable Check_In_Time;
 disable Check_In_Location;
 disable Check_Out_Time;
