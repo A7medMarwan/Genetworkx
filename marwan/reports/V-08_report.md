@@ -33,5 +33,5 @@ Developer: Marwan · Date: 2026-11-17 (updated 2026-11-18) · Status: Verified +
 | V08-T5 Contract filter hides Terminated / shows Active Dedicated | PASS | Marwan 2026-11-18 ("all done"). |
 
 ## Questions (new)
-3. With the null guard removed, **opening an existing log** sets Engineer to the user who opens it (e.g. Ops editing an engineer's log). Fix proposal: `if(ifnull(input.Engineer,"").toString() == "")` (an empty Users field is "" not null — Not Verified) — or accept, since engineers edit only their own logs.
+3. ~~Engineer overwritten on Edit~~ — solved 2026-11-18 (Marwan): guard `if(input.Engineer == null || input.Engineer == "")` fills it (Observed), so an existing log keeps its engineer. Edit by a second user: NOT RUN (one test user).
 4. The Contract Status condition is in the lookup filter only (not checked server-side in dlg_validate). OK?
