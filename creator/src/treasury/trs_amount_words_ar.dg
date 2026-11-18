@@ -1,6 +1,6 @@
 string trs_amount_words_ar(float amount, string currency_code)
 {
-	// Task: TR-01 | Author: Marwan | Status: UNTESTED (2026-11-18)
+	// Task: TR-01 | Author: Marwan | Status: TESTED (2026-11-18: 1250.50 EGP, 1000000 EGP, USD → missing words error)
 	// Function (Workflow → Functions) in Treasury. Arabic amount in words for cheques (TR00-P5: toWords("ar") has no currency words and reads
 	// .50 as "فاصل خمسة", not piasters). = whole part toWords("ar") + main word + [" و " + piasters toWords("ar") + sub-unit word].
 	// Words from Settings Currency_Words_<code> = "<main>|<sub>" (EGP = جنيه مصري|قرش — Draft, accountant confirms). Returns text or "ERROR: …".
