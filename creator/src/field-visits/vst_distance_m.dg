@@ -1,0 +1,19 @@
+int vst_distance_m(float lat1, float lng1, float lat2, float lng2)
+{
+	// Task: V-09 | Author: Marwan | Status: TESTED (2026-11-18, V09-P1: (30,31)→(30.003,31) = 334 m)
+	// Function (Workflow → Functions). Great-circle distance in metres between two points (haversine).
+	// Deluge number functions (Documented — https://www.zoho.com/deluge/help/functions/number.html): sin, cos, asin, atan2, sqrt exist;
+	// arguments in radians; no PI constant → pi = 2 * asin(1). Earth radius 6,371,000 m (mean radius — a physical constant, not a business value).
+	// Check: (30.000000, 31.000000) → (30.003000, 31.000000) ≈ 334 m.
+	// Creator Functions have no "decimal" argument type — "float" (Observed 2026-11-18).
+	pi = 2 * 1.asin();
+	rad = pi / 180;
+	r = 6371000;
+	dlat = (lat2 - lat1) * rad;
+	dlng = (lng2 - lng1) * rad;
+	s1 = (dlat / 2).sin();
+	s2 = (dlng / 2).sin();
+	a = s1 * s1 + (lat1 * rad).cos() * (lat2 * rad).cos() * s2 * s2;
+	c = 2 * atan2(a.sqrt(),(1 - a).sqrt());
+	return (r * c).round(0).toLong();
+}

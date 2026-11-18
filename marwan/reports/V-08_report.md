@@ -1,5 +1,5 @@
 # Report — V-08 — Dedicated IT daily log
-Developer: Marwan · Date: 2026-11-17 · Status: Review — T1–T3 PASS
+Developer: Marwan · Date: 2026-11-17 (updated 2026-11-18) · Status: Verified + Eid answers built — T1–T5 PASS
 
 ## Built
 | Item | Type | Actual link name | Notes |
@@ -23,3 +23,15 @@ Developer: Marwan · Date: 2026-11-17 · Status: Review — T1–T3 PASS
 ## Questions / blockers
 1. Engineer is picked by hand (mandatory). Should it default to the logged-in user and be locked for engineers? (not in the task)
 2. Lookup filter shows Dedicated contracts of every status — also filter Contract Status = Active? (not in the task)
+
+## Update 2026-11-18 — Eid 11:07 answers
+- Q1: Engineer = logged-in user, locked → `dlg_on_load` v2: `input.Engineer = zoho.loginuser; disable Engineer;`. A guard `if(input.Engineer == null)` did not fill the field (Observed) → removed.
+- Q2: Contract lookup filter = `((Services_Provided == "ITO: Dedicated") && ((Contract_Status == "Active") || (Contract_Status == "Under Renewal")))` — the filter builder kept the parentheses (Observed in the builder).
+| Test | Result | Note |
+|---|---|---|
+| V08-T4 Engineer filled with the login user and locked | PASS | Marwan 2026-11-18: Add → Engineer = ahmed31011364_ics. |
+| V08-T5 Contract filter hides Terminated / shows Active Dedicated | PASS | Marwan 2026-11-18 ("all done"). |
+
+## Questions (new)
+3. ~~Engineer overwritten on Edit~~ — solved 2026-11-18 (Marwan): guard `if(input.Engineer == null || input.Engineer == "")` fills it (Observed), so an existing log keeps its engineer. Edit by a second user: NOT RUN (one test user).
+4. The Contract Status condition is in the lookup filter only (not checked server-side in dlg_validate). OK?

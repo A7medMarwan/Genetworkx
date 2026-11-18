@@ -1,13 +1,13 @@
-// Task: V-05 | Author: Marwan | Status: UNTESTED
+// Task: V-05 | Author: Marwan | Status: TESTED (2026-11-18, V05-T3b + T3c; Operations_Manager end-to-end NOT RUN)
 // Blueprint Visit_Process — transition Dispatch (Override) (Scheduled → Dispatched, owners = Operations Managers) — After → Deluge script.
 // The CRM decides whether the user may override (Cfg_Settings Dispatch_Override_Role). We pass the current user's CRM id, found by e-mail
-// through crm_conn (Creator → CRM, Eid) — scope ZohoCRM.users.READ on crm_conn is Not Verified.
+// through zoho_oauth_connection (Creator → CRM users scope, Eid 2026-11-18 11:07 — crm_conn lacked ZohoCRM.users.READ, OAUTH_SCOPE_MISMATCH 2026-11-17).
 crm_user_id = "";
 u_resp = invokeurl
 [
 	url :"https://www.zohoapis.com/crm/v6/users/search?email=" + encodeUrl(zoho.loginuserid)
 	type :GET
-	connection:"crm_conn"
+	connection:"zoho_oauth_connection"
 ];
 if(u_resp != null && u_resp.get("users") != null && u_resp.get("users").size() > 0)
 {

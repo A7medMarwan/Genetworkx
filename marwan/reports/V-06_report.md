@@ -45,3 +45,12 @@ Developer: Marwan · Date: 2026-11-16 (updated 2026-11-17) · Status: Review —
 - Auto-closed visits: the daily schedule writes "Auto-closed — not signed by customer / أُغلقت تلقائياً — لم يوقّع العميل" into Customer_Signatory_Name (review 2026-11-16 18:00, Eid's decision).
 - Q6 internal notes: with the native template the [SYS] lines cannot be filtered → proposal: a field **System_Log** (Multi Line, Admin only) for all system notes, Remarks only for the engineer — design change → **Eid**.
 - Q7 Report_PDF: the native template PDF cannot be stored in a File Upload field from Deluge → leave Report_PDF empty (the PDF can be printed from the record any time), or keep it for a later need → **Eid**.
+
+## Update 2026-11-18 — Eid 11:07 decisions (review V-05-V06-V08_review-2026-11-18)
+- New field **Comments** (Multi Line) on Visits = the engineer's notes, shown in the PDF. **Remarks** = system / internal notes ([SYS] lines, cancel reasons) — removed from the record template.
+- Blueprint Complete_Pending_Sign_off During: Remarks → **Comments**. Cancel / Cancel1 keep Remarks (internal reason).
+- Record template Field_Service_Report: Remarks element removed, Comments added, placeholder logo in the header (Eid 2026-11-16 17:54).
+- **Report_PDF** field deleted on Eid's instruction, 2026-11-18 (no code wrote it).
+| Test | Result | Note |
+|---|---|---|
+| V06-T1c PDF shows Comments, no [SYS] / Remarks lines, logo | PASS | Marwan 2026-11-18 ("all done"). Visit id / link name of Comments: to confirm. |

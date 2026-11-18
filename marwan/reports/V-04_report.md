@@ -46,3 +46,14 @@ The follow-up deleted the **wrong** Settings row: `Working_Days` was removed and
 |---|---|
 | Daily TEST contract → one month → visits Sun–Thu only | PASS | TEST V04 Daily (TEST-V04-2, Active, Daily, Jan 2027): `Plan 2027-01: contracts 3, created 26, already there 0, holidays skipped 0` = 21 (Sun–Thu of Jan 2027, Daily) + 5 (SA-0012 Weekly, Sundays 3 / 10 / 17 / 24 / 31); TEST V04 3x ends 31-Dec-2026 → 0. No "Setting not found" (Marwan 2026-11-16) |
 Test records added: contract `TEST V04 Daily` (TEST-V04-2) + its 21 visits (Jan 2027); 5 Jan-2027 visits on SA-0012. Delete after Verified.
+
+## P1 — org copy checked 2026-11-18 (review V-05-V06-V08_review-2026-11-18)
+- **Parentheses LOST in the org** (Observed, Marwan's paste): `in_contract = c.Start_Date == null || d >= c.Start_Date && c.End_Date == null || d <= c.End_Date;` = `Start null OR (d >= Start AND End null) OR d <= End` → a contract with an End_Date got visits **before its Start_Date** (any day up to End_Date). After End_Date it was still correct.
+- v2 pasted: nested ifs, no mixed && / ||. The org header comment was also older (Daily -> Working_Days) — v2 has the current header.
+- Retest V04-T1 (contract starting mid-month) and data check: see below.
+| Test | Result | Note |
+|---|---|---|
+| V04-T1b (v2) contract starting mid-month → no visit before Start_Date | PASS | 2026-11-18 (Marwan): TEST V04 Daily Start_Date = 15-Feb-2027, `vst_generate_month(2027, 2)` → `Plan 2027-02: contracts 3, created 14, already there 0, holidays skipped 0` = TEST V04 Daily visits No 87–96 (15, 16, 17, 18, 21, 22, 23, 24, 25, 28 Feb — Sun–Thu from the 15th, none 1–14 Feb; with the lost parentheses 10 more would have been created) + SA-0012 Weekly No 97–100 (7, 14, 21, 28 Feb). Start_Date restored after the test. |
+
+Data check of earlier runs: the bug only adds visits **before** Start_Date; earlier runs = Oct / Nov 2026 on TEST V04 3x (Start 01-Oct-2026) and Jan 2027 on TEST V04 Daily (21 = full Sun–Thu month) + SA-0012 → no visit before a Start_Date found in the test counts. V-07 data check: request 5015998000000038027 (17-Nov, old code) returned "Reassigned 4 visit(s)" = the 4 TEST V04 Daily visits only, so no other Dispatched visit existed / was touched.
+Test records added: visits No 87–100 (Feb 2027). Delete one by one after Verified.

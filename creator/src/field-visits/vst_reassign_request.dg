@@ -1,15 +1,26 @@
-// Task: V-07 | Author: Marwan | Status: TESTED (2026-11-17, V07-T1..T3)
+// Task: V-07 | Author: Marwan | Status: TESTED (v2 2026-11-18, V07-T3b; P1 — no mixed && / ||)
 // Form workflow: Reassign_Requests — Record event: Created — Form event: Successful form submission (On Success).
 // "Reassign to backup" (Ops): for one contract and a date range, every OPEN visit (stage Scheduled or Dispatched) gets
 // Assigned ↔ Backup swapped. Dispatched visits go back to Scheduled (changeStage) so they are dispatched again with the new engineer.
 // Completed / Cancelled / Missed / In Progress / Pending Sign-off visits are not touched (V07-T3).
 // Log: the Reassign_Requests row itself (Added User / Added Time = who / when) + Result text + a [SYS] line in each visit's Remarks.
 // A visit without a Backup Engineer is skipped (nothing to swap) and listed in Result.
+// v2 (review 2026-11-18 P1): Creator can drop the parentheses of "a && (b || c)" → one query per stage, ids collected first.
 req = Reassign_Requests[ID == input.ID];
 done = 0;
 skipped = List();
-for each  v in Visits[Contract == input.Contract && Scheduled_Date >= input.From_Date && Scheduled_Date <= input.To_Date && (Blueprint.Current_Stage == "Scheduled" || Blueprint.Current_Stage == "Dispatched")]
+ids = List();
+for each  s in Visits[Contract == input.Contract && Scheduled_Date >= input.From_Date && Scheduled_Date <= input.To_Date && Blueprint.Current_Stage == "Scheduled"]
 {
+	ids.add(s.ID);
+}
+for each  s in Visits[Contract == input.Contract && Scheduled_Date >= input.From_Date && Scheduled_Date <= input.To_Date && Blueprint.Current_Stage == "Dispatched"]
+{
+	ids.add(s.ID);
+}
+for each  vid in ids
+{
+	v = Visits[ID == vid];
 	if(ifnull(v.Backup_Engineer,"").toString() == "")
 	{
 		skipped.add(ifnull(v.Visit_No,"").toString());
