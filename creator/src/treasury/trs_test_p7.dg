@@ -1,0 +1,100 @@
+string trs_test_p7(int step, string invoice_id, string invoice_payment_id, string payment_id, string deposit_account_id)
+{
+	// Task: TR-00 (P7 — remove the payment from the TEST invoice → refund, review 2026-11-18 15:50) | Author: Marwan | Status: TESTED (2026-11-18, TR00-P7 step 1: payment deleted, step 2 NOT RUN) — test function, delete with the other probes
+	// Function (Workflow → Functions) in Treasury. TEST invoice 1557917000000234011 / payment 1557917000000238002 / invoice_payment 1557917000000238006 only.
+	// step 1 — WRITE DELETE /invoices/{invoice_id}/payments/{invoice_payment_id} (Books doc: "delete a payment made to an invoice"),
+	//          then READ the payment (still there? unused?) and the invoice (status, balance). If the payment is GONE → write it and STOP (no step 2).
+	// step 2 — WRITE POST /customerpayments/{payment_id}/refunds with the unused amount (refund works only on the unused part — Documented),
+	//          then READ the payment.
+	org = thisapp.cfg_get("Books_Org_ID");
+	if(org.startsWith("ERROR:"))
+	{
+		return org;
+	}
+	base = "https://www.zohoapis.com/books/v3/";
+	out = List();
+	if(step == 1)
+	{
+		rd = invokeurl
+		[
+			url :base + "invoices/" + invoice_id + "/payments/" + invoice_payment_id + "?organization_id=" + org
+			type :DELETE
+			connection:"zoho_oauth_connection"
+		];
+		out.add("DELETE invoice payment: code " + rd.get("code") + " — " + rd.get("message"));
+		rg = invokeurl
+		[
+			url :base + "customerpayments/" + payment_id + "?organization_id=" + org
+			type :GET
+			connection:"zoho_oauth_connection"
+		];
+		if(rg.get("code") == 0)
+		{
+			p = rg.get("payment");
+			out.add("PAYMENT still there: amount " + p.get("amount") + ", unused " + p.get("unused_amount") + ", invoices " + p.get("invoices"));
+		}
+		else
+		{
+			out.add("PAYMENT read: code " + rg.get("code") + " — " + rg.get("message") + "  ← payment GONE? → STOP, do not run step 2");
+		}
+		ri = invokeurl
+		[
+			url :base + "invoices/" + invoice_id + "?organization_id=" + org
+			type :GET
+			connection:"zoho_oauth_connection"
+		];
+		out.add("INVOICE now: status " + ri.get("invoice").get("status") + ", balance " + ri.get("invoice").get("balance"));
+	}
+	else if(step == 2)
+	{
+		rg = invokeurl
+		[
+			url :base + "customerpayments/" + payment_id + "?organization_id=" + org
+			type :GET
+			connection:"zoho_oauth_connection"
+		];
+		if(rg.get("code") != 0)
+		{
+			return "STEP 2 payment read ERROR: " + rg;
+		}
+		unused = rg.get("payment").get("unused_amount");
+		out.add("PAYMENT before refund: amount " + rg.get("payment").get("amount") + ", unused " + unused);
+		body = Map();
+		body.put("date",zoho.currentdate.toString("yyyy-MM-dd"));
+		body.put("refund_mode","check");
+		body.put("reference_number","TEST-TR00-P7-REFUND");
+		body.put("amount",unused);
+		body.put("from_account_id",deposit_account_id);
+		body.put("description","TEST TR-00 P7 — returned cheque refund, spike");
+		rr = invokeurl
+		[
+			url :base + "customerpayments/" + payment_id + "/refunds?organization_id=" + org
+			type :POST
+			parameters:body.toString()
+			headers:{"Content-Type":"application/json"}
+			connection:"zoho_oauth_connection"
+		];
+		if(rr.get("code") == 0)
+		{
+			out.add("REFUND: OK " + rr.get("payment_refund"));
+		}
+		else
+		{
+			out.add("REFUND: code " + rr.get("code") + " — " + rr.get("message"));
+		}
+		rg2 = invokeurl
+		[
+			url :base + "customerpayments/" + payment_id + "?organization_id=" + org
+			type :GET
+			connection:"zoho_oauth_connection"
+		];
+		out.add("PAYMENT after refund: amount " + rg2.get("payment").get("amount") + ", unused " + rg2.get("payment").get("unused_amount"));
+	}
+	else
+	{
+		return "step must be 1 or 2";
+	}
+	res = out.toString("\n");
+	info res;
+	return res;
+}
