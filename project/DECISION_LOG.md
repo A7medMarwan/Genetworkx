@@ -315,3 +315,4 @@ Append-only. Format: date | decision | basis | evidence status | reversal path
 - 2026-11-18 11:07 (Eid): Visits get a new field Comments (engineer notes, shown in the PDF); Remarks = system/internal, not in the PDF. Report_PDF removed. Daily log Engineer = login user, locked; contract filter Dedicated + Active/Under Renewal. New Creator connection zoho_oauth_connection (CRM users read) for the V-05 override lookup. | Eid | Decided
 - 2026-11-18 11:12 (Eid): geofence gap → new task V-09; test = our office as site, then site moved > 200 m, check accept / refuse. Geofence_Mode = Block (Draft, configurable Block / Flag). | Eid / Claude | Decided (Mode Draft)
 - 2026-11-18 11:15 (Eid): geofence = alert only (Geofence_Mode = Flag), never refuse the check-in. | Eid | Decided
+- 2026-11-18 11:16 (Eid): V-09 keeps both geofence options (Flag / Block) in Settings; default Flag. | Eid | Decided
