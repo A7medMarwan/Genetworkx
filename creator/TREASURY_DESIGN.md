@@ -1,5 +1,5 @@
-# Treasury — Creator app design (v0.1, Claude 2026-11-18) — owner of the build: Marwan
-Status: **Proposed — waiting for Eid (§9).** Nothing built. Decision to merge Bank Facilities + Cheques into one app: `creator/TREASURY_DECISION.md` (Eid 2026-11-15). App exists: `treasury` (owner gnetworkx — Observed 2026-11-15).
+# Treasury — Creator app design (v0.2, Claude 2026-11-18) — owner of the build: Marwan
+Status: **Approved by Eid 2026-11-18 14:40 (§9 answers 1–5); Q6 open.** Nothing built. Decision to merge Bank Facilities + Cheques into one app: `creator/TREASURY_DECISION.md` (Eid 2026-11-15). App exists: `treasury` (owner gnetworkx — Observed 2026-11-15).
 Evidence labels: Documented / Observed / Inferred / Not Verified · Proposed ≠ Confirmed.
 
 ## 0. Sources and conflicts kept
@@ -33,8 +33,8 @@ Evidence labels: Documented / Observed / Inferred / Not Verified · Proposed ≠
 | **Settings** (config) | all numbers / IDs | Books_Org_ID, connection name, alert days, GL keys, currency IDs, approver roles … (key / value, `cfg_get`) |
 | **GL_Accounts** (config) | account keys → Books account IDs | Key (e.g. NOTES_RECEIVABLE, NOTES_PAYABLE, CHEQUES_UNDER_COLLECTION, BANK_FEES, VENDOR_ADVANCES), Books_Account_ID, Books_Account_Name (picked from Books live) |
 | **Journal_Rules** (config) | the accounting of every event | Event (e.g. LG_ISSUE, LG_EXTEND_FEE, LG_RELEASE, LOAN_RECEIVE, INSTALLMENT_PAY, CHQ_PAY_ISSUE, CHQ_PAY_CLEAR, CHQ_REC_DEPOSIT, CHQ_REC_COLLECT, CHQ_REC_BANK_FEE, CHQ_REC_RETURN …), Line_No, Dr_or_Cr, Account_Source (GL key / bank field of the record), Amount_Field, Active |
-| **Banks** | one per bank account | Bank_Name, Books_Bank_Account_ID, Currency, Active; L/G: LG_Limit + GL keys (cash cover, liability, expense); Loan: Loan_Limit + GL keys (liability, interest); **LG_Used / LG_Available / Loan_Used / Loan_Available = computed** |
-| **Letters_of_Guarantee** | one per L/G | LG_No (auto), Guarantee_Ref (bank), Type (Bid Bond / Performance / Advance Payment / Final — values to confirm), Bank, Beneficiary (Books contact ID + name), CRM_Tender_ID / CRM_Deal_ID (G-08), Amount, Currency, Cash_Margin_%, Cash_Margin_Amount (computed), Commission_Fees, Issue_Date, Expiry_Date, Status (Blueprint), Letter_Returned (Yes/No + date), Bank_Release_Ref, Documents |
+| **Banks** | one per bank account | Bank_Name, Books_Bank_Account_ID, Currency, Active; L/G: LG_Limit + GL keys (cash cover, liability, expense); Loan: Loan_Limit + GL keys (liability, interest); **LG_Used / LG_Available / Loan_Used / Loan_Available = computed** — as in Eid's app (Eid 14:40): LG_Used = sum of the **full L/G Amount** of open L/Gs; Loan_Used = sum of the **full loan Amount** of open loans (Observed in the .ds: `Bank_facility_used + L_G_Amount`, `Loan_Bank_facility_used + loan amount`, minus on close) |
+| **Letters_of_Guarantee** | one per L/G | LG_No (auto), Guarantee_Ref (bank), Type (Bid Bond / Performance / Advance Payment / Final — Eid 14:40, Draft), Bank, Beneficiary (Books contact ID + name), CRM_Tender_ID / CRM_Deal_ID (G-08), Amount, Currency, Cash_Margin_%, Cash_Margin_Amount (computed), Commission_Fees, Issue_Date, Expiry_Date, Status (Blueprint), Letter_Returned (Yes/No + date), Bank_Release_Ref, Documents |
 | L/G › **Extensions** (subform) | each extension | New_Expiry_Date, Fee, Requested_On, Journal_ID |
 | **Loans** | one per loan | Loan_No, Bank, Amount, Interest (total), Payment_Type (Equal installments / End of loan), First / Last payment date, Months, Status (Blueprint) |
 | **Installments** | one per due amount | Loan, Due_Date, Principal, Interest, Total, Remaining, Status (Blueprint) |
@@ -75,3 +75,11 @@ TR-00 spike (Books journal + currency from Creator, live Books pickers, `toWords
 4. **Facility:** per bank per type (L/G / Loan) as in your app — OK? (T3) And is "used" = L/G amount or amount − cash margin?
 5. **L/G types:** Bid Bond, Performance, Advance Payment (+ Final?) — and alert days 30 / 15 / 7 (BRD) — OK as Draft? (T1)
 6. **Receivable cheques:** who creates the Books customer payment when a cheque is received — Books user (as today?) or Treasury? (the .ds **deletes** the Books customer payment on Return — Observed; how it was created is Not Verified). Proposal: Return = reverse with a journal / refund, not delete (keeps audit) — accountant to confirm.
+
+### Answers (Eid 2026-11-18 14:40)
+1. Books connection = **`zoho_oauth_connection`** (has Books scopes, added by Eid to the Treasury app). Books org 944873589.
+2. Scope = **all three** (L/G, Loans, Cheques payable + receivable).
+3. Journal_Rules seeded from the .ds as **Draft**; the client accountant confirms later.
+4. Facility = per bank per type **exactly as Eid's app** (full L/G amount / full loan amount).
+5. L/G types Bid Bond / Performance / Advance Payment / Final; alerts 30 / 15 / 7 days — Draft.
+6. Who creates the Books customer payment for a received cheque — **open (Eid does not know yet)**. Return of a cheque: **no delete** — Eid agreed in principle; method = un-apply + refund, proven in spike TR-00 (see reply 14:40). Until Q6 is answered, TR-06 builds the receivable flow with the payment created **by Treasury** behind a Settings switch `Receivable_Payment_By` = Treasury / Books (Draft).
