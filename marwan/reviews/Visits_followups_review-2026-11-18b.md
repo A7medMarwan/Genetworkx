@@ -20,3 +20,6 @@ PR #212 merged. Very good PR: the P1 risk was real in **both** scripts and is fi
 
 ## Cleanup when all Ready
 Test visits (incl. 044367 / 044397 / 044337 / 034247 / 034277, 43006), SA-0012 Site Lat/Lng + Prepaid back, Reassign_Requests, anomaly rows, Daily_Logs test row, Ops_Notify_Emails test value.
+
+## PR #215 (V-08 Q4) — Claude 2026-11-18 14:25
+Merged. Code ✔ (separate ifs, same status values as the generator). V08-T6 PASS (Observed by Marwan: edit of log …40110 on SA-0011 Terminated refused; Active Dedicated saved). Check on Create **and** Edit kept (Claude): a log of an ended contract should not change; if Ops need a correction, Admin edits it. Remaining: V-09 T5 visit id + T4 report row.
