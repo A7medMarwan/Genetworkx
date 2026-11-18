@@ -1,8 +1,11 @@
-// Task: V-02 | Author: Marwan | Status: TESTED (2026-11-16, V-02 tests A, B, T5)
+// Task: V-02 + V-09 | Author: Marwan | Status: TESTED (V-09 2026-11-18, V09-T1..T4: geofence call; V-02 part TESTED 2026-11-16, tests A, B, T5)
 // Blueprint Visit_Process — transition Check_In — After → Deluge script.
 // Device location is NOT readable here (Observed 2026-11-16): input.Modified_Location -> "Variable 'Modified_Location' is not defined";
-// fetched record v.Modified_Location -> "Variable Modified_Location does not exist in Visits". Check_In_Location stays empty (question in the report).
+// fetched record v.Modified_Location -> "Variable Modified_Location does not exist in Visits". Check_In_Location is taken by vst_compute_checks
+// (On Success during the Check In popup — V-02 C1) and read here from the saved record (order On Success → After: Observed 2026-11-18, V09-T1).
 // Sets the check-in time and starts the completion check so Missing_Items shows what the engineer still has to do.
+// V-09: geofence check last (it may move the visit back to Dispatched in Block mode).
 v = Visits[ID == input.ID];
 v.Check_In_Time = zoho.currenttime;
 v.Missing_Items = thisapp.vst_check_complete(input.ID);
+info "geofence: " + thisapp.vst_geofence_check(input.ID);

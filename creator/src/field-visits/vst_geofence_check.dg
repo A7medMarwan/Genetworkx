@@ -1,0 +1,125 @@
+string vst_geofence_check(int visit_id)
+{
+	// Task: V-09 | Author: Marwan | Status: TESTED (2026-11-18, V09-T1..T4)
+	// Function (Workflow → Functions). Called by the After script of Check_In (vst_after_check_in), after Check_In_Location was taken
+	// by vst_compute_checks (On Success during the Check In popup — V-02 C1).
+	// Distance device ↔ contract site (Service_Contracts.Site_Lat / Site_Lng) vs Settings Geofence_Meters.
+	// Settings Geofence_Mode: "Block" → back to Dispatched (refused); anything else = "Flag" (default — Eid 2026-11-18 11:15/11:16) → stays In Progress,
+	// Outside_Site = true, [SYS] line, e-mail to Settings Ops_Notify_Emails.
+	// No site location on the contract → allowed, [SYS] line (report "Contracts without site location").
+	// No device location → Block: refused "turn on location"; Flag: allowed + Outside_Site + [SYS] "No location".
+	// No mixed && / || (Creator can drop the parentheses — Observed 2026-11-17).
+	v = Visits[ID == visit_id];
+	if(v.count() == 0)
+	{
+		return "ERROR: visit " + visit_id + " not found";
+	}
+	now_txt = zoho.currenttime.toString("dd-MMM-yyyy HH:mm");
+	mode = thisapp.cfg_get("Geofence_Mode");
+	limit_txt = thisapp.cfg_get("Geofence_Meters");
+	if(mode.startsWith("ERROR:"))
+	{
+		v.Remarks = ifnull(v.Remarks,"") + "\n[SYS] Geofence not checked: " + mode + " (" + now_txt + ").";
+		return mode;
+	}
+	if(limit_txt.startsWith("ERROR:"))
+	{
+		v.Remarks = ifnull(v.Remarks,"") + "\n[SYS] Geofence not checked: " + limit_txt + " (" + now_txt + ").";
+		return limit_txt;
+	}
+	limit = limit_txt.toLong();
+	// 1. site location of the contract
+	site_ok = false;
+	c = Service_Contracts[ID == v.Contract];
+	if(c.count() > 0)
+	{
+		if(c.Site_Lat != null)
+		{
+			if(c.Site_Lng != null)
+			{
+				site_ok = true;
+			}
+		}
+	}
+	if(!site_ok)
+	{
+		v.Remarks = ifnull(v.Remarks,"") + "\n[SYS] No site location on the contract — check-in place not checked (" + now_txt + ").";
+		return "NO_SITE";
+	}
+	// 2. device location at Check In ("lat,lng" text)
+	action = "";
+	msg = "";
+	parts = ifnull(v.Check_In_Location,"").toString().trim().toList(",");
+	if(parts.size() != 2)
+	{
+		if(mode == "Block")
+		{
+			action = "BLOCK";
+			msg = "Check-in refused: no device location — turn on location and check in again. / رُفض الـ Check In: مفيش موقع — شغّل الـ Location وحاول تاني.";
+		}
+		else
+		{
+			action = "FLAG";
+			msg = "Checked in with no device location (no GPS).";
+		}
+	}
+	else
+	{
+		dist = thisapp.vst_distance_m(parts.get(0).trim().toDecimal(),parts.get(1).trim().toDecimal(),c.Site_Lat,c.Site_Lng);
+		v.Check_In_Distance = dist;
+		if(dist > limit)
+		{
+			if(mode == "Block")
+			{
+				action = "BLOCK";
+				msg = "Check-in refused: " + dist + " m from the site (limit " + limit + " m). / رُفض الـ Check In: على بعد " + dist + " متر من الموقع (الحد " + limit + " متر).";
+			}
+			else
+			{
+				action = "FLAG";
+				msg = "Checked in " + dist + " m from the site (limit " + limit + " m).";
+			}
+		}
+		else
+		{
+			return "INSIDE: " + dist + " m";
+		}
+	}
+	// 3. Block → back to Dispatched; time + location cleared so the next Check In takes a fresh location (vst_compute_checks fills it only when empty)
+	if(action == "BLOCK")
+	{
+		thisapp.blueprint.changeStage("Visits","Visit_Process","Dispatched",visit_id);
+		r = Visits[ID == visit_id];
+		r.Check_In_Time = null;
+		r.Check_In_Location = "";
+		r.Missing_Items = msg;
+		r.Remarks = ifnull(r.Remarks,"") + "\n[SYS] " + msg + " (" + now_txt + ").";
+		return "BLOCKED: " + msg;
+	}
+	// 4. Flag → stays In Progress, flag + Ops e-mail
+	v.Outside_Site = true;
+	note = "[SYS] " + msg + " (" + now_txt + ").";
+	ops = thisapp.cfg_get("Ops_Notify_Emails");
+	if(ops.startsWith("ERROR:"))
+	{
+		note = note + " Ops not notified — " + ops;
+	}
+	else
+	{
+		account = "";
+		if(c.count() > 0)
+		{
+			account = ifnull(c.Account_Name,"").toString();
+		}
+		sendmail
+		[
+			from :zoho.adminuserid
+			to :ops
+			subject :"Check-in outside the site — Visit " + ifnull(v.Visit_No,"") + " — " + account
+			message :"<p>Visit: " + ifnull(v.Visit_No,"") + " (" + v.Scheduled_Date.toString("dd-MMM-yyyy") + ")<br>Customer: " + account + "<br>Engineer: " + ifnull(v.Assigned_Engineer,"") + "<br>" + msg + "</p>"
+		]
+		note = note + " Ops notified (" + ops + ").";
+	}
+	v.Remarks = ifnull(v.Remarks,"") + "\n" + note;
+	return "FLAGGED: " + msg;
+}
