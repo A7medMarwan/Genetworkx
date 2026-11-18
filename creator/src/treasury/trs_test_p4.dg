@@ -1,0 +1,174 @@
+string trs_test_p4(int step, string customer_id, string invoice_id, string payment_id, string deposit_account_id)
+{
+	// Task: TR-00 (P4 — cheque return = un-apply + refund, Eid 2026-11-18 14:42) | Author: Marwan | Status: TESTED (2026-11-18, TR-00: step 1 PASS, step 2 un-apply FAIL, step 3 NOT RUN) — test function, delete after TR-00 Verified
+	// Function (Workflow → Functions) in Treasury. TEST customer + TEST invoice only (made by Marwan in Books). NOTHING is deleted.
+	// Run one step at a time (a failed step never re-creates the earlier ones):
+	//   step 1 — READ the invoice (balance), WRITE a customer payment by cheque applied to it (POST /customerpayments) → returns payment_id
+	//   step 2 — un-apply: WRITE PUT /customerpayments/{payment_id} with the invoice amount_applied = 0, then READ invoice + payment
+	//   step 3 — refund: WRITE POST /customerpayments/{payment_id}/refunds, then READ payment
+	// Endpoints / fields (payment_mode "check", invoices[].amount_applied, refunds body) from Books API v3 — Not Verified until this probe.
+	// deposit_account_id = the "deposit to" account (test: أموال غير مودعة 1557917000000000358 from P3).
+	org = thisapp.cfg_get("Books_Org_ID");
+	if(org.startsWith("ERROR:"))
+	{
+		return org;
+	}
+	base = "https://www.zohoapis.com/books/v3/";
+	today = zoho.currentdate.toString("yyyy-MM-dd");
+	out = List();
+	if(step == 1)
+	{
+		ri = invokeurl
+		[
+			url :base + "invoices/" + invoice_id + "?organization_id=" + org
+			type :GET
+			connection:"zoho_oauth_connection"
+		];
+		if(ri.get("code") != 0)
+		{
+			return "STEP 1 invoice read ERROR: " + ri;
+		}
+		inv = ri.get("invoice");
+		bal = inv.get("balance");
+		out.add("INVOICE before: status " + inv.get("status") + ", total " + inv.get("total") + ", balance " + bal);
+		app = Map();
+		app.put("invoice_id",invoice_id);
+		app.put("amount_applied",bal);
+		apps = List();
+		apps.add(app);
+		body = Map();
+		body.put("customer_id",customer_id);
+		body.put("payment_mode","check");
+		body.put("amount",bal);
+		body.put("date",today);
+		body.put("reference_number","TEST-TR00-P4");
+		body.put("description","TEST TR-00 P4 — cheque payment, spike");
+		body.put("account_id",deposit_account_id);
+		body.put("invoices",apps);
+		rp = invokeurl
+		[
+			url :base + "customerpayments?organization_id=" + org
+			type :POST
+			parameters:body.toString()
+			headers:{"Content-Type":"application/json"}
+			connection:"zoho_oauth_connection"
+		];
+		if(rp.get("code") == 0)
+		{
+			p = rp.get("payment");
+			out.add("PAYMENT: OK payment_id " + p.get("payment_id") + ", number " + p.get("payment_number") + ", mode " + p.get("payment_mode") + ", amount " + p.get("amount") + ", unused " + p.get("unused_amount"));
+		}
+		else
+		{
+			out.add("PAYMENT: code " + rp.get("code") + " — " + rp.get("message"));
+		}
+		ri2 = invokeurl
+		[
+			url :base + "invoices/" + invoice_id + "?organization_id=" + org
+			type :GET
+			connection:"zoho_oauth_connection"
+		];
+		out.add("INVOICE after: status " + ri2.get("invoice").get("status") + ", balance " + ri2.get("invoice").get("balance"));
+	}
+	else if(step == 2)
+	{
+		// v1 (Observed 2026-11-18): invoices = [{invoice_id, amount_applied: 0}] → code 0 but IGNORED (still applied 100, invoice paid).
+		// v2: send an EMPTY invoices list (the invoice is left out of the payment) — Not Verified.
+		apps = List();
+		rg = invokeurl
+		[
+			url :base + "customerpayments/" + payment_id + "?organization_id=" + org
+			type :GET
+			connection:"zoho_oauth_connection"
+		];
+		if(rg.get("code") != 0)
+		{
+			return "STEP 2 payment read ERROR: " + rg;
+		}
+		p0 = rg.get("payment");
+		body = Map();
+		body.put("customer_id",customer_id);
+		body.put("payment_mode",p0.get("payment_mode"));
+		body.put("amount",p0.get("amount"));
+		body.put("date",p0.get("date"));
+		body.put("reference_number",p0.get("reference_number"));
+		body.put("account_id",deposit_account_id);
+		body.put("invoices",apps);
+		ru = invokeurl
+		[
+			url :base + "customerpayments/" + payment_id + "?organization_id=" + org
+			type :PUT
+			parameters:body.toString()
+			headers:{"Content-Type":"application/json"}
+			connection:"zoho_oauth_connection"
+		];
+		if(ru.get("code") == 0)
+		{
+			p = ru.get("payment");
+			out.add("UN-APPLY: OK, amount " + p.get("amount") + ", unused " + p.get("unused_amount") + ", invoices " + p.get("invoices"));
+		}
+		else
+		{
+			out.add("UN-APPLY: code " + ru.get("code") + " — " + ru.get("message"));
+		}
+		ri = invokeurl
+		[
+			url :base + "invoices/" + invoice_id + "?organization_id=" + org
+			type :GET
+			connection:"zoho_oauth_connection"
+		];
+		out.add("INVOICE now: status " + ri.get("invoice").get("status") + ", balance " + ri.get("invoice").get("balance"));
+	}
+	else if(step == 3)
+	{
+		rg = invokeurl
+		[
+			url :base + "customerpayments/" + payment_id + "?organization_id=" + org
+			type :GET
+			connection:"zoho_oauth_connection"
+		];
+		if(rg.get("code") != 0)
+		{
+			return "STEP 3 payment read ERROR: " + rg;
+		}
+		unused = rg.get("payment").get("unused_amount");
+		out.add("PAYMENT before refund: amount " + rg.get("payment").get("amount") + ", unused " + unused);
+		body = Map();
+		body.put("date",today);
+		body.put("refund_mode","check");
+		body.put("reference_number","TEST-TR00-P4-REFUND");
+		body.put("amount",unused);
+		body.put("from_account_id",deposit_account_id);
+		body.put("description","TEST TR-00 P4 — returned cheque refund, spike");
+		rr = invokeurl
+		[
+			url :base + "customerpayments/" + payment_id + "/refunds?organization_id=" + org
+			type :POST
+			parameters:body.toString()
+			headers:{"Content-Type":"application/json"}
+			connection:"zoho_oauth_connection"
+		];
+		if(rr.get("code") == 0)
+		{
+			out.add("REFUND: OK " + rr.get("payment_refund"));
+		}
+		else
+		{
+			out.add("REFUND: code " + rr.get("code") + " — " + rr.get("message"));
+		}
+		rg2 = invokeurl
+		[
+			url :base + "customerpayments/" + payment_id + "?organization_id=" + org
+			type :GET
+			connection:"zoho_oauth_connection"
+		];
+		out.add("PAYMENT after refund: amount " + rg2.get("payment").get("amount") + ", unused " + rg2.get("payment").get("unused_amount"));
+	}
+	else
+	{
+		return "step must be 1, 2 or 3";
+	}
+	res = out.toString("\n");
+	info res;
+	return res;
+}
