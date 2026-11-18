@@ -67,7 +67,7 @@ Developers set In Progress / Review. Claude sets **Verified**. Only Eid sets **R
 ## Creator — Treasury
 | Task | Owner | Title | Depends on | Status | Notes |
 |---|---|---|---|---|---|
-| TR-00 | Marwan | SPIKE — Books from Creator (journal, currency, pickers, cheque return, Arabic words) | — | Review | 2026-11-18 Marwan: P6 PASS (Creator key in Books custom field cf_creator_key, search hit 1 / miss 0); P7 FAIL — DELETE invoice payment deletes the whole payment (1002) → fallback Eid. · P1 P2 P3 P5 Verified 2026-11-18; follow-up probes P6 (Creator key custom field) + P7 (remove payment from invoice → refund) — marwan/reviews/TR-00_review-2026-11-18.md |
+| TR-00 | Marwan | SPIKE — Books from Creator (journal, currency, pickers, cheque return, Arabic words) | — | **Verified** | Verified 2026-11-18 (Claude): P1 P2 P3 P5 P6 PASS; P4 + P7 = Books API has no un-apply → Eid chose delete on return (16:31). marwan/reviews/TR-00_review-2026-11-18.md |
 | TR-01 | Marwan | Config + posting engine (Settings, GL_Accounts, Journal_Rules, trs_post_journal, Journal_Log) | TR-00 | In Progress | 2026-11-18 Marwan: forms + engine written (before the 16:00 idempotency update — to align); build + tests next. marwan/reports/TR-01_report.md |
 | TR-02 | Marwan | Banks + Letters of Guarantee (request → issue) + facility check | TR-01 | Not Started | |
 | TR-03 | Marwan | L/G alerts, extension, release, forfeit | TR-02 | Not Started | |
