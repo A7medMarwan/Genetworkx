@@ -1,0 +1,7 @@
+// Task: V-08 | Author: Marwan | Status: TESTED (2026-11-17, V08-T1..T3)
+// Form workflow: Daily_Logs — Record event: Created or Edited — Form event: Load of the form (On Load).
+// The times and locations are set by dlg_on_success only — nobody types them (online only, so On Load is allowed — Eid 2026-11-16).
+disable Check_In_Time;
+disable Check_In_Location;
+disable Check_Out_Time;
+disable Check_Out_Location;

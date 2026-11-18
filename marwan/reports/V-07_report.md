@@ -30,3 +30,7 @@ Visit_Anomalies test rows (T1 with photo, T2, T2b) on SA-0012 visits; Reassign_R
 
 ## Code — `creator/src/field-visits/`
 `vst_anomaly_validate.dg` · `vst_anomaly_notify.dg` · `vst_crm_account_owner_email.dg` · `vst_reassign_request.dg`. All system notes start with `[SYS] ` (review 2026-11-16 18:00).
+
+## Follow-up 2026-11-17 (review V-07_review-2026-11-17)
+- Visit_Anomalies.Status default value = **Open** — done in the org by Marwan (2026-11-17).
+- Ops_Notify_Emails real value → client (Eid).

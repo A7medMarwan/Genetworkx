@@ -1,4 +1,4 @@
-// Task: V-02 + V-05 | Author: Marwan | Status: TESTED (2026-11-16, V-05 tests)
+// Task: V-02 + V-05 + V-06 | Author: Marwan | Status: TESTED (2026-11-16 V-05 tests; 2026-11-17 V06-T1 report)
 // Blueprint Visit_Process — transition Complete — After → Deluge script.
 // R1: re-run the completion check; if something is missing now, back to In Progress (vst_reopen_visit) and no check-out.
 // V-05: the visit is Completed → consume one prepaid visit in CRM (once).
@@ -11,4 +11,5 @@ else
 {
 	thisapp.vst_set_check_out(input.ID,"");
 	info "consume: " + thisapp.vst_consume(input.ID);
+	info "report: " + thisapp.vst_send_report(input.ID); // V-06: bilingual PDF to the customer
 }

@@ -1,0 +1,63 @@
+// Task: V-08 | Author: Marwan | Status: TESTED (2026-11-17, V08-T1..T3)
+// Form workflow: Daily_Logs — Record event: Created or Edited — Form event: Validations on form submission (On Validate).
+// Server-side checks on submit (Field Visits is online only — Eid 2026-11-16, so On Validate is allowed):
+//   V08-T3 the contract must be a Dedicated IT contract: Services_Provided == Settings "Daily_Log_Service" (value "ITO: Dedicated").
+//   V08-T1 one log per engineer per day.
+//   V08-T2 Check Out refused while Tasks Done has no task (MOM §D).
+// No mixed && / || (Creator lost the parentheses once — Observed 2026-11-17). All messages collected, one alert at the end.
+msg = "";
+// T3 — Dedicated contract only
+allowed = thisapp.cfg_get("Daily_Log_Service");
+if(allowed.startsWith("ERROR:"))
+{
+	msg = msg + "Setup error: " + allowed + "\n";
+}
+else
+{
+	c = Service_Contracts[ID == input.Contract];
+	if(c.count() == 0)
+	{
+		msg = msg + "Select a contract. / اختر العقد.\n";
+	}
+	else
+	{
+		if(ifnull(c.Services_Provided,"").toString() != allowed)
+		{
+			msg = msg + "Daily logs are only for " + allowed + " contracts. / السجل اليومي لعقود " + allowed + " فقط.\n";
+		}
+	}
+}
+// T1 — one log per engineer per day
+dup = false;
+for each  r in Daily_Logs[Engineer == input.Engineer && Log_Date == input.Log_Date]
+{
+	if(r.ID != input.ID)
+	{
+		dup = true;
+	}
+}
+if(dup)
+{
+	msg = msg + "This engineer already has a log for " + input.Log_Date.toString("dd-MMM-yyyy") + ". / المهندس عنده سجل لنفس اليوم بالفعل.\n";
+}
+// T2 — no check-out without tasks
+if(input.Check_Out == true)
+{
+	task_rows = 0;
+	for each  t in input.Tasks_Done
+	{
+		if(ifnull(t.Task,"").toString().trim() != "")
+		{
+			task_rows = task_rows + 1;
+		}
+	}
+	if(task_rows == 0)
+	{
+		msg = msg + "Add the tasks you did today before checking out. / سجّل المهام اللي اتعملت النهارده قبل الـ Check Out.\n";
+	}
+}
+if(msg != "")
+{
+	alert msg;
+	cancel submit;
+}
