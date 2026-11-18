@@ -27,7 +27,7 @@ Account_Source: `GL:<key>` = GL_Accounts row · `BANK:<field>` = the bank's fiel
 | CHQ_REC_COLLECT | 2 | Cr | GL:CHEQUES_UNDER_COLLECTION | Amount | same | |
 | CHQ_REC_BANK_FEE | 1 | Dr | GL:BANK_FEES | Bank_Fee | Collected → Collected With Expense | |
 | CHQ_REC_BANK_FEE | 2 | Cr | BANK:Books_Bank_Account_ID | Bank_Fee | same | |
-| CHQ_REC_RETURN | 1 | Dr | GL:NOTES_RECEIVABLE | Amount | Rejected → Returned | + payment un-apply + refund (no delete — Eid) |
+| CHQ_REC_RETURN | 1 | Dr | GL:NOTES_RECEIVABLE | Amount | Rejected → Returned | + Books payment deleted (Eid 2026-11-18 16:31 — API has no un-apply) |
 | CHQ_REC_RETURN | 2 | Cr | GL:CHEQUES_UNDER_COLLECTION | Amount | same | |
 
 **For the accountant (found in the .ds, kept open):**

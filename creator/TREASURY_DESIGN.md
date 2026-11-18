@@ -83,3 +83,4 @@ TR-00 spike (Books journal + currency from Creator, live Books pickers, `toWords
 4. Facility = per bank per type **exactly as Eid's app** (full L/G amount / full loan amount).
 5. L/G types Bid Bond / Performance / Advance Payment / Final; alerts 30 / 15 / 7 days — Draft.
 6. Who creates the Books customer payment for a received cheque — **open (Eid does not know yet)**. Return of a cheque: **no delete** — Eid agreed in principle; method = un-apply + refund, proven in spike TR-00 (see reply 14:40). Until Q6 is answered, TR-06 builds the receivable flow with the payment created **by Treasury** behind a Settings switch `Receivable_Payment_By` = Treasury / Books (Draft).
+- **Cheque return (Eid 2026-11-18 16:31):** option 3 — delete the Books customer payment (as the old app). TR00-P4 / P7: Books API has no un-apply that keeps the payment. Trace kept on the Cheque record (payment details + [SYS] line) before the delete.
