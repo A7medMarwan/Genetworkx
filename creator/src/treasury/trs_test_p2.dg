@@ -1,0 +1,110 @@
+string trs_test_p2(string debit_account_id, string credit_account_id, float exchange_rate)
+{
+	// Task: TR-00 (P2 — USD journal + P1 follow-up: search by reference) | Author: Marwan | Status: TESTED (2026-11-18, TR-00) — test function, delete after TR-00 Verified
+	// Function (Workflow → Functions) in Treasury.
+	// 1. READ GET /books/v3/settings/currencies → USD currency_id (source of the id written in the report).
+	// 2. READ GET /books/v3/journals?reference_number=TEST-TR00-P1 → P1 showed Books ACCEPTS a duplicate reference (2 journals),
+	//    so TR-01 must search before posting — this checks that the search by reference works (expected: 2 found).
+	// 3. WRITE one TEST journal of 10.00 USD with currency_id + exchange_rate (argument — a test rate), reference TEST-TR00-P2.
+	// Endpoints / fields Not Verified until this probe.
+	org = thisapp.cfg_get("Books_Org_ID");
+	if(org.startsWith("ERROR:"))
+	{
+		return org;
+	}
+	base = "https://www.zohoapis.com/books/v3/";
+	out = List();
+	// 1. currencies
+	rc = invokeurl
+	[
+		url :base + "settings/currencies?organization_id=" + org
+		type :GET
+		connection:"zoho_oauth_connection"
+	];
+	usd_id = "";
+	codes = List();
+	if(rc.get("code") == 0)
+	{
+		for each  c in rc.get("currencies")
+		{
+			codes.add(c.get("currency_code") + " [" + c.get("currency_id") + ", base " + c.get("is_base_currency") + "]");
+			if(c.get("currency_code") == "USD")
+			{
+				usd_id = c.get("currency_id").toString();
+			}
+		}
+		out.add("CURRENCIES: " + codes.toString(" | "));
+	}
+	else
+	{
+		out.add("CURRENCIES ERROR: " + rc);
+	}
+	// 2. search by reference
+	rs = invokeurl
+	[
+		url :base + "journals?organization_id=" + org + "&reference_number=TEST-TR00-P1"
+		type :GET
+		connection:"zoho_oauth_connection"
+	];
+	if(rs.get("code") == 0)
+	{
+		ids = List();
+		for each  j in rs.get("journals")
+		{
+			ids.add(j.get("journal_id") + " (" + j.get("reference_number") + ")");
+		}
+		out.add("SEARCH TEST-TR00-P1: " + ids.size() + " found: " + ids.toString(", "));
+	}
+	else
+	{
+		out.add("SEARCH ERROR: " + rs);
+	}
+	// 3. USD journal
+	if(usd_id == "")
+	{
+		out.add("USD JOURNAL: skipped — USD is not enabled in Books (see currencies above)");
+	}
+	else
+	{
+		lines = List();
+		l1 = Map();
+		l1.put("account_id",debit_account_id);
+		l1.put("debit_or_credit","debit");
+		l1.put("amount",10);
+		l1.put("description","TEST TR-00 P2");
+		lines.add(l1);
+		l2 = Map();
+		l2.put("account_id",credit_account_id);
+		l2.put("debit_or_credit","credit");
+		l2.put("amount",10);
+		l2.put("description","TEST TR-00 P2");
+		lines.add(l2);
+		body = Map();
+		body.put("journal_date",zoho.currentdate.toString("yyyy-MM-dd"));
+		body.put("reference_number","TEST-TR00-P2");
+		body.put("notes","TEST TR-00 P2 — USD spike journal, delete after review");
+		body.put("currency_id",usd_id);
+		body.put("exchange_rate",exchange_rate);
+		body.put("line_items",lines);
+		r = invokeurl
+		[
+			url :base + "journals?organization_id=" + org
+			type :POST
+			parameters:body.toString()
+			headers:{"Content-Type":"application/json"}
+			connection:"zoho_oauth_connection"
+		];
+		if(r.get("code") == 0)
+		{
+			j = r.get("journal");
+			out.add("USD JOURNAL: OK journal_id " + j.get("journal_id") + " currency " + j.get("currency_code") + " rate " + j.get("exchange_rate") + " total " + j.get("total") + " | lines: " + j.get("line_items"));
+		}
+		else
+		{
+			out.add("USD JOURNAL: code " + r.get("code") + " — " + r.get("message"));
+		}
+	}
+	res = out.toString("\n");
+	info res;
+	return res;
+}

@@ -1,0 +1,22 @@
+string cfg_get(string key)
+{
+// Task: TR-00 (pulled forward from TR-01) | Author: Marwan | Status: TESTED (2026-11-18, used by all TR-00 probes; copy of Field Visits cfg_get — TESTED there V01-T1/T2)
+// App Treasury — Workflow → Functions (Deluge). Called as thisapp.cfg_get("<Key>").
+// Reads one row of the Settings form by Key. Missing key or empty value -> text starting with "ERROR:", never a default.
+// Callers must check: if(v.startsWith("ERROR:")) { ...stop... }
+	if(key == null || key.trim() == "")
+	{
+		return "ERROR: cfg_get called without a key.";
+	}
+	rows = Settings[Key == key.trim()];
+	if(rows.count() == 0)
+	{
+		return "ERROR: Setting '" + key.trim() + "' not found in Settings.";
+	}
+	val = ifnull(rows.Value,"").toString().trim();
+	if(val == "")
+	{
+		return "ERROR: Setting '" + key.trim() + "' has no value in Settings.";
+	}
+	return val;
+}

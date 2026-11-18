@@ -1,0 +1,16 @@
+string trs_test_p5()
+{
+	// Task: TR-00 (P5 — Arabic amount in words) | Author: Marwan | Status: TESTED (2026-11-18, TR-00) — test function, delete after TR-00 Verified
+	// Function (Workflow → Functions) in Treasury. No Books call.
+	// Feature radar F-CRE-001 (Candidate): Deluge toWords with a language argument "ar". Syntax Not Verified — this probe checks it,
+	// and whether piasters (.50) and currency words appear.
+	a = 1250.50;
+	b = 1000000;
+	out = List();
+	out.add("1250.50 ar → " + a.toWords("ar"));
+	out.add("1000000 ar → " + b.toWords("ar"));
+	out.add("1250.50 en-us → " + a.toWords("en-us")); // toWords() → save error "mandatory params 1"; "en" → runtime "not one of the supported languages: en-gb, en-us, fr, de, it, ja, ko, zh, es, pt, ar" (Observed 2026-11-18)
+	res = out.toString("\n");
+	info res;
+	return res;
+}
