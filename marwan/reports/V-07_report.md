@@ -34,3 +34,11 @@ Visit_Anomalies test rows (T1 with photo, T2, T2b) on SA-0012 visits; Reassign_R
 ## Follow-up 2026-11-17 (review V-07_review-2026-11-17)
 - Visit_Anomalies.Status default value = **Open** — done in the org by Marwan (2026-11-17).
 - Ops_Notify_Emails real value → client (Eid).
+
+## P1 — org copy checked 2026-11-18 (review V-05-V06-V08_review-2026-11-18)
+- **Parentheses LOST in the org** (Observed, Marwan's paste): `Visits[Contract == … && … <= To_Date && Stage == "Scheduled" || Stage == "Dispatched"]` = `(… && Scheduled) || Dispatched` → every Dispatched visit of **every contract** was reassigned by each request.
+- v2 pasted: one query per stage (Scheduled, Dispatched), ids collected first, no mixed && / ||.
+- Retest V07-T3 (two contracts) and data check of earlier requests: see below.
+| Test | Result | Note |
+|---|---|---|
+| V07-T3b (v2) reassign on contract A must not touch a Dispatched visit of contract B | PASS | 2026-11-18 (Marwan): Reassign_Requests **5015998000000043044** on TEST V04 Daily, 03–07 Jan 2027 → "Reassigned 4 visit(s)" (55, 56, 57, 59; 58 Cancelled not picked). Dispatched visit **5015998000000038033** on SA-0011 not picked (count 4 — with the lost parentheses it would have been included). |

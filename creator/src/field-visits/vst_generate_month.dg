@@ -1,6 +1,6 @@
 string vst_generate_month(int year, int month)
 {
-// Task: V-04 | Author: Marwan | Status: TESTED (fix 2026-11-16, Jan 2027 Daily test: Daily key = Weekdays_Daily; v1 TESTED T1..T5 + Under Renewal)
+// Task: V-04 | Author: Marwan | Status: TESTED (v2 2026-11-18, V04-T1b; P1 no mixed && / ||; fix 2026-11-16, Jan 2027 Daily test: Daily key = Weekdays_Daily; v1 TESTED T1..T5 + Under Renewal)
 // Function (Workflow → Functions). Monthly visit plan (design §4.2, BRD US-5.1 / UT-5.1).
 // For each Active or Under Renewal Service_Contracts row with Visit_Frequency Daily / 3x/Week / 2x/Week / Weekly: one Scheduled visit per matching weekday
 // of <year>-<month>, inside Start_Date / End_Date, skipping Holidays rows. Assigned = Primary Engineer, Backup = Secondary Engineer.
@@ -74,7 +74,22 @@ string vst_generate_month(int year, int month)
 					d = first.addDay(i);
 					d_txt = d.toString("yyyy-MM-dd");
 					in_month = d <= last;
-					in_contract = (c.Start_Date == null || d >= c.Start_Date) && (c.End_Date == null || d <= c.End_Date);
+					// P1 (review 2026-11-18): no mixed && / || (Creator can drop the parentheses) → nested ifs
+					in_contract = true;
+					if(c.Start_Date != null)
+					{
+						if(d < c.Start_Date)
+						{
+							in_contract = false;
+						}
+					}
+					if(c.End_Date != null)
+					{
+						if(d > c.End_Date)
+						{
+							in_contract = false;
+						}
+					}
 					if(in_month && in_contract && wd.contains(d.toString("EEE")))
 					{
 						if(hol.contains(d_txt))
