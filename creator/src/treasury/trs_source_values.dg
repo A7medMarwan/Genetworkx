@@ -1,6 +1,6 @@
 map trs_source_values(string form, int record_id, string sub_id, string event)
 {
-	// Task: TR-01 + TR-02 + TR-03 + TR-04 + TR-05 | Author: Marwan | Status: TESTED (TR05; v5 2026-11-19: + Cheques branch; v4 TESTED TR04)
+	// Task: TR-01 … TR-06 | Author: Marwan | Status: UNTESTED (v6 2026-11-19: Cheques branch + Bank_Fee; v5 TESTED TR05)
 	// Function (Workflow → Functions) in Treasury. Used ONLY by trs_post_journal.
 	// Creator Deluge cannot read a form / field by name at run time, so each journal source form gets one branch here that returns
 	// its amount fields + Currency (code, "" = base) + Exchange_Rate + Bank (Banks ID) + Journal_Date ("yyyy-MM-dd" text, absent → today) as a map.
@@ -147,6 +147,7 @@ map trs_source_values(string form, int record_id, string sub_id, string event)
 			m.put("Bank",c.Bank);
 			m.put("Debit_Account",ifnull(c.Debit_Account,"").toString());
 			m.put("Contact_ID",ifnull(c.Party_ID,"").toString());
+			m.put("Bank_Fee",ifnull(c.Bank_Fee,0)); // v6 (TR-06): CHQ_REC_BANK_FEE
 		}
 	}
 	else

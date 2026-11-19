@@ -1,4 +1,4 @@
-// Task: TR-04 | Author: Marwan | Status: TESTED (2026-11-19, TR04-T1..T5)
+// Task: TR-04 + TR-06 | Author: Marwan | Status: UNTESTED (v2 2026-11-19: + receivable cheques in hand; v1 TESTED TR04-T1..T5)
 // Custom schedule (Workflow → Schedules) in Treasury — Daily, Deluge script. Shared with TR-06 later (receivable cheques due).
 // Installments in stage Due whose days to Due_Date reach a threshold of Settings Due_Alert_Days (Draft 3,1 — Eid's app) → e-mail to
 // Settings Alert_Emails_Due. One alert per installment per threshold: marker "[SYS] Due alert <t> days" in the installment Remarks;
@@ -71,6 +71,55 @@ else
 						marks = marks + "\n[SYS] Due alert " + t + " days sent " + zoho.currenttime.toString("dd-MMM-yyyy HH:mm") + " (" + left + " days left).";
 					}
 					it.Remarks = rem + marks;
+					sent = sent + 1;
+				}
+			}
+		}
+	}
+	// v2 (TR-06): receivable cheques still in hand (stage Received) whose Due_Date reaches a threshold → same e-mail, marker in the cheque Remarks.
+	for each  cq in Cheques[Direction == "Receivable" && Blueprint.Current_Stage == "Received"]
+	{
+		if(cq.Due_Date != null)
+		{
+			left = today.daysBetween(cq.Due_Date);
+			if(left >= 0)
+			{
+				rem = ifnull(cq.Remarks,"").toString();
+				hit = List();
+				for each  t in ths
+				{
+					if(left <= t)
+					{
+						if(!rem.contains("[SYS] Due alert " + t + " days"))
+						{
+							hit.add(t);
+						}
+					}
+				}
+				if(hit.size() > 0)
+				{
+					bank = "";
+					b = Banks[ID == cq.Bank];
+					if(b.count() > 0)
+					{
+						bank = ifnull(b.Bank_Name,"").toString();
+					}
+					due_txt = cq.Due_Date.toString("dd-MMM-yyyy");
+					info_en = "Receivable cheque " + ifnull(cq.Cheque_No,"") + " from " + ifnull(cq.Party_Name,"") + " of " + ifnull(cq.Amount,0) + " " + ifnull(cq.Currency,"") + " (bank " + bank + ") is due on " + due_txt + " (" + left + " days) — deposit it.";
+					info_ar = "شيك مستلم رقم " + ifnull(cq.Cheque_No,"") + " من " + ifnull(cq.Party_Name,"") + " بمبلغ " + ifnull(cq.Amount,0) + " " + ifnull(cq.Currency,"") + " (بنك " + bank + ") مستحق في " + due_txt + " (باقي " + left + " يوم) — مطلوب إيداعه.";
+					sendmail
+					[
+						from :zoho.adminuserid
+						to :to_txt
+						subject :"Receivable cheque due in " + left + " days / شيك مستحق خلال " + left + " يوم — " + ifnull(cq.Cheque_No,"")
+						message :"<p>" + info_en + "</p><p dir='rtl'>" + info_ar + "</p>"
+					]
+					marks = "";
+					for each  t in hit
+					{
+						marks = marks + "\n[SYS] Due alert " + t + " days sent " + zoho.currenttime.toString("dd-MMM-yyyy HH:mm") + " (" + left + " days left).";
+					}
+					cq.Remarks = rem + marks;
 					sent = sent + 1;
 				}
 			}

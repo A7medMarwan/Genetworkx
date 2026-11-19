@@ -1,0 +1,13 @@
+// Task: TR-06 | Author: Marwan | Status: UNTESTED (2026-11-19)
+// Blueprint CHQ_REC_Process — transition Collect (Under Collection → Collected) — After → Deluge script.
+// Posts CHQ_REC_COLLECT (Dr bank / Cr CHEQUES_UNDER_COLLECTION) and, when Bank_Fee > 0, CHQ_REC_BANK_FEE (Dr BANK_FEES / Cr bank) — Draft rules,
+// each once (engine keys). Bank_Fee is filled in the transition popup (During = Update fields).
+c = Cheques[ID == input.ID];
+now_txt = zoho.currenttime.toString("dd-MMM-yyyy HH:mm");
+res = "journal CHQ_REC_COLLECT " + thisapp.trs_post_journal("Cheques",input.ID,"CHQ_REC_COLLECT","");
+if(ifnull(c.Bank_Fee,0) > 0)
+{
+	res = res + " — journal CHQ_REC_BANK_FEE " + thisapp.trs_post_journal("Cheques",input.ID,"CHQ_REC_BANK_FEE","");
+}
+r = Cheques[ID == input.ID];
+r.Remarks = ifnull(r.Remarks,"") + "\n[SYS] Collected on " + now_txt + " — " + res;

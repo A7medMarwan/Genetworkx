@@ -1,0 +1,16 @@
+// Task: TR-06 | Author: Marwan | Status: UNTESTED (2026-11-19)
+// Blueprint CHQ_REC_Process (Cheques, Direction = Receivable) — transitions Deposit (Received → Under Collection) and Redeposit
+// (Rejected → Under Collection) — After → Deluge script (same script on both).
+// (1) No Books payment linked yet (mode Books) → try again by reference (trs_chq_customer_payment).
+// (2) Posts CHQ_REC_DEPOSIT (Dr CHEQUES_UNDER_COLLECTION / Cr NOTES_RECEIVABLE — Draft) — once: the engine key CHQ_REC_DEPOSIT-<cheque> makes
+//     the Redeposit a SKIP (Draft rule note 2: no journal on Rejected / Re-deposit — the cheque never left "under collection").
+c = Cheques[ID == input.ID];
+now_txt = zoho.currenttime.toString("dd-MMM-yyyy HH:mm");
+note = "";
+if(ifnull(c.Books_Payment_ID,"").toString() == "")
+{
+	note = " — customer payment " + thisapp.trs_chq_customer_payment(input.ID);
+}
+res = thisapp.trs_post_journal("Cheques",input.ID,"CHQ_REC_DEPOSIT","");
+r = Cheques[ID == input.ID];
+r.Remarks = ifnull(r.Remarks,"") + "\n[SYS] Under collection on " + now_txt + " (" + ifnull(r.Deposit_Type,"") + " " + ifnull(r.Carrier_Name,"") + ") — journal CHQ_REC_DEPOSIT " + res + note;
