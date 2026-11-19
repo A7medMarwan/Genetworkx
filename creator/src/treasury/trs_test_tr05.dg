@@ -1,6 +1,6 @@
 string trs_test_tr05(int step, string vendor_id, string bill_id, string paid_through_id, string ap_account_id, string payment_id)
 {
-	// Task: TR-05 (probe before build) | Author: Marwan | Status: UNTESTED (2026-11-19) — test function, delete after TR-05 Verified
+	// Task: TR-05 (probe before build) | Author: Marwan | Status: TESTED (2026-11-19, TR05-P1 + P2) — test function, delete after TR-05 Verified
 	// TEST vendor + TEST bill only (made by hand in Books). Nothing is deleted.
 	// step 1 — vendor payment by cheque THROUGH the Notes Payable account (Eid's app: "Books vendor payment through Notes Payable"):
 	//          READ the bill, WRITE POST /vendorpayments {vendor_id, payment_mode "Check", amount = bill balance, paid_through_account_id,

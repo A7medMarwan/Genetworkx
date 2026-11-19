@@ -72,6 +72,6 @@ Developers set In Progress / Review. Claude sets **Verified**. Only Eid sets **R
 | TR-02 | Marwan | Banks + Letters of Guarantee (request → issue) + facility check | TR-01 | Review | 2026-11-19 Marwan: Banks + L/G + LG_Process; T1–T5 PASS (L/G 5015998000000053004). Q: Exchange_Rate for foreign-currency L/G. marwan/reports/TR-02_report.md |
 | TR-03 | Marwan | L/G alerts, extension, release, forfeit | TR-02 | Review | 2026-11-19 Marwan: release / forfeit / extend (sub_id) / alerts; T1–T4 PASS, T5 without journal (Q: LG_FORFEIT rule). marwan/reports/TR-03_report.md · |
 | TR-04 | Marwan | Loans + Installments | TR-02 | Review | 2026-11-19 Marwan: Loans + Installments + 2 Blueprints + due alerts; T1–T5 PASS (loan 5015998000000053108). marwan/reports/TR-04_report.md|
-| TR-05 | Marwan | Cheque books + payable cheques | TR-01, TR-02 | In Progress | 2026-11-19 Marwan: probe P1 FAIL — vendor payment through Other Current Liability refused (11016) → blocked on Eid: Issue method (a/b/c in the report). marwan/reports/TR-05_report.md · |
+| TR-05 | Marwan | Cheque books + payable cheques | TR-01, TR-02 | Review | 2026-11-19 Marwan: cheque books + payable cheques; P1 P2 + T1–T5 PASS (Notes Payable 252047; cancel = reversing journal with vendor on AP). Q: Draft reverse rules, Advance offset, payment Retry. marwan/reports/TR-05_report.md · |
 | TR-06 | Marwan | Receivable cheques | TR-05, TR00-P4 | Not Started | Q6 (who creates the payment) open — both paths |
 | TR-07 | Marwan | Reports for Finance | TR-02…TR-06 | Not Started | |

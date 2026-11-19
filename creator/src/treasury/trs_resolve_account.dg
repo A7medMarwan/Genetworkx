@@ -1,11 +1,20 @@
 string trs_resolve_account(string account_source, map src)
 {
-	// Task: TR-01 + TR-02 | Author: Marwan | Status: TESTED (TR02-T4; v2 2026-11-19: BANK: sources; v1 TESTED TR01-T1..T5)
+	// Task: TR-01 + TR-02 + TR-05 | Author: Marwan | Status: TESTED (TR05; v3 2026-11-19: "GL:<Debit_Account of the cheque>" → GL key from src Debit_Account; v2 TESTED TR02-T4)
 	// Function (Workflow → Functions) in Treasury. Used ONLY by trs_post_journal.
 	// "GL:<key>"     → GL_Accounts.Books_Account_ID of that key.
 	// "BANK:<field>" → that field on the record's bank (src "Bank" = Banks ID). Creator cannot read a field by name → one if per field.
 	// Returns the Books account ID or "ERROR: …".
 	s = ifnull(account_source,"").trim();
+	// v3 (TR-05): the Draft rule CHQ_PAY_ISSUE_OTHER line 1 is "GL:<Debit_Account of the cheque>" → the GL key comes from the record (src Debit_Account).
+	if(s.startsWith("GL:<"))
+	{
+		s = "GL:" + ifnull(src.get("Debit_Account"),"").toString().trim();
+		if(s == "GL:")
+		{
+			return "ERROR: the record has no Debit Account (GL key)";
+		}
+	}
 	if(s.startsWith("GL:"))
 	{
 		k = s.subString(3).trim();

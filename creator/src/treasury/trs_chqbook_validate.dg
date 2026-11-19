@@ -1,0 +1,45 @@
+// Task: TR-05 | Author: Marwan | Status: TESTED (2026-11-19, TR05-T1..T5)
+// Form workflow: Cheque_Books — Record event: Created — Form event: Validations on form submission (On Validate).
+// A book = Count cheques from Start_No. Refused when Count is out of 1..100 (creation loop limit — no while in Deluge) or when any number of
+// the book already exists as a Payable cheque of the same bank (overlap). Currency empty → the bank's currency.
+msg = "";
+cnt = ifnull(input.Count,0);
+st = ifnull(input.Start_No,0);
+if(input.Bank == null)
+{
+	msg = msg + "Select the bank.\n";
+}
+if(st < 1)
+{
+	msg = msg + "Start No must be 1 or more.\n";
+}
+if(cnt < 1)
+{
+	msg = msg + "Count must be 1 or more.\n";
+}
+if(cnt > 100)
+{
+	msg = msg + "Count above 100 is not supported (split the book).\n";
+}
+if(msg == "")
+{
+	last_no = st + cnt - 1;
+	clash = Cheques[Bank == input.Bank && Direction == "Payable" && Cheque_No >= st && Cheque_No <= last_no];
+	if(clash.count() > 0)
+	{
+		msg = msg + "Cheque numbers " + st + "–" + last_no + " overlap " + clash.count() + " existing cheque(s) of this bank. / أرقام الشيكات متداخلة مع دفتر موجود لنفس البنك.\n";
+	}
+	if(ifnull(input.Currency,"").toString().trim() == "")
+	{
+		b = Banks[ID == input.Bank];
+		if(b.count() > 0)
+		{
+			input.Currency = b.Currency;
+		}
+	}
+}
+if(msg != "")
+{
+	alert msg;
+	cancel submit;
+}

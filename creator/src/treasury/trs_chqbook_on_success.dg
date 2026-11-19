@@ -1,0 +1,31 @@
+// Task: TR-05 | Author: Marwan | Status: TESTED (2026-11-19, TR05-T1..T5)
+// Form workflow: Cheque_Books — Record event: Created — Form event: Successful form submission (On Success).
+// Creates Count Cheques rows: Direction = Payable, Cheque_No = Start_No + i, Bank, Currency, Cheque_Book. They start in the Blueprint stage
+// Blank (CHQ_PAY_Process, condition Direction = Payable — inserted records entering the initial stage: Observed for Installments in TR-04).
+// Count 1..100 (checked by trs_chqbook_validate) → nested loop 10 × 10.
+cnt = ifnull(input.Count,0);
+st = ifnull(input.Start_No,0);
+made = 0;
+for each  a in {0,1,2,3,4,5,6,7,8,9}
+{
+	for each  b in {0,1,2,3,4,5,6,7,8,9}
+	{
+		i = a * 10 + b;
+		if(i < cnt)
+		{
+			no = st + i;
+			insert into Cheques
+			[
+				Added_User=zoho.loginuser
+				Direction="Payable"
+				Cheque_No=no
+				Bank=input.Bank
+				Currency=input.Currency
+				Cheque_Book=input.ID
+			];
+			made = made + 1;
+		}
+	}
+}
+r = Cheque_Books[ID == input.ID];
+r.Remarks = ifnull(r.Remarks,"") + "\n[SYS] " + made + " blank cheques created on " + zoho.currenttime.toString("dd-MMM-yyyy HH:mm") + ".";

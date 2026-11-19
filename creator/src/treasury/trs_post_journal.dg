@@ -1,6 +1,6 @@
 string trs_post_journal(string form, int record_id, string event, string sub_id)
 {
-	// Task: TR-01 + TR-02 + TR-03 | Author: Marwan | Status: TESTED (TR03; v4 2026-11-19: 4th argument sub_id — key = event-record_id-sub_id, one posting per sub-row e.g. Extensions (TR-01 review); v3 TESTED TR02-T4)
+	// Task: TR-01 + TR-02 + TR-03 + TR-05 | Author: Marwan | Status: TESTED (TR05; v5 2026-11-19: contact on AP / AR lines — src Contact_ID on GL:ACCOUNTS_PAYABLE / GL:ACCOUNTS_RECEIVABLE (TR05-P2); v4 TESTED TR03)
 	// Function (Workflow → Functions) in Treasury. THE ONLY place that posts journals to Books (design §4).
 	// key = <event>-<record_id>[-<sub_id>] (sub_id "" = none). Callers pass "" when there is no sub-row. Steps:
 	// (1) Journal_Log row with Success + Books_Journal_ID for the key → SKIP, no Books call (normal path).
@@ -104,6 +104,18 @@ string trs_post_journal(string form, int record_id, string event, string sub_id)
 								ln.put("account_id",acc);
 								ln.put("amount",amt);
 								ln.put("description",key + " — " + form);
+								// v5 (TR-05): the party on an AP / AR line (TR05-P2: Books accepts customer_id = the vendor on an AP line). Two ifs, no ||.
+								if(ifnull(src.get("Contact_ID"),"").toString() != "")
+								{
+									if(ru.Account_Source == "GL:ACCOUNTS_PAYABLE")
+									{
+										ln.put("customer_id",src.get("Contact_ID").toString());
+									}
+									if(ru.Account_Source == "GL:ACCOUNTS_RECEIVABLE")
+									{
+										ln.put("customer_id",src.get("Contact_ID").toString());
+									}
+								}
 								if(ru.Dr_or_Cr == "Dr")
 								{
 									ln.put("debit_or_credit","debit");
