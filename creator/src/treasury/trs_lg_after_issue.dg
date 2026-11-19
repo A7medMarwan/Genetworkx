@@ -1,4 +1,4 @@
-// Task: TR-02 | Author: Marwan | Status: TESTED (2026-11-19, TR02-T1..T5)
+// Task: TR-02 | Author: Marwan | Status: TESTED (TR03; v2 2026-11-19: trs_post_journal 4th argument; v1 TESTED TR02-T1..T5)
 // Blueprint LG_Process — transition Issue (Requested → Issued) — After → Deluge script.
 // Guarantee_Ref + Issue_Date + Expiry_Date are required by the transition (During = Update fields, mandatory in the popup / Before criteria);
 // checked again here: missing → back to Requested + [SYS] line, no journal.
@@ -27,7 +27,7 @@ if(miss != "")
 }
 else
 {
-	res = thisapp.trs_post_journal("Letters_of_Guarantee",input.ID,"LG_ISSUE");
+	res = thisapp.trs_post_journal("Letters_of_Guarantee",input.ID,"LG_ISSUE",""); // v2 (TR-03): 4th argument sub_id
 	if(res.startsWith("ERROR:"))
 	{
 		g.Remarks = ifnull(g.Remarks,"") + "\n[SYS] Issued on " + now_txt + " — journal LG_ISSUE FAILED (see Failed postings): " + res;

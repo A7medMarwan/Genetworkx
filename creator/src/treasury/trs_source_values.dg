@@ -1,10 +1,10 @@
-map trs_source_values(string form, int record_id)
+map trs_source_values(string form, int record_id, string sub_id, string event)
 {
-	// Task: TR-01 + TR-02 | Author: Marwan | Status: TESTED (TR02-T4; v2 2026-11-19: Letters_of_Guarantee branch + Journal_Date; v1 TESTED TR01-T1..T5)
+	// Task: TR-01 + TR-02 + TR-03 | Author: Marwan | Status: TESTED (TR03; v3 2026-11-19: + sub_id / event — Extensions fee + event dates; v2 TESTED TR02-T4)
 	// Function (Workflow → Functions) in Treasury. Used ONLY by trs_post_journal.
 	// Creator Deluge cannot read a form / field by name at run time, so each journal source form gets one branch here that returns
 	// its amount fields + Currency (code, "" = base) + Exchange_Rate + Bank (Banks ID) + Journal_Date ("yyyy-MM-dd" text, absent → today) as a map.
-	// TR-03 … TR-06 add their forms. Unknown form / record → map with key "ERROR".
+	// sub_id = a subform row ID (e.g. Extensions) or ""; event decides the journal date. Unknown form / record → map with key "ERROR".
 	m = Map();
 	if(form == "Settings")
 	{
@@ -23,7 +23,8 @@ map trs_source_values(string form, int record_id)
 	}
 	else if(form == "Letters_of_Guarantee")
 	{
-		// TR-02: LG_ISSUE (and TR-03 events). Journal_Date = Issue_Date (TR-01 review 2026-11-18).
+		// TR-02 / TR-03. Journal date per event: LG_ISSUE = Issue_Date, LG_FORFEIT = Forfeit_Date, LG_EXTEND_FEE = the row's Requested_On,
+		// LG_RELEASE = today (no bank release date field).
 		g = Letters_of_Guarantee[ID == record_id];
 		if(g.count() == 0)
 		{
@@ -38,9 +39,40 @@ map trs_source_values(string form, int record_id)
 			m.put("Currency",ifnull(g.Currency,"").toString());
 			m.put("Exchange_Rate",0);
 			m.put("Bank",g.Bank);
-			if(g.Issue_Date != null)
+			if(event == "LG_ISSUE")
 			{
-				m.put("Journal_Date",g.Issue_Date.toString("yyyy-MM-dd"));
+				if(g.Issue_Date != null)
+				{
+					m.put("Journal_Date",g.Issue_Date.toString("yyyy-MM-dd"));
+				}
+			}
+			if(event == "LG_FORFEIT")
+			{
+				if(g.Forfeit_Date != null)
+				{
+					m.put("Journal_Date",g.Forfeit_Date.toString("yyyy-MM-dd"));
+				}
+			}
+			sid = ifnull(sub_id,"").trim();
+			if(sid != "")
+			{
+				found = false;
+				for each  x in g.Extensions
+				{
+					if(x.ID.toString() == sid)
+					{
+						found = true;
+						m.put("Extensions.Fee",ifnull(x.Fee,0));
+						if(x.Requested_On != null)
+						{
+							m.put("Journal_Date",x.Requested_On.toString("yyyy-MM-dd"));
+						}
+					}
+				}
+				if(!found)
+				{
+					m.put("ERROR","Extensions row " + sid + " not found on L/G " + record_id);
+				}
 			}
 		}
 	}

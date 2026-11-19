@@ -1,0 +1,85 @@
+// Task: TR-03 | Author: Marwan | Status: TESTED (2026-11-19, TR03-T1..T5)
+// Custom schedule (Workflow → Schedules) in Treasury — Daily, Deluge script.
+// BRD US-10.5: bilingual (EN + AR) e-mail to Settings Alert_Emails_LG (Accountant + Commercial Manager — addresses from Eid) for Issued L/Gs
+// whose days to Expiry_Date reach a threshold of Settings LG_Alert_Days (Draft 30,15,7).
+// One alert per L/G per threshold: marker "[SYS] Expiry alert <t> days" in Remarks. When several thresholds are reached at once (e.g. first run
+// with 15 days left: 30 and 15), ONE e-mail is sent for the smallest one and every reached threshold is marked → never twice.
+// Already expired (days < 0) → no alert here (out of scope). daysBetween — Not Verified until TR03-T1.
+days_txt = thisapp.cfg_get("LG_Alert_Days");
+to_txt = thisapp.cfg_get("Alert_Emails_LG");
+if(days_txt.startsWith("ERROR:"))
+{
+	info "trs_lg_alerts: " + days_txt;
+}
+else if(to_txt.startsWith("ERROR:"))
+{
+	info "trs_lg_alerts: " + to_txt;
+}
+else
+{
+	ths = List();
+	for each  t in days_txt.toList(",")
+	{
+		ths.add(t.trim().toLong());
+	}
+	today = zoho.currentdate;
+	sent = 0;
+	for each  g in Letters_of_Guarantee[Blueprint.Current_Stage == "Issued"]
+	{
+		if(g.Expiry_Date != null)
+		{
+			left = today.daysBetween(g.Expiry_Date);
+			if(left >= 0)
+			{
+				rem = ifnull(g.Remarks,"").toString();
+				hit = List();
+				smallest = -1;
+				for each  t in ths
+				{
+					if(left <= t)
+					{
+						if(!rem.contains("[SYS] Expiry alert " + t + " days"))
+						{
+							hit.add(t);
+							if(smallest < 0)
+							{
+								smallest = t;
+							}
+							else if(t < smallest)
+							{
+								smallest = t;
+							}
+						}
+					}
+				}
+				if(hit.size() > 0)
+				{
+					bank = "";
+					b = Banks[ID == g.Bank];
+					if(b.count() > 0)
+					{
+						bank = ifnull(b.Bank_Name,"").toString();
+					}
+					exp_txt = g.Expiry_Date.toString("dd-MMM-yyyy");
+					info_en = "L/G " + ifnull(g.LG_No,"") + " (" + ifnull(g.Type,"") + ", ref " + ifnull(g.Guarantee_Ref,"") + ") — bank " + bank + ", amount " + ifnull(g.Amount,0) + " " + ifnull(g.Currency,"") + ", beneficiary " + ifnull(g.Beneficiary_Name,"") + ", tender " + ifnull(g.CRM_Tender_ID,"") + " — expires on " + exp_txt + " (" + left + " days). Action required: extend or release.";
+					info_ar = "خطاب الضمان " + ifnull(g.LG_No,"") + " (" + ifnull(g.Type,"") + "، مرجع " + ifnull(g.Guarantee_Ref,"") + ") — بنك " + bank + "، المبلغ " + ifnull(g.Amount,0) + " " + ifnull(g.Currency,"") + "، المستفيد " + ifnull(g.Beneficiary_Name,"") + "، المناقصة " + ifnull(g.CRM_Tender_ID,"") + " — ينتهي في " + exp_txt + " (باقي " + left + " يوم). مطلوب إجراء: تمديد أو إفراج.";
+					sendmail
+					[
+						from :zoho.adminuserid
+						to :to_txt
+						subject :"L/G expiry in " + left + " days / خطاب ضمان ينتهي خلال " + left + " يوم — " + ifnull(g.LG_No,"")
+						message :"<p>" + info_en + "</p><p dir='rtl'>" + info_ar + "</p>"
+					]
+					marks = "";
+					for each  t in hit
+					{
+						marks = marks + "\n[SYS] Expiry alert " + t + " days sent " + zoho.currenttime.toString("dd-MMM-yyyy HH:mm") + " (" + left + " days left).";
+					}
+					g.Remarks = rem + marks;
+					sent = sent + 1;
+				}
+			}
+		}
+	}
+	info "trs_lg_alerts: " + sent + " e-mail(s)";
+}

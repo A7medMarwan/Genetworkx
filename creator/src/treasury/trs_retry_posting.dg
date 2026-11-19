@@ -1,14 +1,14 @@
 string trs_retry_posting(int log_id)
 {
-	// Task: TR-01 | Author: Marwan | Status: TESTED (2026-11-18, TR01-T1..T5)
+	// Task: TR-01 + TR-03 | Author: Marwan | Status: TESTED (TR03; v2 2026-11-19: passes Source_Sub_ID; v1 TESTED TR01-T4/T5)
 	// Function (Workflow → Functions) in Treasury. Button "Retry" on the report Failed postings (Journal_Log, Status = Failed):
-	// calls the engine again for the same source + event → same Idempotency_Key, so it can never post twice.
+	// calls the engine again for the same source + event + sub-row → same Idempotency_Key, so it can never post twice.
 	lg = Journal_Log[ID == log_id];
 	if(lg.count() == 0)
 	{
 		return "ERROR: Journal_Log " + log_id + " not found";
 	}
-	res = thisapp.trs_post_journal(lg.Source_Form,lg.Source_ID.toLong(),lg.Event);
+	res = thisapp.trs_post_journal(lg.Source_Form,lg.Source_ID.toLong(),lg.Event,ifnull(lg.Source_Sub_ID,"").toString());
 	info "retry " + lg.Idempotency_Key + ": " + res;
 	return res;
 }

@@ -1,8 +1,8 @@
-string trs_post_journal(string form, int record_id, string event)
+string trs_post_journal(string form, int record_id, string event, string sub_id)
 {
-	// Task: TR-01 + TR-02 | Author: Marwan | Status: TESTED (TR02-T4; v3 2026-11-19: journal_date = source Journal_Date, fallback today — TR-01 review; v2 TESTED TR01-T1..T5)
+	// Task: TR-01 + TR-02 + TR-03 | Author: Marwan | Status: TESTED (TR03; v4 2026-11-19: 4th argument sub_id — key = event-record_id-sub_id, one posting per sub-row e.g. Extensions (TR-01 review); v3 TESTED TR02-T4)
 	// Function (Workflow → Functions) in Treasury. THE ONLY place that posts journals to Books (design §4).
-	// key = <event>-<record_id>. Steps:
+	// key = <event>-<record_id>[-<sub_id>] (sub_id "" = none). Callers pass "" when there is no sub-row. Steps:
 	// (1) Journal_Log row with Success + Books_Journal_ID for the key → SKIP, no Books call (normal path).
 	// (2) Settings + source values + active rules of the event (Line_No order) → accounts (trs_resolve_account) + amounts (0 lines dropped).
 	// (3) debit total = credit total, else Failed, no Books call.
@@ -14,7 +14,12 @@ string trs_post_journal(string form, int record_id, string event)
 	//     bcy_amount (TR00-P2) — no conversion here.
 	// (7) Journal_Log updated (Status, Books_Journal_ID, Attempts, Error, Posted_On).
 	// Returns "OK: <journal id>" / "SKIP: already posted (<id>)" / "ERROR: …". Connection name is a literal (lesson). No mixed && / ||.
+	sid = ifnull(sub_id,"").trim();
 	key = event + "-" + record_id;
+	if(sid != "")
+	{
+		key = key + "-" + sid;
+	}
 	lg = Journal_Log[Idempotency_Key == key];
 	had_row = false;
 	if(lg.count() > 0)
@@ -56,7 +61,7 @@ string trs_post_journal(string form, int record_id, string event)
 	// 2. source values + rules
 	if(err == "")
 	{
-		src = thisapp.trs_source_values(form,record_id);
+		src = thisapp.trs_source_values(form,record_id,sid,event);
 		if(src.get("ERROR") != null)
 		{
 			err = "ERROR: " + src.get("ERROR");
@@ -98,7 +103,7 @@ string trs_post_journal(string form, int record_id, string event)
 								ln = Map();
 								ln.put("account_id",acc);
 								ln.put("amount",amt);
-								ln.put("description",event + " — " + form + " " + record_id);
+								ln.put("description",key + " — " + form);
 								if(ru.Dr_or_Cr == "Dr")
 								{
 									ln.put("debit_or_credit","debit");
@@ -182,6 +187,7 @@ string trs_post_journal(string form, int record_id, string event)
 			Added_User=zoho.loginuser
 			Source_Form=form
 			Source_ID=record_id.toString()
+			Source_Sub_ID=sid
 			Event=event
 			Idempotency_Key=key
 			Status="Failed"
@@ -202,7 +208,7 @@ string trs_post_journal(string form, int record_id, string event)
 			cfs.add(cf);
 			body = Map();
 			body.put("journal_date",jdate);
-			body.put("notes","Treasury " + event + " — " + form + " " + record_id);
+			body.put("notes","Treasury " + key + " — " + form);
 			body.put("line_items",lines);
 			body.put("custom_fields",cfs);
 			if(cur_id != "")

@@ -1,0 +1,38 @@
+// Task: TR-03 | Author: Marwan | Status: TESTED (2026-11-19, TR03-T1..T5)
+// Blueprint LG_Process — transition Forfeit (Issued → Forfeited) — After → Deluge script. The bank paid the beneficiary.
+// Forfeit_Reason + Forfeit_Date mandatory (During = Update fields) — checked here; missing → back to "Issued" + [SYS] line, no journal.
+// Complete → posts LG_FORFEIT. The rules of LG_FORFEIT are NOT in the Draft file (accountant to define — TREASURY_JOURNAL_RULES_DRAFT.md)
+// → until they exist the engine answers "no active journal rule" and this script writes "[SYS] journal rule missing" (draft file note).
+g = Letters_of_Guarantee[ID == input.ID];
+now_txt = zoho.currenttime.toString("dd-MMM-yyyy HH:mm");
+miss = "";
+if(ifnull(g.Forfeit_Reason,"").toString().trim() == "")
+{
+	miss = miss + "Forfeit Reason; ";
+}
+if(g.Forfeit_Date == null)
+{
+	miss = miss + "Forfeit Date; ";
+}
+if(miss != "")
+{
+	thisapp.blueprint.changeStage("Letters_of_Guarantee","LG_Process","Issued",input.ID);
+	r = Letters_of_Guarantee[ID == input.ID];
+	r.Remarks = ifnull(r.Remarks,"") + "\n[SYS] Forfeit refused (" + now_txt + "): missing " + miss;
+}
+else
+{
+	res = thisapp.trs_post_journal("Letters_of_Guarantee",input.ID,"LG_FORFEIT","");
+	if(res.startsWith("ERROR: no active journal rule"))
+	{
+		g.Remarks = ifnull(g.Remarks,"") + "\n[SYS] Forfeited on " + g.Forfeit_Date.toString("dd-MMM-yyyy") + " — journal rule missing (LG_FORFEIT — accountant to define); no journal posted.";
+	}
+	else if(res.startsWith("ERROR:"))
+	{
+		g.Remarks = ifnull(g.Remarks,"") + "\n[SYS] Forfeited on " + g.Forfeit_Date.toString("dd-MMM-yyyy") + " — journal LG_FORFEIT FAILED (see Failed postings): " + res;
+	}
+	else
+	{
+		g.Remarks = ifnull(g.Remarks,"") + "\n[SYS] Forfeited on " + g.Forfeit_Date.toString("dd-MMM-yyyy") + " — journal LG_FORFEIT " + res;
+	}
+}
