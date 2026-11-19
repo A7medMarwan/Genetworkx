@@ -1,6 +1,6 @@
 string trs_post_journal(string form, int record_id, string event)
 {
-	// Task: TR-01 | Author: Marwan | Status: TESTED (2026-11-18, TR01-T1..T5) — v2 2026-11-18: TR-00 review + P6)
+	// Task: TR-01 + TR-02 | Author: Marwan | Status: TESTED (TR02-T4; v3 2026-11-19: journal_date = source Journal_Date, fallback today — TR-01 review; v2 TESTED TR01-T1..T5)
 	// Function (Workflow → Functions) in Treasury. THE ONLY place that posts journals to Books (design §4).
 	// key = <event>-<record_id>. Steps:
 	// (1) Journal_Log row with Success + Books_Journal_ID for the key → SKIP, no Books call (normal path).
@@ -37,6 +37,7 @@ string trs_post_journal(string form, int record_id, string event)
 	cr_total = 0.0;
 	cur = "";
 	rate = 0.0;
+	jdate = zoho.currentdate.toString("yyyy-MM-dd"); // source may give Journal_Date as "yyyy-MM-dd" text
 	org = thisapp.cfg_get("Books_Org_ID");
 	key_field = thisapp.cfg_get("Books_Key_Field");
 	base_cur = thisapp.cfg_get("Base_Currency");
@@ -64,6 +65,10 @@ string trs_post_journal(string form, int record_id, string event)
 		{
 			cur = ifnull(src.get("Currency"),"").toString().trim();
 			rate = ifnull(src.get("Exchange_Rate"),0).toDecimal();
+			if(ifnull(src.get("Journal_Date"),"").toString().trim() != "")
+			{
+				jdate = src.get("Journal_Date").toString().trim();
+			}
 			rules = Journal_Rules[Event == event && Active == true] sort by Line_No;
 			if(rules.count() == 0)
 			{
@@ -196,7 +201,7 @@ string trs_post_journal(string form, int record_id, string event)
 			cfs = List();
 			cfs.add(cf);
 			body = Map();
-			body.put("journal_date",zoho.currentdate.toString("yyyy-MM-dd"));
+			body.put("journal_date",jdate);
 			body.put("notes","Treasury " + event + " — " + form + " " + record_id);
 			body.put("line_items",lines);
 			body.put("custom_fields",cfs);

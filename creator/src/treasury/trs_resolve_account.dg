@@ -1,9 +1,9 @@
 string trs_resolve_account(string account_source, map src)
 {
-	// Task: TR-01 | Author: Marwan | Status: TESTED (2026-11-18, TR01-T1..T5)
+	// Task: TR-01 + TR-02 | Author: Marwan | Status: TESTED (TR02-T4; v2 2026-11-19: BANK: sources; v1 TESTED TR01-T1..T5)
 	// Function (Workflow → Functions) in Treasury. Used ONLY by trs_post_journal.
-	// "GL:<key>"    → GL_Accounts.Books_Account_ID of that key.
-	// "BANK:<field>" → the field of the record's bank (Banks form, TR-02) — not available before TR-02.
+	// "GL:<key>"     → GL_Accounts.Books_Account_ID of that key.
+	// "BANK:<field>" → that field on the record's bank (src "Bank" = Banks ID). Creator cannot read a field by name → one if per field.
 	// Returns the Books account ID or "ERROR: …".
 	s = ifnull(account_source,"").trim();
 	if(s.startsWith("GL:"))
@@ -23,7 +23,50 @@ string trs_resolve_account(string account_source, map src)
 	}
 	if(s.startsWith("BANK:"))
 	{
-		return "ERROR: " + s + " needs the Banks form (TR-02)";
+		f = s.subString(5).trim();
+		if(src.get("Bank") == null)
+		{
+			return "ERROR: " + s + " — the record has no bank";
+		}
+		b = Banks[ID == src.get("Bank")];
+		if(b.count() == 0)
+		{
+			return "ERROR: " + s + " — bank not found";
+		}
+		acc = "";
+		if(f == "Books_Bank_Account_ID")
+		{
+			acc = ifnull(b.Books_Bank_Account_ID,"").toString().trim();
+		}
+		else if(f == "LG_Cash_Cover_Account")
+		{
+			acc = ifnull(b.LG_Cash_Cover_Account,"").toString().trim();
+		}
+		else if(f == "LG_Liability_Account")
+		{
+			acc = ifnull(b.LG_Liability_Account,"").toString().trim();
+		}
+		else if(f == "LG_Expense_Account")
+		{
+			acc = ifnull(b.LG_Expense_Account,"").toString().trim();
+		}
+		else if(f == "Loan_Liability_Account")
+		{
+			acc = ifnull(b.Loan_Liability_Account,"").toString().trim();
+		}
+		else if(f == "Interest_Account")
+		{
+			acc = ifnull(b.Interest_Account,"").toString().trim();
+		}
+		else
+		{
+			return "ERROR: unknown bank field '" + f + "'";
+		}
+		if(acc == "")
+		{
+			return "ERROR: bank " + b.Bank_Name + " has no " + f;
+		}
+		return acc;
 	}
 	return "ERROR: unknown account source '" + s + "'";
 }

@@ -1,0 +1,55 @@
+// Task: TR-02 | Author: Marwan | Status: TESTED (2026-11-19, TR02-T1..T5)
+// Form workflow: Letters_of_Guarantee — Record event: Created or Edited — Form event: Validations on form submission (On Validate).
+// Computed fields: Cash_Margin_Amount = Amount × Cash_Margin_Percent / 100; Bank_Debit_Amount = Cash_Margin_Amount + Commission_Fees.
+// Currency empty → the bank's currency. Beneficiary_ID (Books contact) checked live → Beneficiary_Name filled from Books (empty ID allowed).
+// The Request / Facility / Tender rules are NOT here (On Validate cannot tell a transition from an edit — V-02 P3) → Request After script.
+msg = "";
+amt = ifnull(input.Amount,0).toDecimal();
+pct = ifnull(input.Cash_Margin_Percent,0).toDecimal();
+fees = ifnull(input.Commission_Fees,0).toDecimal();
+margin = (amt * pct / 100).round(2);
+debit = margin + fees;
+input.Cash_Margin_Amount = margin;
+input.Bank_Debit_Amount = debit;
+if(ifnull(input.Currency,"").toString().trim() == "")
+{
+	if(input.Bank != null)
+	{
+		b = Banks[ID == input.Bank];
+		if(b.count() > 0)
+		{
+			input.Currency = b.Currency;
+		}
+	}
+}
+bid = ifnull(input.Beneficiary_ID,"").toString().trim();
+if(bid != "")
+{
+	org = thisapp.cfg_get("Books_Org_ID");
+	if(org.startsWith("ERROR:"))
+	{
+		msg = msg + org + "\n";
+	}
+	else
+	{
+		r = invokeurl
+		[
+			url :"https://www.zohoapis.com/books/v3/contacts/" + bid + "?organization_id=" + org
+			type :GET
+			connection:"zoho_oauth_connection"
+		];
+		if(r.get("code") == 0)
+		{
+			input.Beneficiary_Name = r.get("contact").get("contact_name");
+		}
+		else
+		{
+			msg = msg + "Beneficiary " + bid + " not found in Books: " + r.get("message") + " / المستفيد مش موجود في Books.\n";
+		}
+	}
+}
+if(msg != "")
+{
+	alert msg;
+	cancel submit;
+}

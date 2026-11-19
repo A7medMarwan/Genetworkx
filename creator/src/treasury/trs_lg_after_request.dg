@@ -1,0 +1,57 @@
+// Task: TR-02 | Author: Marwan | Status: TESTED (2026-11-19, TR02-T1..T5)
+// Blueprint LG_Process — transition Request (Draft → Requested) — After → Deluge script.
+// Server-side checks (BRD US-10.5), separate ifs (no mixed && / ||):
+//   (a) Type Bid Bond or Performance → CRM_Tender_ID required.
+//   (b) Amount > LG_Available of the bank (trs_bank_usage, this L/G excluded — its stage is already Requested here).
+// Refused → back to Draft (changeStage with the stage name — V-02 R1 pattern) + [SYS] line in Remarks with the reason.
+g = Letters_of_Guarantee[ID == input.ID];
+now_txt = zoho.currenttime.toString("dd-MMM-yyyy HH:mm");
+msg = "";
+typ = ifnull(g.Type,"").toString();
+needs_tender = false;
+if(typ == "Bid Bond")
+{
+	needs_tender = true;
+}
+if(typ == "Performance")
+{
+	needs_tender = true;
+}
+if(needs_tender)
+{
+	if(ifnull(g.CRM_Tender_ID,"").toString().trim() == "")
+	{
+		msg = msg + "A " + typ + " needs the CRM Tender ID. ";
+	}
+}
+if(g.Bank == null)
+{
+	msg = msg + "Select the bank. ";
+}
+else
+{
+	u = thisapp.trs_bank_usage(g.Bank,g.ID);
+	if(u.get("ERROR") != null)
+	{
+		msg = msg + u.get("ERROR") + ". ";
+	}
+	else
+	{
+		avail = u.get("LG_Available").toDecimal();
+		amt = ifnull(g.Amount,0).toDecimal();
+		if(amt > avail)
+		{
+			msg = msg + "Amount " + amt + " is above the available L/G facility of the bank (" + avail + "). ";
+		}
+	}
+}
+if(msg != "")
+{
+	thisapp.blueprint.changeStage("Letters_of_Guarantee","LG_Process","Draft",input.ID);
+	r = Letters_of_Guarantee[ID == input.ID];
+	r.Remarks = ifnull(r.Remarks,"") + "\n[SYS] Request refused (" + now_txt + "): " + msg;
+}
+else
+{
+	g.Remarks = ifnull(g.Remarks,"") + "\n[SYS] Requested on " + now_txt + " by " + zoho.loginuser + ".";
+}
