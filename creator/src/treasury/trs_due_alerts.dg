@@ -1,0 +1,80 @@
+// Task: TR-04 | Author: Marwan | Status: TESTED (2026-11-19, TR04-T1..T5)
+// Custom schedule (Workflow → Schedules) in Treasury — Daily, Deluge script. Shared with TR-06 later (receivable cheques due).
+// Installments in stage Due whose days to Due_Date reach a threshold of Settings Due_Alert_Days (Draft 3,1 — Eid's app) → e-mail to
+// Settings Alert_Emails_Due. One alert per installment per threshold: marker "[SYS] Due alert <t> days" in the installment Remarks;
+// several thresholds reached at once → ONE e-mail, all marked (same method as trs_lg_alerts, TESTED TR03-T1).
+days_txt = thisapp.cfg_get("Due_Alert_Days");
+to_txt = thisapp.cfg_get("Alert_Emails_Due");
+if(days_txt.startsWith("ERROR:"))
+{
+	info "trs_due_alerts: " + days_txt;
+}
+else if(to_txt.startsWith("ERROR:"))
+{
+	info "trs_due_alerts: " + to_txt;
+}
+else
+{
+	ths = List();
+	for each  t in days_txt.toList(",")
+	{
+		ths.add(t.trim().toLong());
+	}
+	today = zoho.currentdate;
+	sent = 0;
+	for each  it in Installments[Blueprint.Current_Stage == "Due"]
+	{
+		if(it.Due_Date != null)
+		{
+			left = today.daysBetween(it.Due_Date);
+			if(left >= 0)
+			{
+				rem = ifnull(it.Remarks,"").toString();
+				hit = List();
+				for each  t in ths
+				{
+					if(left <= t)
+					{
+						if(!rem.contains("[SYS] Due alert " + t + " days"))
+						{
+							hit.add(t);
+						}
+					}
+				}
+				if(hit.size() > 0)
+				{
+					loan_no = "";
+					bank = "";
+					l = Loans[ID == it.Loan];
+					if(l.count() > 0)
+					{
+						loan_no = ifnull(l.Loan_No,"").toString();
+						b = Banks[ID == l.Bank];
+						if(b.count() > 0)
+						{
+							bank = ifnull(b.Bank_Name,"").toString();
+						}
+					}
+					due_txt = it.Due_Date.toString("dd-MMM-yyyy");
+					info_en = "Loan " + loan_no + " (bank " + bank + ") — installment " + ifnull(it.Installment_No,"") + " of " + ifnull(it.Total,0) + " (principal " + ifnull(it.Principal,0) + ", interest " + ifnull(it.Interest,0) + ") is due on " + due_txt + " (" + left + " days).";
+					info_ar = "القرض " + loan_no + " (بنك " + bank + ") — القسط " + ifnull(it.Installment_No,"") + " بمبلغ " + ifnull(it.Total,0) + " (أصل " + ifnull(it.Principal,0) + "، فائدة " + ifnull(it.Interest,0) + ") مستحق في " + due_txt + " (باقي " + left + " يوم).";
+					sendmail
+					[
+						from :zoho.adminuserid
+						to :to_txt
+						subject :"Loan installment due in " + left + " days / قسط قرض مستحق خلال " + left + " يوم — " + loan_no
+						message :"<p>" + info_en + "</p><p dir='rtl'>" + info_ar + "</p>"
+					]
+					marks = "";
+					for each  t in hit
+					{
+						marks = marks + "\n[SYS] Due alert " + t + " days sent " + zoho.currenttime.toString("dd-MMM-yyyy HH:mm") + " (" + left + " days left).";
+					}
+					it.Remarks = rem + marks;
+					sent = sent + 1;
+				}
+			}
+		}
+	}
+	info "trs_due_alerts: " + sent + " e-mail(s)";
+}

@@ -1,6 +1,6 @@
 map trs_source_values(string form, int record_id, string sub_id, string event)
 {
-	// Task: TR-01 + TR-02 + TR-03 | Author: Marwan | Status: TESTED (TR03; v3 2026-11-19: + sub_id / event — Extensions fee + event dates; v2 TESTED TR02-T4)
+	// Task: TR-01 + TR-02 + TR-03 + TR-04 | Author: Marwan | Status: TESTED (TR04; v4 2026-11-19: + Loans + Installments branches; v3 TESTED TR03)
 	// Function (Workflow → Functions) in Treasury. Used ONLY by trs_post_journal.
 	// Creator Deluge cannot read a form / field by name at run time, so each journal source form gets one branch here that returns
 	// its amount fields + Currency (code, "" = base) + Exchange_Rate + Bank (Banks ID) + Journal_Date ("yyyy-MM-dd" text, absent → today) as a map.
@@ -74,6 +74,60 @@ map trs_source_values(string form, int record_id, string sub_id, string event)
 					m.put("ERROR","Extensions row " + sid + " not found on L/G " + record_id);
 				}
 			}
+		}
+	}
+	else if(form == "Loans")
+	{
+		// TR-04: LOAN_RECEIVE. Currency = the bank's; Journal_Date = Issuance_Date.
+		l = Loans[ID == record_id];
+		if(l.count() == 0)
+		{
+			m.put("ERROR","Loans record " + record_id + " not found");
+		}
+		else
+		{
+			m.put("Amount",ifnull(l.Amount,0));
+			m.put("Bank",l.Bank);
+			cur = "";
+			b = Banks[ID == l.Bank];
+			if(b.count() > 0)
+			{
+				cur = ifnull(b.Currency,"").toString();
+			}
+			m.put("Currency",cur);
+			m.put("Exchange_Rate",0);
+			if(l.Issuance_Date != null)
+			{
+				m.put("Journal_Date",l.Issuance_Date.toString("yyyy-MM-dd"));
+			}
+		}
+	}
+	else if(form == "Installments")
+	{
+		// TR-04: INSTALLMENT_PAY. Bank + currency from the loan's bank; journal date = today (no paid-date field in the task).
+		it = Installments[ID == record_id];
+		if(it.count() == 0)
+		{
+			m.put("ERROR","Installments record " + record_id + " not found");
+		}
+		else
+		{
+			m.put("Principal",ifnull(it.Principal,0));
+			m.put("Interest",ifnull(it.Interest,0));
+			m.put("Total",ifnull(it.Total,0));
+			cur = "";
+			l = Loans[ID == it.Loan];
+			if(l.count() > 0)
+			{
+				m.put("Bank",l.Bank);
+				b = Banks[ID == l.Bank];
+				if(b.count() > 0)
+				{
+					cur = ifnull(b.Currency,"").toString();
+				}
+			}
+			m.put("Currency",cur);
+			m.put("Exchange_Rate",0);
 		}
 	}
 	else

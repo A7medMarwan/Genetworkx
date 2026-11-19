@@ -1,0 +1,36 @@
+// Task: TR-04 | Author: Marwan | Status: TESTED (2026-11-19, TR04-T1..T5)
+// Form workflow: Loans — Record event: Created or Edited — Form event: Validations on form submission (On Validate).
+// Data checks only (the facility check is in the Receive After script — On Validate cannot tell a transition from an edit, V-02 P3).
+msg = "";
+if(ifnull(input.Amount,0) <= 0)
+{
+	msg = msg + "Amount must be above 0.\n";
+}
+if(ifnull(input.Total_Interest,0) < 0)
+{
+	msg = msg + "Total Interest cannot be negative.\n";
+}
+m = ifnull(input.Months,0);
+if(m < 1)
+{
+	msg = msg + "Months must be 1 or more.\n";
+}
+if(m > 120)
+{
+	msg = msg + "Months above 120 are not supported (ask the developer).\n";
+}
+if(input.Issuance_Date != null)
+{
+	if(input.First_Payment_Date != null)
+	{
+		if(input.First_Payment_Date < input.Issuance_Date)
+		{
+			msg = msg + "First Payment Date cannot be before the Issuance Date.\n";
+		}
+	}
+}
+if(msg != "")
+{
+	alert msg;
+	cancel submit;
+}

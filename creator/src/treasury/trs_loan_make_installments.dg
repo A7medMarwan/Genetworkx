@@ -1,0 +1,91 @@
+string trs_loan_make_installments(int loan_id)
+{
+	// Task: TR-04 | Author: Marwan | Status: TESTED (2026-11-19, TR04-T1..T5)
+	// Function (Workflow → Functions) in Treasury. Called by the Receive After script of LOAN_Process. Creates the Installments of a loan ONCE
+	// (does nothing if the loan already has installments). Equal split only (Eid's app — task "no other interest formula"):
+	//   Equal installments: Months rows, principal = Amount / Months, interest = Total_Interest / Months (2 decimals), the LAST row takes the
+	//   rounding difference → sums match Amount and Total_Interest exactly. Due_Date of row k = First_Payment_Date + (k-1) months.
+	//   End of loan: one row on the last date (First_Payment_Date + (Months-1) months) with the whole Amount + Total_Interest.
+	// Remaining = principal still owed after this payment. Months 1..120 (loop limit — no while in Deluge; trs_loan_validate refuses more).
+	// Returns "OK: <n> installments" / "SKIP: …" / "ERROR: …".
+	l = Loans[ID == loan_id];
+	if(l.count() == 0)
+	{
+		return "ERROR: loan " + loan_id + " not found";
+	}
+	if(Installments[Loan == loan_id].count() > 0)
+	{
+		return "SKIP: installments already exist";
+	}
+	n = ifnull(l.Months,0).toLong();
+	if(n < 1)
+	{
+		return "ERROR: Months must be 1 or more";
+	}
+	if(n > 120)
+	{
+		return "ERROR: Months above 120";
+	}
+	if(l.First_Payment_Date == null)
+	{
+		return "ERROR: First Payment Date is empty";
+	}
+	amt = ifnull(l.Amount,0).toDecimal();
+	intr = ifnull(l.Total_Interest,0).toDecimal();
+	if(l.Payment_Type == "End of loan")
+	{
+		last_date = l.First_Payment_Date.addMonth(n - 1);
+		insert into Installments
+		[
+			Added_User=zoho.loginuser
+			Loan=loan_id
+			Installment_No=1
+			Due_Date=last_date
+			Principal=amt
+			Interest=intr
+			Total=amt + intr
+			Remaining=0
+		];
+		return "OK: 1 installment";
+	}
+	p = (amt / n).round(2);
+	i = (intr / n).round(2);
+	paid_p = 0.0;
+	paid_i = 0.0;
+	made = 0;
+	for each  a in {0,1,2,3,4,5,6,7,8,9,10,11}
+	{
+		for each  b in {1,2,3,4,5,6,7,8,9,10}
+		{
+			k = a * 10 + b;
+			if(k <= n)
+			{
+				row_p = p;
+				row_i = i;
+				if(k == n)
+				{
+					row_p = (amt - paid_p).round(2);
+					row_i = (intr - paid_i).round(2);
+				}
+				paid_p = paid_p + row_p;
+				paid_i = paid_i + row_i;
+				rem = (amt - paid_p).round(2);
+				due = l.First_Payment_Date.addMonth(k - 1);
+				tot = row_p + row_i;
+				insert into Installments
+				[
+					Added_User=zoho.loginuser
+					Loan=loan_id
+					Installment_No=k
+					Due_Date=due
+					Principal=row_p
+					Interest=row_i
+					Total=tot
+					Remaining=rem
+				];
+				made = made + 1;
+			}
+		}
+	}
+	return "OK: " + made + " installments";
+}

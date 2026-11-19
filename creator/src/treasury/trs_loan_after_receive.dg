@@ -1,0 +1,58 @@
+// Task: TR-04 | Author: Marwan | Status: TESTED (2026-11-19, TR04-T1..T5)
+// Blueprint LOAN_Process — transition Receive (Draft → Received) — After → Deluge script.
+// (1) Amount > Loan_Available of the bank (trs_bank_usage, this loan excluded — it is already Received here) → back to Draft + [SYS], nothing else.
+// (2) Issuance_Date + First_Payment_Date + Months + Payment_Type needed → else back to Draft + [SYS].
+// (3) Posts LOAN_RECEIVE (Dr bank / Cr loan liability — Draft rules) and creates the Installments (trs_loan_make_installments).
+//     A failed journal keeps the loan Received (Failed postings → Retry); installments are still created.
+l = Loans[ID == input.ID];
+now_txt = zoho.currenttime.toString("dd-MMM-yyyy HH:mm");
+msg = "";
+if(l.Bank == null)
+{
+	msg = msg + "Select the bank. ";
+}
+else
+{
+	u = thisapp.trs_bank_usage(l.Bank,0,l.ID);
+	if(u.get("ERROR") != null)
+	{
+		msg = msg + u.get("ERROR") + ". ";
+	}
+	else
+	{
+		avail = u.get("Loan_Available").toDecimal();
+		amt = ifnull(l.Amount,0).toDecimal();
+		if(amt > avail)
+		{
+			msg = msg + "Amount " + amt + " is above the available loan facility of the bank (" + avail + "). ";
+		}
+	}
+}
+if(l.Issuance_Date == null)
+{
+	msg = msg + "Issuance Date is empty. ";
+}
+if(l.First_Payment_Date == null)
+{
+	msg = msg + "First Payment Date is empty. ";
+}
+if(ifnull(l.Months,0) < 1)
+{
+	msg = msg + "Months is empty. ";
+}
+if(ifnull(l.Payment_Type,"").toString() == "")
+{
+	msg = msg + "Payment Type is empty. ";
+}
+if(msg != "")
+{
+	thisapp.blueprint.changeStage("Loans","LOAN_Process","Draft",input.ID);
+	r = Loans[ID == input.ID];
+	r.Remarks = ifnull(r.Remarks,"") + "\n[SYS] Receive refused (" + now_txt + "): " + msg;
+}
+else
+{
+	res = thisapp.trs_post_journal("Loans",input.ID,"LOAN_RECEIVE","");
+	inst = thisapp.trs_loan_make_installments(input.ID);
+	l.Remarks = ifnull(l.Remarks,"") + "\n[SYS] Received on " + now_txt + " — journal LOAN_RECEIVE " + res + " — installments " + inst;
+}

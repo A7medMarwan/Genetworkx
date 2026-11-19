@@ -1,4 +1,4 @@
-// Task: TR-02 | Author: Marwan | Status: TESTED (2026-11-19, TR02-T1..T5)
+// Task: TR-02 | Author: Marwan | Status: TESTED (TR04; v2 2026-11-19: trs_bank_usage 3 arguments; v1 TESTED TR02-T1..T5)
 // Blueprint LG_Process — transition Request (Draft → Requested) — After → Deluge script.
 // Server-side checks (BRD US-10.5), separate ifs (no mixed && / ||):
 //   (a) Type Bid Bond or Performance → CRM_Tender_ID required.
@@ -30,7 +30,7 @@ if(g.Bank == null)
 }
 else
 {
-	u = thisapp.trs_bank_usage(g.Bank,g.ID);
+	u = thisapp.trs_bank_usage(g.Bank,g.ID,0); // v2 (TR-04): 3rd argument
 	if(u.get("ERROR") != null)
 	{
 		msg = msg + u.get("ERROR") + ". ";
