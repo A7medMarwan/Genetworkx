@@ -67,8 +67,8 @@ Developers set In Progress / Review. Claude sets **Verified**. Only Eid sets **R
 ## Creator — Treasury
 | Task | Owner | Title | Depends on | Status | Notes |
 |---|---|---|---|---|---|
-| TR-00 | Marwan | SPIKE — Books from Creator (journal, currency, pickers, cheque return, Arabic words) | — | **Verified** | Verified 2026-11-18 (Claude): P1 P2 P3 P5 P6 PASS; P4 + P7 = Books API has no un-apply → Eid chose delete on return (16:31). marwan/reviews/TR-00_review-2026-11-18.md |
-| TR-01 | Marwan | Config + posting engine (Settings, GL_Accounts, Journal_Rules, trs_post_journal, Journal_Log) | TR-00 | **Verified** | Verified via MCP 2026-11-18 (Claude). 2026-11-18 Marwan follow-up: trs_amount_words_ar created in the org + PASS (1250.50 / 1000000 EGP, USD missing words). Carry: sub_id key for Extensions (TR-03), Journal_Date from source (TR-02+). marwan/reviews/TR-01_review-2026-11-18.md |
+| TR-00 | Marwan | SPIKE — Books from Creator (journal, currency, pickers, cheque return, Arabic words) | — | **Ready** | Ready 2026-11-18 (rating 5, set by Claude on Eid's instruction). Verified 2026-11-18 (Claude): P1 P2 P3 P5 P6 PASS; P4 + P7 = Books API has no un-apply → Eid chose delete on return (16:31). marwan/reviews/TR-00_review-2026-11-18.md |
+| TR-01 | Marwan | Config + posting engine (Settings, GL_Accounts, Journal_Rules, trs_post_journal, Journal_Log) | TR-00 | **Ready** | Ready 2026-11-18 (rating 5, set by Claude on Eid's instruction). 2026-11-18 Marwan follow-up: trs_amount_words_ar created in the org + PASS (PR #231). Verified via MCP 2026-11-18 (Claude). Carry: sub_id key for Extensions (TR-03), Journal_Date from source (TR-02+). marwan/reviews/TR-01_review-2026-11-18.md |
 | TR-02 | Marwan | Banks + Letters of Guarantee (request → issue) + facility check | TR-01 | Not Started | |
 | TR-03 | Marwan | L/G alerts, extension, release, forfeit | TR-02 | Not Started | |
 | TR-04 | Marwan | Loans + Installments | TR-02 | Not Started | |
