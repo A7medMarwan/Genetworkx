@@ -1,0 +1,21 @@
+void automation.tnd_bond_on_phase(Int tender_id)
+{
+// Task: G-08 (v2) | Author: Marwan | Status: UNTESTED (2026-11-22)
+// Automation function. Argument tender_id = Tenders > Tender Id.
+// Workflow WF_Tenders_PhaseModified_Bonds (Tenders, on Edit, when Tender_Phase is modified — a workflow on the Blueprint field also fires on
+// transitions; the Tender Blueprint After-actions are taken by tnd_close_deal, and an After accepts one function only).
+// Tender_Phase = Awarded → Performance Bond Draft L/G in Treasury (tnd_bond_create_run, idempotent: a second Awarded edit is a SKIP).
+// NOT BUILT YET (waits for Eid — G-08 report Question 2): Bid Bond Issued → Release Requested, and Bid Bond Draft / Requested → Cancel in
+// Treasury on Awarded / No-Go / Lost / Cancelled (no Creator REST call runs a Blueprint transition).
+tender = zoho.crm.getRecordById("Tenders",tender_id.toLong());
+if(tender == null || tender.get("id") == null)
+{
+	return;
+}
+phase = ifnull(tender.get("Tender_Phase"),"").toString().trim();
+if(phase == "Awarded")
+{
+	res = standalone.tnd_bond_create_run(tender_id.toString(),"Performance","");
+	info "tnd_bond_on_phase: Tender " + tender_id + " Awarded → Performance Bond: " + res;
+}
+}

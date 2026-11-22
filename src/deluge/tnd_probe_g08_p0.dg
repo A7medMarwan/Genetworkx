@@ -1,0 +1,24 @@
+string standalone.tnd_probe_g08_p0()
+{
+// Task: G-08 step 0 (probe P0) | Author: Marwan | Status: TEST ONLY — delete after G-08 (2026-11-22)
+// Question (task v2): does Treasury's On Validate (trs_lg_validate v3 — Exchange_Rate mandatory when Currency ≠ Base_Currency) run on a record
+// added through the Creator API, and refuse a USD Draft L/G without Exchange_Rate?
+// Inserts ONE Draft L/G through conn_creator: Type_field Bid Bond, USD 1,000, no Exchange_Rate, no Bank, CRM_Tender_ID "TEST-G08-P0".
+// Owner / app from Cfg_Settings (Creator_Owner, Creator_Treasury_App). Returns the raw Creator response — nothing else is written.
+// Expected: code 3000 + data.ID = inserted (validate did NOT refuse) / code ≠ 3000 with the alert text = refused.
+owner = standalone.shr_get_setting("Creator_Owner");
+app = standalone.shr_get_setting("Creator_Treasury_App");
+if(owner == "" || app == "")
+{
+	return "FAILED: Cfg_Settings Creator_Owner / Creator_Treasury_App missing";
+}
+data = Map();
+data.put("Type_field","Bid Bond");
+data.put("Amount",1000);
+data.put("Currency","USD");
+data.put("CRM_Tender_ID","TEST-G08-P0");
+data.put("Comments","TEST G-08 probe P0 — delete");
+resp = zoho.creator.createRecord(owner,app,"Letters_of_Guarantee",data,Map(),"conn_creator");
+info resp;
+return ifnull(resp,"").toString();
+}

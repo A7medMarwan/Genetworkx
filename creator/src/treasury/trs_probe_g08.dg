@@ -1,0 +1,24 @@
+string trs_probe_g08(int lg_id, string transition_link)
+{
+	// Task: G-08 probe P1 | Author: Marwan | Status: TEST ONLY — delete after G-08 (2026-11-22)
+	// Does thisapp.blueprint.executeTransition (called from a function, on an EXISTING L/G) run the transition's After script?
+	// Docs (Deluge help, read 2026-11-22): syntax (form, blueprint, transition link name, record ID); nothing about Before / During / After.
+	// Run on a TEST Draft L/G (Type Advance Payment, small amount) with transition_link = the link name of "Request".
+	// Expected if After runs: stage Requested + a new "[SYS] Requested on …" line (or "[SYS] Request refused" + back to Draft).
+	g = Letters_of_Guarantee[ID == lg_id];
+	if(g.count() == 0)
+	{
+		return "ERROR: L/G " + lg_id + " not found";
+	}
+	st0 = ifnull(g.Blueprint.Current_Stage,"").toString();
+	rem0 = ifnull(g.Remarks,"").toString().length();
+	thisapp.blueprint.executeTransition("Letters_of_Guarantee","LG_Process",transition_link,lg_id);
+	a = Letters_of_Guarantee[ID == lg_id];
+	rem = ifnull(a.Remarks,"").toString();
+	added = "";
+	if(rem.length() > rem0)
+	{
+		added = rem.subString(rem0,rem.length());
+	}
+	return "stage " + st0 + " -> " + ifnull(a.Blueprint.Current_Stage,"").toString() + " | new remarks: " + added;
+}

@@ -40,6 +40,11 @@ string standalone.shr_retry_dispatch(string log_id)
 		// V-03 (Marwan): CRM -> Creator Service_Contracts sync failed. TESTED 2026-11-16 (row 44 Retrying -> Success).
 		standalone.agr_sync_to_creator_retry(log_id);
 	}
+	else if(retry_function == "tnd_bond_create_retry")
+	{
+		// G-08 (Marwan 2026-11-22): CRM -> Treasury Draft L/G create failed. UNTESTED.
+		standalone.tnd_bond_create_retry(log_id);
+	}
 	else
 	{
 		info "shr_retry_dispatch: no branch for Retry_Function '" + retry_function + "' (row " + log_id + ")";

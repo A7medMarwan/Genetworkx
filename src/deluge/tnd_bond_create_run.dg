@@ -1,0 +1,174 @@
+string standalone.tnd_bond_create_run(String tender_id, String bond_type, String log_key)
+{
+// Task: G-08 (v2, Eid 2026-11-22 14:17) | Author: Marwan | Status: UNTESTED (2026-11-22)
+// CRM → Treasury (Creator app from Cfg Creator_Owner / Creator_Treasury_App, connection conn_creator): creates ONE **Draft** L/G for a Tender.
+//   bond_type "Bid Bond"    → Amount = Estimated_Value × Cfg Bid_Bond_Percent / 100            → Tender Creator_Bid_Bond_ID + Bid_Bond_Status = Draft
+//   bond_type "Performance" → Amount = Award_Value × Cfg Performance_Bond_Percent / 100        → Tender Creator_Performance_Bond_ID + Performance_Bond_Status = Draft
+//                             + Performance_Bond_Deadline = Award_Date + Cfg Performance_Bond_Days
+// The Treasury user then picks Bank / margin / dates and runs Request (task v2 — the facility check lives in Treasury).
+// Currency = the Tender's Currency. Exchange rate: Treasury On Validate needs it when the currency is not the base (probe P0, Observed:
+// an API insert is refused). CRM keeps "foreign per 1 home" (US Dollar 0.017941 with home EGP — P0b, Observed) and Treasury / Books want
+// "home per 1 foreign" → Exchange_Rate = 1 / Tender.Exchange_Rate, sent only when the Tender rate ≠ 1 (rate 1 = home currency, no code compare).
+// Idempotent: Tender ID field already filled → SKIP; else Treasury is searched by CRM_Tender_ID + Type_field before creating.
+// Log: shr_integration_log, key TRS_LG_<Bid|Performance>_<tender_id> (one per tender + type), retry tnd_bond_create_retry (branch in shr_retry_dispatch).
+// log_key: "" = normal call; the retry passes the key of the row it retries.
+// Returns "OK: <L/G id>" / "SKIP: <reason>" / "FAILED: <reason>" (the Treasury alert text when Treasury refused).
+clean_id = ifnull(tender_id,"").trim();
+if(clean_id == "")
+{
+	return "FAILED: empty tender_id";
+}
+typ = ifnull(bond_type,"").trim();
+id_field = "";
+status_field = "";
+pct_key = "";
+base_field = "";
+key_part = "";
+if(typ == "Bid Bond")
+{
+	id_field = "Creator_Bid_Bond_ID";
+	status_field = "Bid_Bond_Status";
+	pct_key = "Bid_Bond_Percent";
+	base_field = "Estimated_Value";
+	key_part = "Bid";
+}
+else if(typ == "Performance")
+{
+	id_field = "Creator_Performance_Bond_ID";
+	status_field = "Performance_Bond_Status";
+	pct_key = "Performance_Bond_Percent";
+	base_field = "Award_Value";
+	key_part = "Performance";
+}
+else
+{
+	return "FAILED: unknown bond type " + typ;
+}
+tender = zoho.crm.getRecordById("Tenders",clean_id.toLong());
+if(tender == null || tender.get("id") == null)
+{
+	return "FAILED: Tender not found " + clean_id;
+}
+if(ifnull(tender.get(id_field),"").toString().trim() != "")
+{
+	return "SKIP: " + typ + " already created in Treasury (" + tender.get(id_field) + ")";
+}
+owner = standalone.shr_get_setting("Creator_Owner");
+app = standalone.shr_get_setting("Creator_Treasury_App");
+pct_txt = standalone.shr_get_setting(pct_key);
+if(owner == "" || app == "" || pct_txt == "")
+{
+	return "FAILED: Cfg_Settings Creator_Owner / Creator_Treasury_App / " + pct_key + " missing";
+}
+base_val = ifnull(tender.get(base_field),0).toDecimal();
+if(base_val <= 0)
+{
+	return "FAILED: " + base_field + " is empty on the Tender";
+}
+deadline_txt = "";
+if(typ == "Performance")
+{
+	days_txt = standalone.shr_get_setting("Performance_Bond_Days");
+	award_txt = ifnull(tender.get("Award_Date"),"").toString().trim();
+	if(days_txt == "")
+	{
+		return "FAILED: Cfg_Settings Performance_Bond_Days missing";
+	}
+	if(award_txt == "")
+	{
+		return "FAILED: Award_Date is empty on the Tender";
+	}
+	deadline_txt = award_txt.toDate("yyyy-MM-dd").addDay(days_txt.toLong()).toString("yyyy-MM-dd");
+}
+amount = (base_val * pct_txt.toDecimal() / 100).round(2);
+deal_id = "";
+if(tender.get("Deals") != null)
+{
+	deal_id = tender.get("Deals").get("id").toString();
+}
+data = Map();
+data.put("Type_field",typ);
+data.put("Amount",amount);
+data.put("CRM_Tender_ID",clean_id);
+data.put("CRM_Deal_ID",deal_id);
+data.put("Comments","Beneficiary: " + ifnull(tender.get("Issuing_Authority"),"").toString() + " — requested from CRM Tender " + ifnull(tender.get("Name"),"").toString());
+cur = ifnull(tender.get("Currency"),"").toString().trim();
+if(cur != "")
+{
+	data.put("Currency",cur);
+}
+crm_rate = ifnull(tender.get("Exchange_Rate"),1).toDecimal();
+if(crm_rate > 0)
+{
+	if(crm_rate != 1)
+	{
+		treasury_rate = (1.0 / crm_rate).round(6);
+		data.put("Exchange_Rate",treasury_rate);
+	}
+}
+// already in Treasury? (a call that timed out may have created it)
+crit = "(CRM_Tender_ID == \"" + clean_id + "\" && Type_field == \"" + typ + "\")";
+found = zoho.creator.getRecords(owner,app,"Letters_of_Guarantee_Report",crit,1,10,"conn_creator");
+lg_id = "";
+resp = Map();
+if(found != null && found.get("data") != null && found.get("data").size() > 0)
+{
+	lg_id = found.get("data").get(0).get("ID").toString();
+	resp.put("found",found.get("data").get(0));
+}
+else
+{
+	resp = zoho.creator.createRecord(owner,app,"Letters_of_Guarantee",data,Map(),"conn_creator");
+	if(resp != null && resp.get("code") == 3000 && resp.get("data") != null)
+	{
+		lg_id = ifnull(resp.get("data").get("ID"),"").toString();
+	}
+}
+ok = lg_id != "";
+key = "TRS_LG_" + key_part + "_" + clean_id;
+if(ifnull(log_key,"").trim() != "")
+{
+	key = log_key.trim();
+}
+resp_map = Map();
+resp_map.put("response",ifnull(resp,"").toString());
+log_status = "Failed";
+if(ok)
+{
+	log_status = "Success";
+}
+log_id = standalone.shr_integration_log("Creator","Create_LG_" + key_part,"Tenders",clean_id,key,data,resp_map,log_status,"tnd_bond_create_retry");
+if(!ok)
+{
+	if(ifnull(log_id,"") != "")
+	{
+		standalone.shr_schedule_retry(log_id);
+	}
+	reason = ifnull(resp,"").toString();
+	if(resp != null && resp.get("error") != null)
+	{
+		for each  e in resp.get("error")
+		{
+			if(e.get("alert_message") != null)
+			{
+				reason = e.get("alert_message").toString();
+			}
+		}
+	}
+	return "FAILED: Treasury refused — " + reason;
+}
+upd = Map();
+upd.put(id_field,lg_id);
+upd.put(status_field,"Draft");
+if(deadline_txt != "")
+{
+	upd.put("Performance_Bond_Deadline",deadline_txt);
+}
+u = zoho.crm.updateRecord("Tenders",clean_id.toLong(),upd);
+if(u.get("id") == null)
+{
+	info "tnd_bond_create_run: Tender update result: " + u;
+	return "FAILED: L/G " + lg_id + " created in Treasury but the Tender was not updated: " + u;
+}
+return "OK: " + lg_id;
+}
