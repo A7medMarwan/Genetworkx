@@ -1,0 +1,39 @@
+// Task: TR-03 | Author: Marwan | Status: TESTED (2026-11-19, TR03-T1..T5)
+// Blueprint LG_Process — transition Release (Release Requested → Released) — After → Deluge script.
+// BRD US-10.5 AC3 / UT-4.3-01: no L/G is closed without the physical letter AND the bank release.
+// Needs Letter_Returned = "Yes" + Letter_Returned_Date + Bank_Release_Ref (During = Update fields) — checked here with separate ifs;
+// missing → back to "Release Requested" + [SYS] line, no journal. Complete → posts LG_RELEASE (Dr bank / Cr cash cover — Draft rules).
+// Released is not a "used" stage → LG_Available goes back up (trs_bank_usage).
+g = Letters_of_Guarantee[ID == input.ID];
+now_txt = zoho.currenttime.toString("dd-MMM-yyyy HH:mm");
+miss = "";
+if(ifnull(g.Letter_Returned,"").toString() != "Yes")
+{
+	miss = miss + "Letter Returned = Yes; ";
+}
+if(g.Letter_Returned_Date == null)
+{
+	miss = miss + "Letter Returned Date; ";
+}
+if(ifnull(g.Bank_Release_Ref,"").toString().trim() == "")
+{
+	miss = miss + "Bank Release Ref; ";
+}
+if(miss != "")
+{
+	thisapp.blueprint.changeStage("Letters_of_Guarantee","LG_Process","Release Requested",input.ID);
+	r = Letters_of_Guarantee[ID == input.ID];
+	r.Remarks = ifnull(r.Remarks,"") + "\n[SYS] Release refused (" + now_txt + "): missing " + miss;
+}
+else
+{
+	res = thisapp.trs_post_journal("Letters_of_Guarantee",input.ID,"LG_RELEASE","");
+	if(res.startsWith("ERROR:"))
+	{
+		g.Remarks = ifnull(g.Remarks,"") + "\n[SYS] Released on " + now_txt + " — journal LG_RELEASE FAILED (see Failed postings): " + res;
+	}
+	else
+	{
+		g.Remarks = ifnull(g.Remarks,"") + "\n[SYS] Released on " + now_txt + " (letter returned " + g.Letter_Returned_Date.toString("dd-MMM-yyyy") + ", bank ref " + g.Bank_Release_Ref + ") — journal LG_RELEASE " + res;
+	}
+}

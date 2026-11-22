@@ -1,0 +1,84 @@
+// Task: TR-02 + TR-03 | Author: Marwan | Status: TESTED (TR03; v2 2026-11-19: Extensions rows checked; v1 TESTED TR02-T1..T5)
+// Form workflow: Letters_of_Guarantee — Record event: Created or Edited — Form event: Validations on form submission (On Validate).
+// Computed fields: Cash_Margin_Amount = Amount × Cash_Margin_Percent / 100; Bank_Debit_Amount = Cash_Margin_Amount + Commission_Fees.
+// Currency empty → the bank's currency. Beneficiary_ID (Books contact) checked live → Beneficiary_Name filled from Books (empty ID allowed).
+// The Request / Facility / Tender rules are NOT here (On Validate cannot tell a transition from an edit — V-02 P3) → Request After script.
+// v2 (TR-03): a NEW Extensions row (Journal_ID empty) is allowed only on an Issued L/G, needs New_Expiry_Date > Expiry_Date and Fee >= 0.
+// The row is processed (Expiry_Date updated + LG_EXTEND_FEE posted) by trs_lg_ext_on_success. No mixed && / ||.
+msg = "";
+amt = ifnull(input.Amount,0).toDecimal();
+pct = ifnull(input.Cash_Margin_Percent,0).toDecimal();
+fees = ifnull(input.Commission_Fees,0).toDecimal();
+margin = (amt * pct / 100).round(2);
+debit = margin + fees;
+input.Cash_Margin_Amount = margin;
+input.Bank_Debit_Amount = debit;
+if(ifnull(input.Currency,"").toString().trim() == "")
+{
+	if(input.Bank != null)
+	{
+		b = Banks[ID == input.Bank];
+		if(b.count() > 0)
+		{
+			input.Currency = b.Currency;
+		}
+	}
+}
+bid = ifnull(input.Beneficiary_ID,"").toString().trim();
+if(bid != "")
+{
+	org = thisapp.cfg_get("Books_Org_ID");
+	if(org.startsWith("ERROR:"))
+	{
+		msg = msg + org + "\n";
+	}
+	else
+	{
+		r = invokeurl
+		[
+			url :"https://www.zohoapis.com/books/v3/contacts/" + bid + "?organization_id=" + org
+			type :GET
+			connection:"zoho_oauth_connection"
+		];
+		if(r.get("code") == 0)
+		{
+			input.Beneficiary_Name = r.get("contact").get("contact_name");
+		}
+		else
+		{
+			msg = msg + "Beneficiary " + bid + " not found in Books: " + r.get("message") + " / المستفيد مش موجود في Books.\n";
+		}
+	}
+}
+// TR-03: new extension rows
+stage = ifnull(input.Blueprint.Current_Stage,"").toString();
+for each  x in input.Extensions
+{
+	if(ifnull(x.Journal_ID,"").toString().trim() == "")
+	{
+		if(stage != "Issued")
+		{
+			msg = msg + "An extension can be added only to an Issued L/G (now: " + stage + "). / التمديد لخطاب Issued بس.\n";
+		}
+		if(x.New_Expiry_Date == null)
+		{
+			msg = msg + "Extension: New Expiry Date is required.\n";
+		}
+		else if(input.Expiry_Date != null)
+		{
+			if(x.New_Expiry_Date <= input.Expiry_Date)
+			{
+				msg = msg + "Extension: New Expiry Date must be after the current Expiry Date (" + input.Expiry_Date.toString("dd-MMM-yyyy") + "). / تاريخ الانتهاء الجديد لازم يكون بعد الحالي.\n";
+			}
+		}
+		if(ifnull(x.Fee,0) < 0)
+		{
+			msg = msg + "Extension: Fee cannot be negative.\n";
+		}
+	}
+}
+if(msg != "")
+{
+	alert msg;
+	cancel submit;
+}

@@ -1,0 +1,138 @@
+string trs_test_tr05(int step, string vendor_id, string bill_id, string paid_through_id, string ap_account_id, string payment_id)
+{
+	// Task: TR-05 (probe before build) | Author: Marwan | Status: TESTED (2026-11-19, TR05-P1 + P2) — test function, delete after TR-05 Verified
+	// TEST vendor + TEST bill only (made by hand in Books). Nothing is deleted.
+	// step 1 — vendor payment by cheque THROUGH the Notes Payable account (Eid's app: "Books vendor payment through Notes Payable"):
+	//          READ the bill, WRITE POST /vendorpayments {vendor_id, payment_mode "Check", amount = bill balance, paid_through_account_id,
+	//          bills [{bill_id, amount_applied}], reference_number TEST-TR05-P1}, READ the bill again (paid?).
+	// step 2 — Cancel method candidate (draft rule note 4: "reverse of the issue journal"): WRITE a journal Dr paid_through (Notes Payable) /
+	//          Cr Accounts Payable WITH the vendor on the AP line (customer_id = vendor) — does Books accept a contact on an AP journal line,
+	//          and does the vendor's payable go back up? READ the vendor's outstanding payable before / after. The bill stays paid.
+	// Endpoints / fields Not Verified until this probe.
+	org = thisapp.cfg_get("Books_Org_ID");
+	if(org.startsWith("ERROR:"))
+	{
+		return org;
+	}
+	base = "https://www.zohoapis.com/books/v3/";
+	today = zoho.currentdate.toString("yyyy-MM-dd");
+	out = List();
+	if(step == 1)
+	{
+		rb = invokeurl
+		[
+			url :base + "bills/" + bill_id + "?organization_id=" + org
+			type :GET
+			connection:"zoho_oauth_connection"
+		];
+		if(rb.get("code") != 0)
+		{
+			return "bill read ERROR: " + rb;
+		}
+		bal = rb.get("bill").get("balance");
+		out.add("BILL before: status " + rb.get("bill").get("status") + ", total " + rb.get("bill").get("total") + ", balance " + bal + ", currency " + rb.get("bill").get("currency_code"));
+		ap = Map();
+		ap.put("bill_id",bill_id);
+		ap.put("amount_applied",bal);
+		bills = List();
+		bills.add(ap);
+		body = Map();
+		body.put("vendor_id",vendor_id);
+		body.put("payment_mode","Check");
+		body.put("amount",bal);
+		body.put("date",today);
+		body.put("reference_number","TEST-TR05-P1");
+		body.put("description","TEST TR-05 probe — cheque via Notes Payable");
+		body.put("paid_through_account_id",paid_through_id);
+		body.put("bills",bills);
+		rp = invokeurl
+		[
+			url :base + "vendorpayments?organization_id=" + org
+			type :POST
+			parameters:body.toString()
+			headers:{"Content-Type":"application/json"}
+			connection:"zoho_oauth_connection"
+		];
+		if(rp.get("code") == 0)
+		{
+			p = rp.get("vendorpayment");
+			out.add("VENDOR PAYMENT: OK payment_id " + p.get("payment_id") + ", number " + p.get("payment_number") + ", mode " + p.get("payment_mode") + ", paid through " + p.get("paid_through_account_name") + ", amount " + p.get("amount"));
+		}
+		else
+		{
+			out.add("VENDOR PAYMENT: code " + rp.get("code") + " — " + rp.get("message"));
+		}
+		rb2 = invokeurl
+		[
+			url :base + "bills/" + bill_id + "?organization_id=" + org
+			type :GET
+			connection:"zoho_oauth_connection"
+		];
+		out.add("BILL after: status " + rb2.get("bill").get("status") + ", balance " + rb2.get("bill").get("balance"));
+	}
+	else if(step == 2)
+	{
+		rv = invokeurl
+		[
+			url :base + "contacts/" + vendor_id + "?organization_id=" + org
+			type :GET
+			connection:"zoho_oauth_connection"
+		];
+		out.add("VENDOR before: outstanding payable " + rv.get("contact").get("outstanding_payable_amount"));
+		rpay = invokeurl
+		[
+			url :base + "vendorpayments/" + payment_id + "?organization_id=" + org
+			type :GET
+			connection:"zoho_oauth_connection"
+		];
+		amt = rpay.get("vendorpayment").get("amount");
+		l1 = Map();
+		l1.put("account_id",paid_through_id);
+		l1.put("debit_or_credit","debit");
+		l1.put("amount",amt);
+		l1.put("description","TEST TR-05 P2 — cancel cheque (reverse)");
+		l2 = Map();
+		l2.put("account_id",ap_account_id);
+		l2.put("debit_or_credit","credit");
+		l2.put("amount",amt);
+		l2.put("customer_id",vendor_id);
+		l2.put("description","TEST TR-05 P2 — cancel cheque (reverse)");
+		lines = List();
+		lines.add(l1);
+		lines.add(l2);
+		body = Map();
+		body.put("journal_date",today);
+		body.put("notes","TEST TR-05 P2 — reverse of vendor payment " + payment_id);
+		body.put("line_items",lines);
+		rj = invokeurl
+		[
+			url :base + "journals?organization_id=" + org
+			type :POST
+			parameters:body.toString()
+			headers:{"Content-Type":"application/json"}
+			connection:"zoho_oauth_connection"
+		];
+		if(rj.get("code") == 0)
+		{
+			out.add("REVERSE JOURNAL: OK journal_id " + rj.get("journal").get("journal_id") + " | lines " + rj.get("journal").get("line_items"));
+		}
+		else
+		{
+			out.add("REVERSE JOURNAL: code " + rj.get("code") + " — " + rj.get("message"));
+		}
+		rv2 = invokeurl
+		[
+			url :base + "contacts/" + vendor_id + "?organization_id=" + org
+			type :GET
+			connection:"zoho_oauth_connection"
+		];
+		out.add("VENDOR after: outstanding payable " + rv2.get("contact").get("outstanding_payable_amount"));
+	}
+	else
+	{
+		return "step must be 1 or 2";
+	}
+	res = out.toString("\n");
+	info res;
+	return res;
+}

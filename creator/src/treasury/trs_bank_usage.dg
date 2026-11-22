@@ -1,0 +1,46 @@
+map trs_bank_usage(int bank_id, int exclude_lg_id, int exclude_loan_id)
+{
+	// Task: TR-02 + TR-04 | Author: Marwan | Status: TESTED (TR04; v2 2026-11-19: Loan_Used from Loans; 3rd argument exclude_loan_id; v1 TESTED TR02-T1..T5)
+	// Function (Workflow → Functions) in Treasury. Facility usage of one bank, computed every time — never stored (task TR-02, design §1.5).
+	// LG_Used = sum of the FULL Amount of L/Gs in Requested / Issued / Release Requested (Eid 2026-11-18 14:40), minus the L/G exclude_lg_id.
+	// Loan_Used = sum of the FULL Amount of loans in Received (Eid 14:40), minus the loan exclude_loan_id (the one being received — its stage is
+	// already Received when the Receive After runs). Pass 0 to exclude none.
+	// One query per stage (no mixed && / ||). Returns map LG_Limit, LG_Used, LG_Available, Loan_Limit, Loan_Used, Loan_Available.
+	m = Map();
+	b = Banks[ID == bank_id];
+	if(b.count() == 0)
+	{
+		m.put("ERROR","bank " + bank_id + " not found");
+		return m;
+	}
+	lg_used = 0.0;
+	for each  st in {"Requested","Issued","Release Requested"}
+	{
+		for each  g in Letters_of_Guarantee[Bank == bank_id && Blueprint.Current_Stage == st]
+		{
+			if(g.ID != exclude_lg_id)
+			{
+				lg_used = lg_used + ifnull(g.Amount,0);
+			}
+		}
+	}
+	loan_used = 0.0;
+	for each  l in Loans[Bank == bank_id && Blueprint.Current_Stage == "Received"]
+	{
+		if(l.ID != exclude_loan_id)
+		{
+			loan_used = loan_used + ifnull(l.Amount,0);
+		}
+	}
+	lg_limit = ifnull(b.LG_Limit,0).toDecimal();
+	loan_limit = ifnull(b.Loan_Limit,0).toDecimal();
+	lg_avail = lg_limit - lg_used;
+	loan_avail = loan_limit - loan_used;
+	m.put("LG_Limit",lg_limit);
+	m.put("LG_Used",lg_used);
+	m.put("LG_Available",lg_avail);
+	m.put("Loan_Limit",loan_limit);
+	m.put("Loan_Used",loan_used);
+	m.put("Loan_Available",loan_avail);
+	return m;
+}

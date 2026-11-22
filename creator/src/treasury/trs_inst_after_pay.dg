@@ -1,0 +1,26 @@
+// Task: TR-04 | Author: Marwan | Status: TESTED (2026-11-19, TR04-T1..T5)
+// Blueprint INST_Process — transition Pay (Due → Paid) — After → Deluge script.
+// Posts INSTALLMENT_PAY (Dr loan liability = Principal + Dr interest = Interest / Cr bank = Total — Draft rules), journal date = today.
+// Then, when every installment of the loan is Paid, the loan moves to Closed (changeStage; the Close transition exists only because every
+// Creator Blueprint stage needs an incoming transition) → its Amount leaves Loan_Used (trs_bank_usage).
+it = Installments[ID == input.ID];
+now_txt = zoho.currenttime.toString("dd-MMM-yyyy HH:mm");
+res = thisapp.trs_post_journal("Installments",input.ID,"INSTALLMENT_PAY","");
+it.Remarks = ifnull(it.Remarks,"") + "\n[SYS] Paid on " + now_txt + " — journal INSTALLMENT_PAY " + res;
+if(it.Loan != null)
+{
+	open = Installments[Loan == it.Loan && Blueprint.Current_Stage == "Due"].count();
+	if(open == 0)
+	{
+		l = Loans[ID == it.Loan];
+		if(l.count() > 0)
+		{
+			if(ifnull(l.Blueprint.Current_Stage,"").toString() == "Received")
+			{
+				thisapp.blueprint.changeStage("Loans","LOAN_Process","Closed",it.Loan);
+				l2 = Loans[ID == it.Loan];
+				l2.Remarks = ifnull(l2.Remarks,"") + "\n[SYS] Closed on " + now_txt + " — all installments paid.";
+			}
+		}
+	}
+}

@@ -1,0 +1,19 @@
+// Task: TR-02 | Author: Marwan | Status: TESTED (TR04; v2 2026-11-19: trs_bank_usage 3 arguments; v1 TESTED TR02-T1..T5)
+// Form workflow: Banks — Record event: Created or Edited — Form event: Load of the form (On Load). Online only (Eid 2026-11-16).
+// Shows the facility usage computed now by trs_bank_usage (never typed, never stored — trs_bank_validate blanks them on save).
+disable LG_Used;
+disable LG_Available;
+disable Loan_Used;
+disable Loan_Available;
+disable Books_Bank_Account_Name;
+if(input.ID != null)
+{
+	u = thisapp.trs_bank_usage(input.ID,0,0); // v2 (TR-04): 3rd argument
+	if(u.get("ERROR") == null)
+	{
+		input.LG_Used = u.get("LG_Used");
+		input.LG_Available = u.get("LG_Available");
+		input.Loan_Used = u.get("Loan_Used");
+		input.Loan_Available = u.get("Loan_Available");
+	}
+}

@@ -1,0 +1,41 @@
+// Task: TR-05 | Author: Marwan | Status: TESTED (2026-11-19, TR05-T1..T5)
+// Blueprint CHQ_PAY_Process (Cheques, Direction = Payable) — transition Issue (Blank → Issued) — After → Deluge script.
+// Needs Party_ID, Amount > 0, Purpose (During = Update fields) — else back to Blank + [SYS], nothing posted.
+// Bill / Advance To Vendor → Books vendor payment through NOTES_PAYABLE (trs_chq_vendor_payment, TR05-P1); Other → journal CHQ_PAY_ISSUE_OTHER
+// (Dr GL:<Debit_Account> / Cr GL:NOTES_PAYABLE). A Books failure keeps the cheque Issued with a [SYS] line (vendor payment: issue again by Retry —
+// the function is idempotent; journal: Failed postings → Retry).
+c = Cheques[ID == input.ID];
+now_txt = zoho.currenttime.toString("dd-MMM-yyyy HH:mm");
+miss = "";
+if(ifnull(c.Party_ID,"").toString().trim() == "")
+{
+	miss = miss + "Party; ";
+}
+if(ifnull(c.Amount,0) <= 0)
+{
+	miss = miss + "Amount; ";
+}
+if(ifnull(c.Purpose,"").toString() == "")
+{
+	miss = miss + "Purpose; ";
+}
+if(miss != "")
+{
+	thisapp.blueprint.changeStage("Cheques","CHQ_PAY_Process","Blank",input.ID);
+	r = Cheques[ID == input.ID];
+	r.Remarks = ifnull(r.Remarks,"") + "\n[SYS] Issue refused (" + now_txt + "): missing " + miss;
+}
+else
+{
+	res = "";
+	if(c.Purpose == "Other")
+	{
+		res = "journal CHQ_PAY_ISSUE_OTHER " + thisapp.trs_post_journal("Cheques",input.ID,"CHQ_PAY_ISSUE_OTHER","");
+	}
+	else
+	{
+		res = "vendor payment " + thisapp.trs_chq_vendor_payment(input.ID);
+	}
+	r = Cheques[ID == input.ID];
+	r.Remarks = ifnull(r.Remarks,"") + "\n[SYS] Issued on " + now_txt + " to " + ifnull(r.Party_Name,"") + " (" + r.Purpose + ") — " + res;
+}

@@ -1,0 +1,6 @@
+// Task: TR-05 | Author: Marwan | Status: TESTED (2026-11-19, TR05-T1..T5)
+// Blueprint CHQ_PAY_Process — transition Clear (Issued → Cleared) — After → Deluge script. The bank paid the cheque.
+// Posts CHQ_PAY_CLEAR (Dr GL:NOTES_PAYABLE / Cr BANK:Books_Bank_Account_ID — Draft rule) once (engine key CHQ_PAY_CLEAR-<cheque>).
+c = Cheques[ID == input.ID];
+res = thisapp.trs_post_journal("Cheques",input.ID,"CHQ_PAY_CLEAR","");
+c.Remarks = ifnull(c.Remarks,"") + "\n[SYS] Cleared on " + zoho.currenttime.toString("dd-MMM-yyyy HH:mm") + " — journal CHQ_PAY_CLEAR " + res;

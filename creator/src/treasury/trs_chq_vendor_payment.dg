@@ -1,0 +1,141 @@
+string trs_chq_vendor_payment(int cheque_id)
+{
+	// Task: TR-05 | Author: Marwan | Status: TESTED (TR05; v3 2026-11-19: no "return" inside "for each" + list in a variable — save error "Improper Statement" at the enclosing if; v2 renamed use / left)
+	// Function (Workflow → Functions) in Treasury. Issue of a payable cheque with Purpose Bill / Advance To Vendor:
+	// Books vendor payment, payment_mode "Check", paid through GL NOTES_PAYABLE (TR05-P1: a normal Other Current Liability account is accepted),
+	// reference CHQ-<bank>-<no>; Bill → applied to the Bill_IDs (comma list) up to the cheque amount, in the order given; Advance → no bills
+	// (the un-applied amount stays as a vendor advance in Books — offset GL VENDOR_ADVANCES: how Books books it is Not Verified → question).
+	// Currency ≠ base → exchange_rate sent (Not Verified for vendor payments — TR05-T4 uses Purpose Other).
+	// Idempotent: Books_Payment_ID already set → SKIP; else first search Books by the reference (a call that timed out may have posted).
+	// Returns "OK: <payment id>" / "SKIP: …" / "ERROR: …" and stores Books_Payment_ID.
+	c = Cheques[ID == cheque_id];
+	if(c.count() == 0)
+	{
+		return "ERROR: cheque " + cheque_id + " not found";
+	}
+	if(ifnull(c.Books_Payment_ID,"").toString() != "")
+	{
+		return "SKIP: payment already " + c.Books_Payment_ID;
+	}
+	org = thisapp.cfg_get("Books_Org_ID");
+	if(org.startsWith("ERROR:"))
+	{
+		return org;
+	}
+	base_cur = thisapp.cfg_get("Base_Currency");
+	np = GL_Accounts[Key == "NOTES_PAYABLE"];
+	if(np.count() == 0)
+	{
+		return "ERROR: GL key NOTES_PAYABLE not found";
+	}
+	np_id = ifnull(np.Books_Account_ID,"").toString();
+	if(np_id == "")
+	{
+		return "ERROR: GL key NOTES_PAYABLE has no Books account";
+	}
+	bank_name = "";
+	b = Banks[ID == c.Bank];
+	if(b.count() > 0)
+	{
+		bank_name = ifnull(b.Bank_Name,"").toString().replaceAll(" ","");
+	}
+	ref = "CHQ-" + bank_name + "-" + c.Cheque_No;
+	base = "https://www.zohoapis.com/books/v3/";
+	// already in Books?
+	rs = invokeurl
+	[
+		url :base + "vendorpayments?organization_id=" + org + "&reference_number=" + encodeUrl(ref)
+		type :GET
+		connection:"zoho_oauth_connection"
+	];
+	if(rs.get("code") == 0)
+	{
+		if(rs.get("vendorpayments").size() > 0)
+		{
+			pid = rs.get("vendorpayments").get(0).get("payment_id").toString();
+			c.Books_Payment_ID = pid;
+			return "SKIP: found in Books by reference " + ref + " (" + pid + ")";
+		}
+	}
+	amt = ifnull(c.Amount,0).toDecimal();
+	body = Map();
+	body.put("vendor_id",c.Party_ID);
+	body.put("payment_mode","Check");
+	body.put("amount",amt);
+	body.put("date",zoho.currentdate.toString("yyyy-MM-dd"));
+	body.put("reference_number",ref);
+	body.put("description","Treasury cheque " + c.Cheque_No + " (" + c.Purpose + ")");
+	body.put("paid_through_account_id",np_id);
+	cur = ifnull(c.Currency,"").toString();
+	if(cur != "")
+	{
+		if(cur != base_cur)
+		{
+			body.put("exchange_rate",c.Exchange_Rate);
+		}
+	}
+	bill_err = "";
+	if(c.Purpose == "Bill")
+	{
+		to_apply = amt;
+		bills = List();
+		bill_list = ifnull(c.Bill_IDs,"").toString().toList(",");
+		for each  bid_raw in bill_list
+		{
+			bid = bid_raw.trim();
+			if(bid != "")
+			{
+				if(to_apply > 0)
+				{
+					rb = invokeurl
+					[
+						url :base + "bills/" + bid + "?organization_id=" + org
+						type :GET
+						connection:"zoho_oauth_connection"
+					];
+					if(rb.get("code") == 0)
+					{
+						bal = rb.get("bill").get("balance").toDecimal();
+						apply_amt = bal;
+						if(to_apply < bal)
+						{
+							apply_amt = to_apply;
+						}
+						if(apply_amt > 0)
+						{
+							ap = Map();
+							ap.put("bill_id",bid);
+							ap.put("amount_applied",apply_amt);
+							bills.add(ap);
+							to_apply = to_apply - apply_amt;
+						}
+					}
+					else
+					{
+						bill_err = bill_err + "bill " + bid + " — " + rb.get("message") + "; ";
+					}
+				}
+			}
+		}
+		body.put("bills",bills);
+	}
+	if(bill_err != "")
+	{
+		return "ERROR: " + bill_err;
+	}
+	rp = invokeurl
+	[
+		url :base + "vendorpayments?organization_id=" + org
+		type :POST
+		parameters:body.toString()
+		headers:{"Content-Type":"application/json"}
+		connection:"zoho_oauth_connection"
+	];
+	if(rp.get("code") == 0)
+	{
+		pid = rp.get("vendorpayment").get("payment_id").toString();
+		c.Books_Payment_ID = pid;
+		return "OK: " + pid;
+	}
+	return "ERROR: Books " + rp.get("code") + " — " + rp.get("message");
+}

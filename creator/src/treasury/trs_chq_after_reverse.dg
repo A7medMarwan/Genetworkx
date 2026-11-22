@@ -1,0 +1,16 @@
+// Task: TR-05 | Author: Marwan | Status: TESTED (2026-11-19, TR05-T1..T5)
+// Blueprint CHQ_PAY_Process — transitions Cancel (Issued → Cancelled) and Refund (Issued → Refunded) — After → Deluge script (same script on both).
+// Reverses what Issue did, deleting nothing (task + draft rule note 4 "reverse of the issue journal"):
+//   Bill / Advance (Books vendor payment) → journal CHQ_PAY_REVERSE_VP: Dr GL:NOTES_PAYABLE / Cr GL:ACCOUNTS_PAYABLE with the vendor on the AP line
+//     (TR05-P2: Books accepts it and the vendor's payable goes back up; the payment + the paid bill stay as they are).
+//   Other → journal CHQ_PAY_REVERSE_OTHER: Dr GL:NOTES_PAYABLE / Cr GL:<Debit_Account> (swap of CHQ_PAY_ISSUE_OTHER).
+// The two events are Draft rules derived from note 4 (not in the draft file) → Claude / Eid confirm.
+c = Cheques[ID == input.ID];
+stage = ifnull(c.Blueprint.Current_Stage,"").toString();
+ev = "CHQ_PAY_REVERSE_VP";
+if(c.Purpose == "Other")
+{
+	ev = "CHQ_PAY_REVERSE_OTHER";
+}
+res = thisapp.trs_post_journal("Cheques",input.ID,ev,"");
+c.Remarks = ifnull(c.Remarks,"") + "\n[SYS] " + stage + " on " + zoho.currenttime.toString("dd-MMM-yyyy HH:mm") + " — journal " + ev + " " + res + " (Books payment " + ifnull(c.Books_Payment_ID,"—") + " kept, nothing deleted).";

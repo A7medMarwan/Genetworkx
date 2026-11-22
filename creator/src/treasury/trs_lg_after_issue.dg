@@ -1,0 +1,39 @@
+// Task: TR-02 | Author: Marwan | Status: TESTED (TR03; v2 2026-11-19: trs_post_journal 4th argument; v1 TESTED TR02-T1..T5)
+// Blueprint LG_Process — transition Issue (Requested → Issued) — After → Deluge script.
+// Guarantee_Ref + Issue_Date + Expiry_Date are required by the transition (During = Update fields, mandatory in the popup / Before criteria);
+// checked again here: missing → back to Requested + [SYS] line, no journal.
+// Then posts LG_ISSUE through trs_post_journal (Dr cash cover + Dr expense / Cr bank — Draft rules). A Books failure keeps the L/G Issued:
+// the Journal_Log row is Failed and appears in "Failed postings" (Retry) — [SYS] line says so.
+g = Letters_of_Guarantee[ID == input.ID];
+now_txt = zoho.currenttime.toString("dd-MMM-yyyy HH:mm");
+miss = "";
+if(ifnull(g.Guarantee_Ref,"").toString().trim() == "")
+{
+	miss = miss + "Guarantee Ref; ";
+}
+if(g.Issue_Date == null)
+{
+	miss = miss + "Issue Date; ";
+}
+if(g.Expiry_Date == null)
+{
+	miss = miss + "Expiry Date; ";
+}
+if(miss != "")
+{
+	thisapp.blueprint.changeStage("Letters_of_Guarantee","LG_Process","Requested",input.ID);
+	r = Letters_of_Guarantee[ID == input.ID];
+	r.Remarks = ifnull(r.Remarks,"") + "\n[SYS] Issue refused (" + now_txt + "): missing " + miss;
+}
+else
+{
+	res = thisapp.trs_post_journal("Letters_of_Guarantee",input.ID,"LG_ISSUE",""); // v2 (TR-03): 4th argument sub_id
+	if(res.startsWith("ERROR:"))
+	{
+		g.Remarks = ifnull(g.Remarks,"") + "\n[SYS] Issued on " + now_txt + " — journal LG_ISSUE FAILED (see Failed postings): " + res;
+	}
+	else
+	{
+		g.Remarks = ifnull(g.Remarks,"") + "\n[SYS] Issued on " + now_txt + " — journal LG_ISSUE " + res;
+	}
+}

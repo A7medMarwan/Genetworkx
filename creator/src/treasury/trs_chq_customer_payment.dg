@@ -1,0 +1,146 @@
+string trs_chq_customer_payment(int cheque_id)
+{
+	// Task: TR-06 | Author: Marwan | Status: UNTESTED (2026-11-19)
+	// Function (Workflow → Functions) in Treasury. A receivable cheque gets its Books customer payment:
+	//   Settings Receivable_Payment_By = "Treasury" (Draft — Q6 open) → POST /customerpayments: customer = Party_ID, payment_mode "Check",
+	//     deposit-to account = GL NOTES_RECEIVABLE (accepted account type: Not Verified — T1), applied to Invoice_IDs (comma list) up to the amount,
+	//     reference CHQ-<bank>-<no>.
+	//   = "Books" → the accountant records the payment in Books with that reference; here we only search it and store the ID.
+	// Both modes first search Books by the reference (idempotent: a payment that already exists is linked, never created twice).
+	// No "return" inside "for each" (save error — Observed TR-05). Returns "OK: <id>" / "LINKED: <id>" / "WAIT: …" / "SKIP: …" / "ERROR: …".
+	c = Cheques[ID == cheque_id];
+	if(c.count() == 0)
+	{
+		return "ERROR: cheque " + cheque_id + " not found";
+	}
+	if(ifnull(c.Books_Payment_ID,"").toString() != "")
+	{
+		return "SKIP: payment already " + c.Books_Payment_ID;
+	}
+	org = thisapp.cfg_get("Books_Org_ID");
+	mode = thisapp.cfg_get("Receivable_Payment_By");
+	if(org.startsWith("ERROR:"))
+	{
+		return org;
+	}
+	if(mode.startsWith("ERROR:"))
+	{
+		return mode;
+	}
+	bank_name = "";
+	b = Banks[ID == c.Bank];
+	if(b.count() > 0)
+	{
+		bank_name = ifnull(b.Bank_Name,"").toString().replaceAll(" ","");
+	}
+	ref = "CHQ-" + bank_name + "-" + c.Cheque_No;
+	base = "https://www.zohoapis.com/books/v3/";
+	rs = invokeurl
+	[
+		url :base + "customerpayments?organization_id=" + org + "&reference_number=" + encodeUrl(ref)
+		type :GET
+		connection:"zoho_oauth_connection"
+	];
+	if(rs.get("code") == 0)
+	{
+		if(rs.get("customerpayments").size() > 0)
+		{
+			pid = rs.get("customerpayments").get(0).get("payment_id").toString();
+			c.Books_Payment_ID = pid;
+			return "LINKED: " + pid + " (found in Books by reference " + ref + ")";
+		}
+	}
+	if(mode != "Treasury")
+	{
+		return "WAIT: no Books payment with reference " + ref + " yet (Receivable_Payment_By = " + mode + " — the accountant records it)";
+	}
+	nr = GL_Accounts[Key == "NOTES_RECEIVABLE"];
+	nr_id = "";
+	if(nr.count() > 0)
+	{
+		nr_id = ifnull(nr.Books_Account_ID,"").toString();
+	}
+	if(nr_id == "")
+	{
+		return "ERROR: GL key NOTES_RECEIVABLE has no Books account";
+	}
+	amt = ifnull(c.Amount,0).toDecimal();
+	to_apply = amt;
+	invs = List();
+	inv_err = "";
+	inv_list = ifnull(c.Invoice_IDs,"").toString().toList(",");
+	for each  iid_raw in inv_list
+	{
+		iid = iid_raw.trim();
+		if(iid != "")
+		{
+			if(to_apply > 0)
+			{
+				ri = invokeurl
+				[
+					url :base + "invoices/" + iid + "?organization_id=" + org
+					type :GET
+					connection:"zoho_oauth_connection"
+				];
+				if(ri.get("code") == 0)
+				{
+					bal = ri.get("invoice").get("balance").toDecimal();
+					apply_amt = bal;
+					if(to_apply < bal)
+					{
+						apply_amt = to_apply;
+					}
+					if(apply_amt > 0)
+					{
+						ia = Map();
+						ia.put("invoice_id",iid);
+						ia.put("amount_applied",apply_amt);
+						invs.add(ia);
+						to_apply = to_apply - apply_amt;
+					}
+				}
+				else
+				{
+					inv_err = inv_err + "invoice " + iid + " — " + ri.get("message") + "; ";
+				}
+			}
+		}
+	}
+	if(inv_err != "")
+	{
+		return "ERROR: " + inv_err;
+	}
+	body = Map();
+	body.put("customer_id",c.Party_ID);
+	body.put("payment_mode","check");
+	body.put("amount",amt);
+	body.put("date",zoho.currentdate.toString("yyyy-MM-dd"));
+	body.put("reference_number",ref);
+	body.put("description","Treasury receivable cheque " + c.Cheque_No);
+	body.put("account_id",nr_id);
+	body.put("invoices",invs);
+	base_cur = thisapp.cfg_get("Base_Currency");
+	cur = ifnull(c.Currency,"").toString();
+	if(cur != "")
+	{
+		if(cur != base_cur)
+		{
+			body.put("exchange_rate",c.Exchange_Rate);
+		}
+	}
+	rp = invokeurl
+	[
+		url :base + "customerpayments?organization_id=" + org
+		type :POST
+		parameters:body.toString()
+		headers:{"Content-Type":"application/json"}
+		connection:"zoho_oauth_connection"
+	];
+	if(rp.get("code") == 0)
+	{
+		pid = rp.get("payment").get("payment_id").toString();
+		c.Books_Payment_ID = pid;
+		return "OK: " + pid;
+	}
+	return "ERROR: Books " + rp.get("code") + " — " + rp.get("message");
+}

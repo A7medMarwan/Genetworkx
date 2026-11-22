@@ -1,0 +1,85 @@
+// Task: TR-05 | Author: Marwan | Status: TESTED (2026-11-19, TR05-T1..T5)
+// Form workflow: Cheques — Record event: Created or Edited — Form event: Validations on form submission (On Validate).
+// Data checks + computed fields (the transition rules are in the After scripts — On Validate cannot tell a transition from an edit, V-02 P3):
+//   Currency empty → bank currency; Currency ≠ Settings Base_Currency → Exchange_Rate mandatory (task);
+//   Party_ID (Books contact) checked live → Party_Name; Amount > 0 → Amount_In_Words_AR (trs_amount_words_ar — TR00-P5 method);
+//   Purpose Bill → Bill_IDs needed; Purpose Other → Debit_Account must be a GL_Accounts key. Separate ifs, no mixed && / ||.
+msg = "";
+if(ifnull(input.Currency,"").toString().trim() == "")
+{
+	if(input.Bank != null)
+	{
+		b = Banks[ID == input.Bank];
+		if(b.count() > 0)
+		{
+			input.Currency = b.Currency;
+		}
+	}
+}
+base_cur = thisapp.cfg_get("Base_Currency");
+cur = ifnull(input.Currency,"").toString().trim();
+if(cur != "")
+{
+	if(cur != base_cur)
+	{
+		if(ifnull(input.Exchange_Rate,0) <= 0)
+		{
+			msg = msg + "Exchange Rate is required for " + cur + ". / سعر الصرف مطلوب.\n";
+		}
+	}
+}
+pid = ifnull(input.Party_ID,"").toString().trim();
+if(pid != "")
+{
+	org = thisapp.cfg_get("Books_Org_ID");
+	r = invokeurl
+	[
+		url :"https://www.zohoapis.com/books/v3/contacts/" + pid + "?organization_id=" + org
+		type :GET
+		connection:"zoho_oauth_connection"
+	];
+	if(r.get("code") == 0)
+	{
+		input.Party_Name = r.get("contact").get("contact_name");
+	}
+	else
+	{
+		msg = msg + "Party " + pid + " not found in Books: " + r.get("message") + "\n";
+	}
+}
+if(ifnull(input.Amount,0) > 0)
+{
+	if(cur != "")
+	{
+		w = thisapp.trs_amount_words_ar(input.Amount,cur);
+		if(!w.startsWith("ERROR:"))
+		{
+			input.Amount_In_Words_AR = w;
+		}
+	}
+}
+pur = ifnull(input.Purpose,"").toString();
+if(pur == "Bill")
+{
+	if(ifnull(input.Bill_IDs,"").toString().trim() == "")
+	{
+		msg = msg + "Purpose Bill needs the Books Bill ID(s).\n";
+	}
+}
+if(pur == "Other")
+{
+	dk = ifnull(input.Debit_Account,"").toString().trim();
+	if(dk == "")
+	{
+		msg = msg + "Purpose Other needs the Debit Account (GL key).\n";
+	}
+	else if(GL_Accounts[Key == dk].count() == 0)
+	{
+		msg = msg + "Debit Account '" + dk + "' is not a GL_Accounts key.\n";
+	}
+}
+if(msg != "")
+{
+	alert msg;
+	cancel submit;
+}

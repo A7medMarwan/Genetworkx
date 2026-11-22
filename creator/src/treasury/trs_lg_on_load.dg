@@ -1,0 +1,7 @@
+// Task: TR-02 | Author: Marwan | Status: TESTED (2026-11-19, TR02-T1..T5)
+// Form workflow: Letters_of_Guarantee — Record event: Created or Edited — Form event: Load of the form (On Load). Online only.
+// Computed / system fields are read-only (filled by trs_lg_validate, Books, or [SYS] lines).
+disable Cash_Margin_Amount;
+disable Bank_Debit_Amount;
+disable Beneficiary_Name;
+disable Remarks;
