@@ -1,14 +1,27 @@
 string trs_retry_posting(int log_id)
 {
-	// Task: TR-01 + TR-03 | Author: Marwan | Status: TESTED (TR03; v2 2026-11-19: passes Source_Sub_ID; v1 TESTED TR01-T4/T5)
+	// Task: TR-01 + TR-03 + review 2026-11-22 | Author: Marwan | Status: TESTED (F2 F3 2026-11-22; v3: payment events → trs_chq_payment — review decision 3; v2 TESTED TR03)
 	// Function (Workflow → Functions) in Treasury. Button "Retry" on the report Failed postings (Journal_Log, Status = Failed):
 	// calls the engine again for the same source + event + sub-row → same Idempotency_Key, so it can never post twice.
+	// v3: rows of Books PAYMENTS (Event CHQ_VP_ISSUE / CHQ_CP_RECEIVE) → trs_chq_payment (idempotent by reference) instead of the journal engine.
 	lg = Journal_Log[ID == log_id];
 	if(lg.count() == 0)
 	{
 		return "ERROR: Journal_Log " + log_id + " not found";
 	}
-	res = thisapp.trs_post_journal(lg.Source_Form,lg.Source_ID.toLong(),lg.Event,ifnull(lg.Source_Sub_ID,"").toString());
+	res = "";
+	if(lg.Event == "CHQ_VP_ISSUE")
+	{
+		res = thisapp.trs_chq_payment(lg.Event,lg.Source_ID.toLong());
+	}
+	else if(lg.Event == "CHQ_CP_RECEIVE")
+	{
+		res = thisapp.trs_chq_payment(lg.Event,lg.Source_ID.toLong());
+	}
+	else
+	{
+		res = thisapp.trs_post_journal(lg.Source_Form,lg.Source_ID.toLong(),lg.Event,ifnull(lg.Source_Sub_ID,"").toString());
+	}
 	info "retry " + lg.Idempotency_Key + ": " + res;
 	return res;
 }

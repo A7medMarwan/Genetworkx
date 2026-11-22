@@ -1,4 +1,4 @@
-// Task: TR-05 | Author: Marwan | Status: TESTED (2026-11-19, TR05-T1..T5)
+// Task: TR-05 | Author: Marwan | Status: TESTED (F3 2026-11-22; v2: payment through trs_chq_payment — Journal_Log + Retry; v1 TESTED TR05-T1..T5)
 // Blueprint CHQ_PAY_Process (Cheques, Direction = Payable) — transition Issue (Blank → Issued) — After → Deluge script.
 // Needs Party_ID, Amount > 0, Purpose (During = Update fields) — else back to Blank + [SYS], nothing posted.
 // Bill / Advance To Vendor → Books vendor payment through NOTES_PAYABLE (trs_chq_vendor_payment, TR05-P1); Other → journal CHQ_PAY_ISSUE_OTHER
@@ -34,7 +34,7 @@ else
 	}
 	else
 	{
-		res = "vendor payment " + thisapp.trs_chq_vendor_payment(input.ID);
+		res = "vendor payment " + thisapp.trs_chq_payment("CHQ_VP_ISSUE",input.ID); // v2 (review 2026-11-22 decision 3): logged in Journal_Log
 	}
 	r = Cheques[ID == input.ID];
 	r.Remarks = ifnull(r.Remarks,"") + "\n[SYS] Issued on " + now_txt + " to " + ifnull(r.Party_Name,"") + " (" + r.Purpose + ") — " + res;

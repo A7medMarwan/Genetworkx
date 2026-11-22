@@ -1,4 +1,4 @@
-// Task: TR-04 + TR-06 | Author: Marwan | Status: UNTESTED (v2 2026-11-19: + receivable cheques in hand; v1 TESTED TR04-T1..T5)
+// Task: TR-04 + TR-06 | Author: Marwan | Status: TESTED (v2 2026-11-22: receivable cheques in hand — alert seen 20-Nov for cheque No 1; v1 TESTED TR04-T1..T5)
 // Custom schedule (Workflow → Schedules) in Treasury — Daily, Deluge script. Shared with TR-06 later (receivable cheques due).
 // Installments in stage Due whose days to Due_Date reach a threshold of Settings Due_Alert_Days (Draft 3,1 — Eid's app) → e-mail to
 // Settings Alert_Emails_Due. One alert per installment per threshold: marker "[SYS] Due alert <t> days" in the installment Remarks;

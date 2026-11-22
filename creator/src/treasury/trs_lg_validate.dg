@@ -1,4 +1,4 @@
-// Task: TR-02 + TR-03 | Author: Marwan | Status: TESTED (TR03; v2 2026-11-19: Extensions rows checked; v1 TESTED TR02-T1..T5)
+// Task: TR-02 + TR-03 | Author: Marwan | Status: TESTED (F1 2026-11-22; v3: Exchange_Rate mandatory when Currency ≠ Base_Currency — review 2026-11-22 decision 1; v2 TESTED TR03)
 // Form workflow: Letters_of_Guarantee — Record event: Created or Edited — Form event: Validations on form submission (On Validate).
 // Computed fields: Cash_Margin_Amount = Amount × Cash_Margin_Percent / 100; Bank_Debit_Amount = Cash_Margin_Amount + Commission_Fees.
 // Currency empty → the bank's currency. Beneficiary_ID (Books contact) checked live → Beneficiary_Name filled from Books (empty ID allowed).
@@ -21,6 +21,23 @@ if(ifnull(input.Currency,"").toString().trim() == "")
 		if(b.count() > 0)
 		{
 			input.Currency = b.Currency;
+		}
+	}
+}
+// v3 (review 2026-11-22, decision 1): same rule as Cheques — a foreign-currency L/G needs its Exchange_Rate (sent with every L/G journal).
+base_cur = thisapp.cfg_get("Base_Currency");
+cur = ifnull(input.Currency,"").toString().trim();
+if(base_cur.startsWith("ERROR:"))
+{
+	msg = msg + base_cur + "\n";
+}
+else if(cur != "")
+{
+	if(cur != base_cur)
+	{
+		if(ifnull(input.Exchange_Rate,0) <= 0)
+		{
+			msg = msg + "Exchange Rate is required for " + cur + ". / سعر الصرف مطلوب.\n";
 		}
 	}
 }

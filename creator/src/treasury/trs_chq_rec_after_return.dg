@@ -1,4 +1,4 @@
-// Task: TR-06 | Author: Marwan | Status: UNTESTED (2026-11-19)
+// Task: TR-06 | Author: Marwan | Status: TESTED (2026-11-22, TR06-T1..T5)
 // Blueprint CHQ_REC_Process — transition Return (Rejected → Returned) — After → Deluge script. The ONLY place that deletes a Books payment
 // (Eid 2026-11-18 16:31, option 3 — TR00-P4/P7: the Books API has no un-apply that keeps the payment).
 // (1) CHQ_REC_RETURN (Dr NOTES_RECEIVABLE / Cr CHEQUES_UNDER_COLLECTION — reverses the deposit, once).
