@@ -1,0 +1,84 @@
+string trs_chq_payment(string event, int cheque_id)
+{
+	// Task: TR-05 + TR-06 (review 2026-11-22 decision 3) | Author: Marwan | Status: TESTED (2026-11-22, review-fix F3 F4)
+	// Function (Workflow → Functions) in Treasury. The ONE entry point for Books payments of cheques, so they show in Journal_Log
+	// ("Failed postings" + Retry) like journals:
+	//   CHQ_VP_ISSUE   → trs_chq_vendor_payment (payable cheque, Issue)
+	//   CHQ_CP_RECEIVE → trs_chq_customer_payment (receivable cheque, received / deposited)
+	// Journal_Log row key = <event>-<cheque_id>; Books_Journal_ID holds the Books PAYMENT ID. Both functions are idempotent (reference search),
+	// so a Retry can never create a second payment.
+	// Logged: payment ID on the cheque → Success; result "ERROR: …" → Failed (Error = the result). Result "WAIT: …" (mode Books, the accountant
+	// has not recorded the payment yet) → not a failure, nothing logged. No mixed && / ||; no "return" inside "for each".
+	res = "";
+	if(event == "CHQ_VP_ISSUE")
+	{
+		res = thisapp.trs_chq_vendor_payment(cheque_id);
+	}
+	else if(event == "CHQ_CP_RECEIVE")
+	{
+		res = thisapp.trs_chq_customer_payment(cheque_id);
+	}
+	else
+	{
+		return "ERROR: unknown payment event " + event;
+	}
+	pid = "";
+	c = Cheques[ID == cheque_id];
+	if(c.count() > 0)
+	{
+		pid = ifnull(c.Books_Payment_ID,"").toString().trim();
+	}
+	// fallback: the ID from the result text (in case the re-read does not see the value the function just set — Not Verified)
+	if(pid == "")
+	{
+		if(res.startsWith("OK: "))
+		{
+			pid = res.getSuffix("OK: ").trim();
+		}
+		else if(res.startsWith("LINKED: "))
+		{
+			pid = res.getSuffix("LINKED: ").getPrefix(" (").trim();
+		}
+	}
+	is_err = res.startsWith("ERROR:");
+	if(pid == "")
+	{
+		if(!is_err)
+		{
+			// WAIT (or anything without an ID that is not an error) → nothing to log
+			return res;
+		}
+	}
+	key = event + "-" + cheque_id;
+	lg = Journal_Log[Idempotency_Key == key];
+	if(lg.count() == 0)
+	{
+		insert into Journal_Log
+		[
+			Added_User=zoho.loginuser
+			Source_Form="Cheques"
+			Source_ID=cheque_id.toString()
+			Source_Sub_ID=""
+			Event=event
+			Idempotency_Key=key
+			Status="Failed"
+			Attempts=0
+			Error="payment started"
+		];
+		lg = Journal_Log[Idempotency_Key == key];
+	}
+	if(pid != "")
+	{
+		lg.Status = "Success";
+		lg.Books_Journal_ID = pid;
+		lg.Error = "";
+	}
+	else
+	{
+		lg.Status = "Failed";
+		lg.Error = res;
+	}
+	lg.Attempts = ifnull(lg.Attempts,0) + 1;
+	lg.Posted_On = zoho.currenttime;
+	return res;
+}

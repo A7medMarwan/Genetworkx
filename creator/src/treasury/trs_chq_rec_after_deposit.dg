@@ -1,4 +1,4 @@
-// Task: TR-06 | Author: Marwan | Status: TESTED (2026-11-22, TR06-T1..T5)
+// Task: TR-06 | Author: Marwan | Status: UNTESTED (v2 2026-11-22: payment through trs_chq_payment — Journal_Log + Retry; v1 TESTED TR06-T1..T5)
 // Blueprint CHQ_REC_Process (Cheques, Direction = Receivable) — transitions Deposit (Received → Under Collection) and Redeposit
 // (Rejected → Under Collection) — After → Deluge script (same script on both).
 // (1) No Books payment linked yet (mode Books) → try again by reference (trs_chq_customer_payment).
@@ -9,7 +9,7 @@ now_txt = zoho.currenttime.toString("dd-MMM-yyyy HH:mm");
 note = "";
 if(ifnull(c.Books_Payment_ID,"").toString() == "")
 {
-	note = " — customer payment " + thisapp.trs_chq_customer_payment(input.ID);
+	note = " — customer payment " + thisapp.trs_chq_payment("CHQ_CP_RECEIVE",input.ID); // v2 (review 2026-11-22 decision 3)
 }
 res = thisapp.trs_post_journal("Cheques",input.ID,"CHQ_REC_DEPOSIT","");
 r = Cheques[ID == input.ID];
