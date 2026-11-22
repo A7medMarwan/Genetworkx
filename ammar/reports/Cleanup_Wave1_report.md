@@ -33,8 +33,9 @@ One record at a time, by ID, no mass delete. Order: Integration_Log → POs → 
 | Account TEST_A08_10 | 7668347000001043175 | Y (2026-11-15, per Ammar) |
 | Lead `TEST A02 Lead` | (ID to be read by Claude via MCP) | Y (2026-11-15, per Ammar) |
 | Workflow Big Deal Rule | 7668347000000254001 | Y (2026-11-15, per Ammar) |
-| Function acc_validate_cr | (read in Setup → Functions) | skipped — Associated with the live Validation Rule "Commercial Registration No" (Accounts); function description "A-08: Commercial Registration No must be 10 digits when filled" (Observed, screenshot 2026-11-15). Deleting would remove a real A-08 rule. See Questions |
-| Function test_a08_probe_request | (read in Setup → Functions) | skipped — Associated with Validation Rule "ETA Activity Code" (module Accounts); Zoho: "you cannot delete an associated function" (Observed, screenshot 2026-11-15). See Questions |
+| Function acc_validate_cr | 7668347000000933106 (empty template) | CLOSED (Claude 2026-11-15): the list item was the unused empty template, already gone; the live function `acc_validate_cr1` (7668347000000933109) is kept |
+| Validation Rule "ETA Activity Code" (Accounts, inactive — the A-08 probe rule) | 7668347000001043024 | Y (2026-11-17, per Ammar; Claude MCP check pending) |
+| Function test_a08_probe_request (delete AFTER the rule above) | 7668347000001043014 | Y (2026-11-17, per Ammar; Claude MCP check pending) |
 | Function test_a08_set_customer | (read in Setup → Functions) | Y (2026-11-15) |
 | Function test_a07_probe | (read in Setup → Functions) | Y (2026-11-15) |
 | Function test_a06_nonadmin | (read in Setup → Functions) | Y (2026-11-15), after the button |
