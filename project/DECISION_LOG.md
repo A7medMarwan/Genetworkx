@@ -327,3 +327,4 @@ Append-only. Format: date | decision | basis | evidence status | reversal path
 - 2026-11-22 11:54 (Eid): delete CRM function `test` and Gad's leftover test data (G1b): Books PO-00003/4/5 now; SA-0011/SA-0012 (stop recurring 1557917000000205001 first), G-11 data, stopped recurring invoices + INV-000001 after UAT (Claude read 'ج' with the proposed order, because Marwan's Visits tests use the SA/G-11 data).
 - 2026-11-22 11:57 (Eid): UAT starts with zero test data → G1b Part 2 runs as soon as Marwan finishes his tests (not after UAT), incl. TEST G04 Account 1.
 - 2026-11-22 14:05 (Eid): TR-07 facility-usage report Deferred (Banks form shows Used/Available live); add 'Overdue cheques' report before UAT.
+- 2026-11-22 14:17 (Eid): G-08 v2 — CRM creates the Bid / Performance L/G as Draft only; Treasury user picks bank + facility check via Request; status pick lists get 'Draft'; G-08 is done BEFORE the UAT.

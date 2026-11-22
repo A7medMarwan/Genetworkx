@@ -219,7 +219,7 @@ Bank-guarantee fields (G-08 — Marwan, Claude 2026-11-18; section **Bank Guaran
 | Label | API name | Type | Rules | Req | Section |
 |---|---|---|---|---|---|
 | Bid Bond ID | Creator_Bid_Bond_ID | Single Line (30) | RO — Treasury L/G record ID | | Bank Guarantees |
-| Bid Bond Status | Bid_Bond_Status | Pick List | Not Requested · Requested · Issued · Release Requested · Released · Forfeited · Cancelled; RO | | Bank Guarantees |
+| Bid Bond Status | Bid_Bond_Status | Pick List | Not Requested · Draft · Requested · Issued · Release Requested · Released · Forfeited · Cancelled; RO | | Bank Guarantees |
 | Bid Bond Expiry | Bid_Bond_Expiry | Date | RO | | Bank Guarantees |
 | Performance Bond ID | Creator_Performance_Bond_ID | Single Line (30) | RO | | Bank Guarantees |
 | Performance Bond Status | Performance_Bond_Status | Pick List | same values as Bid Bond Status; RO | | Bank Guarantees |
