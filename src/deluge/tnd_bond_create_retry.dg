@@ -1,0 +1,39 @@
+string standalone.tnd_bond_create_retry(String log_id)
+{
+// Task: G-08 | Author: Marwan | Status: UNTESTED (2026-11-22)
+// Retry entry for tnd_bond_create_run (Integration_Log Retry_Function = "tnd_bond_create_retry"; branch in shr_retry_dispatch — each developer
+// adds his own branch, Eid 2026-11-10). Runs the create again for the row's Tender WITH THE ROW'S OWN key (V-03 lesson: a new key leaves the
+// retried row Retrying). Bond type from the row's Operation: Create_LG_Bid → Bid Bond, Create_LG_Performance → Performance.
+clean_id = ifnull(log_id,"").trim();
+if(clean_id == "")
+{
+	return "ERROR: empty log_id";
+}
+row = zoho.crm.getRecordById("Integration_Log",clean_id.toLong());
+if(row == null || row.get("id") == null)
+{
+	return "ERROR: Integration_Log row not found " + clean_id;
+}
+src_module = ifnull(row.get("Source_Module"),"");
+src_id = ifnull(row.get("Source_Record_ID"),"").toString().trim();
+row_key = ifnull(row.get("Idempotency_Key"),"").toString().trim();
+op = ifnull(row.get("Operation"),"").toString().trim();
+if(src_module != "Tenders" || src_id == "")
+{
+	return "ERROR: row " + clean_id + " is not a Tenders row (" + src_module + " " + src_id + ")";
+}
+typ = "";
+if(op == "Create_LG_Bid")
+{
+	typ = "Bid Bond";
+}
+else if(op == "Create_LG_Performance")
+{
+	typ = "Performance";
+}
+else
+{
+	return "ERROR: row " + clean_id + " has operation " + op;
+}
+return standalone.tnd_bond_create_run(src_id,typ,row_key);
+}

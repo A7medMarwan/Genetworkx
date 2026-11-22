@@ -17,7 +17,7 @@ string standalone.ord_check_so_gates(String quote_id)
 //      Advance_Percent from Cfg_Payment_Terms of the quote's Payment_Terms.
 //      Credit_Scope = Shared with Parent -> parent's Credit_Limit; outstanding = parent + all its children (FIELD_DICTIONARY §4).
 //      Else -> Credit_Override_Requests row for this quote with Request_Status = Approved.
-//   3. Tender performance bond -> G-08 (not built, see not_checked)
+//   3. Tender performance bond -> tnd_check_performance_bond (G-08, Marwan 2026-11-22: one call line; UNTESTED)
 // One-time total = sum of line Net_Total (after discount + tax) where Billing_Type <> Recurring.
 // NOT VERIFIED: the v6 line key "Net_Total" — test G03-S3 logs the line keys. Before / after tax is Question Q1 in the report.
 out = Map();
@@ -174,9 +174,15 @@ if(advance_found)
 		reasons.add("Credit: outstanding " + outstanding + " + exposure " + exposure + " > credit limit " + credit_limit + " — create a Credit Override Request");
 	}
 }
-// 3. Tender performance bond: G-08 (Creator bank guarantees, C6) — not built yet
-// TODO G-08
-not_checked.add("Tender performance bond (G-08)");
+// 3. Tender performance bond — G-08 (Marwan 2026-11-22, one call line per task): Awarded tender → Performance Bond Issued ≥ % of Award Value
+if(quote.get("Deal_Name") != null)
+{
+	pb_reason = standalone.tnd_check_performance_bond(quote.get("Deal_Name").get("id").toString());
+	if(pb_reason != "")
+	{
+		reasons.add(pb_reason);
+	}
+}
 out.put("not_checked",not_checked);
 out.put("reasons",reasons);
 if(reasons.size() == 0)

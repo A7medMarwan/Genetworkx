@@ -1,0 +1,26 @@
+string standalone.tnd_probe_g08_rate(String tender_id)
+{
+// Task: G-08 probe P0b | Author: Marwan | Status: TEST ONLY — delete after G-08 (2026-11-22)
+// Eid 2026-11-22: the L/G sent from CRM carries the exchange rate CRM already has. Read-only probe:
+// (1) the Tender's own Currency + Exchange_Rate (CRM multi-currency record fields — Not Verified that Tenders has them),
+// (2) the org currencies (home currency + each rate) — to see the DIRECTION of the CRM rate:
+//     Books / Treasury want "EGP per 1 USD" (e.g. 50 — TR-02 F1); CRM may store "USD per 1 EGP" (e.g. 0.02) → would need 1 / rate.
+// Writes nothing.
+out = "";
+t = invokeurl
+[
+	url :"https://www.zohoapis.com/crm/v6/Tenders/" + ifnull(tender_id,"").trim() + "?fields=Name,Currency,Exchange_Rate,Estimated_Value"
+	type :GET
+	connection:"conn_crm"
+];
+out = out + "TENDER: " + t + "\n";
+c = invokeurl
+[
+	url :"https://www.zohoapis.com/crm/v6/org/currencies"
+	type :GET
+	connection:"conn_crm"
+];
+out = out + "CURRENCIES: " + c;
+info out;
+return out;
+}

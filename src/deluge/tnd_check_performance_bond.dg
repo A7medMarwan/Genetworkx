@@ -1,0 +1,40 @@
+string standalone.tnd_check_performance_bond(String deal_id)
+{
+// Task: G-08 (v2) | Author: Marwan | Status: UNTESTED (2026-11-22)
+// Create-SO gate part (called with one line from ord_check_so_gates, G-03). Read only.
+// Deal whose Tender has Tender_Phase = Awarded → Performance_Bond_Status = Issued AND Performance_Bond_Amount ≥ Award_Value × Cfg
+// Performance_Bond_Percent / 100. Returns "" = OK (no Tender, Tender not Awarded, or bond fine) / the block reason text.
+// Tender found by Deal like tnd_sync_from_deal / qte_set_acceptance_flag (1:1, tnd_create_for_deal).
+clean_id = ifnull(deal_id,"").trim();
+if(clean_id == "")
+{
+	return "";
+}
+tenders = zoho.crm.searchRecords("Tenders","(Deals:equals:" + clean_id + ")");
+if(tenders == null || tenders.size() == 0)
+{
+	return "";
+}
+tender = tenders.get(0);
+if(ifnull(tender.get("Tender_Phase"),"").toString().trim() != "Awarded")
+{
+	return "";
+}
+pct_txt = standalone.shr_get_setting("Performance_Bond_Percent");
+if(pct_txt == "")
+{
+	return "Tender performance bond: Cfg_Settings Performance_Bond_Percent missing";
+}
+need = (ifnull(tender.get("Award_Value"),0).toDecimal() * pct_txt.toDecimal() / 100).round(2);
+status = ifnull(tender.get("Performance_Bond_Status"),"").toString().trim();
+have = ifnull(tender.get("Performance_Bond_Amount"),0).toDecimal();
+if(status != "Issued")
+{
+	return "Tender performance bond: the Performance Bond must be Issued in Treasury before the Sales Order (now: " + ifnull(status,"empty") + ", needed " + need + ").";
+}
+if(have < need)
+{
+	return "Tender performance bond: issued amount " + have + " is below " + need + " (" + pct_txt + "% of the Award Value).";
+}
+return "";
+}
