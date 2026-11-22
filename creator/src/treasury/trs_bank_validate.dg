@@ -1,0 +1,62 @@
+// Task: TR-02 | Author: Marwan | Status: TESTED (2026-11-19, TR02-T1..T5)
+// Form workflow: Banks — Record event: Created or Edited — Form event: Validations on form submission (On Validate).
+// Every Books account ID on the bank is checked live (trs_books_account_name); the bank account name is filled from Books.
+// Empty IDs are allowed (a bank may have no loan part). The usage fields are display-only (On Load) → blanked here so no running total is stored.
+msg = "";
+if(ifnull(input.Books_Bank_Account_ID,"").toString().trim() == "")
+{
+	msg = msg + "Books Bank Account ID is required.\n";
+}
+else
+{
+	n = thisapp.trs_books_account_name(input.Books_Bank_Account_ID.toString());
+	if(n.startsWith("ERROR:"))
+	{
+		msg = msg + "Books Bank Account ID: " + n + "\n";
+	}
+	else
+	{
+		input.Books_Bank_Account_Name = n;
+	}
+}
+for each  f in {"LG_Cash_Cover_Account","LG_Liability_Account","LG_Expense_Account","Loan_Liability_Account","Interest_Account"}
+{
+	v = "";
+	if(f == "LG_Cash_Cover_Account")
+	{
+		v = ifnull(input.LG_Cash_Cover_Account,"").toString().trim();
+	}
+	else if(f == "LG_Liability_Account")
+	{
+		v = ifnull(input.LG_Liability_Account,"").toString().trim();
+	}
+	else if(f == "LG_Expense_Account")
+	{
+		v = ifnull(input.LG_Expense_Account,"").toString().trim();
+	}
+	else if(f == "Loan_Liability_Account")
+	{
+		v = ifnull(input.Loan_Liability_Account,"").toString().trim();
+	}
+	else
+	{
+		v = ifnull(input.Interest_Account,"").toString().trim();
+	}
+	if(v != "")
+	{
+		n = thisapp.trs_books_account_name(v);
+		if(n.startsWith("ERROR:"))
+		{
+			msg = msg + f + ": " + n + "\n";
+		}
+	}
+}
+input.LG_Used = null;
+input.LG_Available = null;
+input.Loan_Used = null;
+input.Loan_Available = null;
+if(msg != "")
+{
+	alert msg;
+	cancel submit;
+}

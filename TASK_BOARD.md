@@ -68,10 +68,10 @@ Developers set In Progress / Review. Claude sets **Verified**. Only Eid sets **R
 | Task | Owner | Title | Depends on | Status | Notes |
 |---|---|---|---|---|---|
 | TR-00 | Marwan | SPIKE — Books from Creator (journal, currency, pickers, cheque return, Arabic words) | — | **Ready** | Ready 2026-11-18 (rating 5, set by Claude on Eid's instruction). Verified 2026-11-18 (Claude): P1 P2 P3 P5 P6 PASS; P4 + P7 = Books API has no un-apply → Eid chose delete on return (16:31). marwan/reviews/TR-00_review-2026-11-18.md |
-| TR-01 | Marwan | Config + posting engine (Settings, GL_Accounts, Journal_Rules, trs_post_journal, Journal_Log) | TR-00 | **Ready** | Ready 2026-11-18 (rating 5, set by Claude on Eid's instruction). Verified via MCP 2026-11-18 (Claude). Carry: sub_id key for Extensions (TR-03), Journal_Date from source (TR-02+). marwan/reviews/TR-01_review-2026-11-18.md |
-| TR-02 | Marwan | Banks + Letters of Guarantee (request → issue) + facility check | TR-01 | Not Started | |
-| TR-03 | Marwan | L/G alerts, extension, release, forfeit | TR-02 | Not Started | |
-| TR-04 | Marwan | Loans + Installments | TR-02 | Not Started | |
-| TR-05 | Marwan | Cheque books + payable cheques | TR-01, TR-02 | Not Started | |
-| TR-06 | Marwan | Receivable cheques | TR-05, TR00-P4 | Not Started | Q6 (who creates the payment) open — both paths |
+| TR-01 | Marwan | Config + posting engine (Settings, GL_Accounts, Journal_Rules, trs_post_journal, Journal_Log) | TR-00 | **Ready** | Ready 2026-11-18 (rating 5, set by Claude on Eid's instruction). 2026-11-18 Marwan follow-up: trs_amount_words_ar created in the org + PASS (PR #231). Verified via MCP 2026-11-18 (Claude). Carry: sub_id key for Extensions (TR-03), Journal_Date from source (TR-02+). marwan/reviews/TR-01_review-2026-11-18.md |
+| TR-02 | Marwan | Banks + Letters of Guarantee (request → issue) + facility check | TR-01 | Review | 2026-11-19 Marwan: Banks + L/G + LG_Process; T1–T5 PASS (L/G 5015998000000053004). Q: Exchange_Rate for foreign-currency L/G. marwan/reports/TR-02_report.md |
+| TR-03 | Marwan | L/G alerts, extension, release, forfeit | TR-02 | Review | 2026-11-19 Marwan: release / forfeit / extend (sub_id) / alerts; T1–T4 PASS, T5 without journal (Q: LG_FORFEIT rule). marwan/reports/TR-03_report.md · |
+| TR-04 | Marwan | Loans + Installments | TR-02 | Review | 2026-11-19 Marwan: Loans + Installments + 2 Blueprints + due alerts; T1–T5 PASS (loan 5015998000000053108). marwan/reports/TR-04_report.md|
+| TR-05 | Marwan | Cheque books + payable cheques | TR-01, TR-02 | Review | 2026-11-19 Marwan: cheque books + payable cheques; P1 P2 + T1–T5 PASS (Notes Payable 252047; cancel = reversing journal with vendor on AP). Q: Draft reverse rules, Advance offset, payment Retry. marwan/reports/TR-05_report.md · |
+| TR-06 | Marwan | Receivable cheques | TR-05, TR00-P4 | Review | 2026-11-19 Marwan: built in the org (fields, CHQ_REC_Process, payment function, After scripts, due alerts v2) — **blocked at T1**: Books refuses an Other Current Asset as customer-payment deposit-to (11016); proposed GL NOTES_RECEIVABLE = Undeposited Funds (accountant). T2–T5 NOT RUN. Q6 open. marwan/reports/TR-06_report.md |
 | TR-07 | Marwan | Reports for Finance | TR-02…TR-06 | Not Started | |

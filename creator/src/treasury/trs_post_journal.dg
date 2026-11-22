@@ -1,8 +1,8 @@
-string trs_post_journal(string form, int record_id, string event)
+string trs_post_journal(string form, int record_id, string event, string sub_id)
 {
-	// Task: TR-01 | Author: Marwan | Status: TESTED (2026-11-18, TR01-T1..T5) — v2 2026-11-18: TR-00 review + P6)
+	// Task: TR-01 + TR-02 + TR-03 + TR-05 | Author: Marwan | Status: TESTED (TR05; v5 2026-11-19: contact on AP / AR lines — src Contact_ID on GL:ACCOUNTS_PAYABLE / GL:ACCOUNTS_RECEIVABLE (TR05-P2); v4 TESTED TR03)
 	// Function (Workflow → Functions) in Treasury. THE ONLY place that posts journals to Books (design §4).
-	// key = <event>-<record_id>. Steps:
+	// key = <event>-<record_id>[-<sub_id>] (sub_id "" = none). Callers pass "" when there is no sub-row. Steps:
 	// (1) Journal_Log row with Success + Books_Journal_ID for the key → SKIP, no Books call (normal path).
 	// (2) Settings + source values + active rules of the event (Line_No order) → accounts (trs_resolve_account) + amounts (0 lines dropped).
 	// (3) debit total = credit total, else Failed, no Books call.
@@ -14,7 +14,12 @@ string trs_post_journal(string form, int record_id, string event)
 	//     bcy_amount (TR00-P2) — no conversion here.
 	// (7) Journal_Log updated (Status, Books_Journal_ID, Attempts, Error, Posted_On).
 	// Returns "OK: <journal id>" / "SKIP: already posted (<id>)" / "ERROR: …". Connection name is a literal (lesson). No mixed && / ||.
+	sid = ifnull(sub_id,"").trim();
 	key = event + "-" + record_id;
+	if(sid != "")
+	{
+		key = key + "-" + sid;
+	}
 	lg = Journal_Log[Idempotency_Key == key];
 	had_row = false;
 	if(lg.count() > 0)
@@ -37,6 +42,7 @@ string trs_post_journal(string form, int record_id, string event)
 	cr_total = 0.0;
 	cur = "";
 	rate = 0.0;
+	jdate = zoho.currentdate.toString("yyyy-MM-dd"); // source may give Journal_Date as "yyyy-MM-dd" text
 	org = thisapp.cfg_get("Books_Org_ID");
 	key_field = thisapp.cfg_get("Books_Key_Field");
 	base_cur = thisapp.cfg_get("Base_Currency");
@@ -55,7 +61,7 @@ string trs_post_journal(string form, int record_id, string event)
 	// 2. source values + rules
 	if(err == "")
 	{
-		src = thisapp.trs_source_values(form,record_id);
+		src = thisapp.trs_source_values(form,record_id,sid,event);
 		if(src.get("ERROR") != null)
 		{
 			err = "ERROR: " + src.get("ERROR");
@@ -64,6 +70,10 @@ string trs_post_journal(string form, int record_id, string event)
 		{
 			cur = ifnull(src.get("Currency"),"").toString().trim();
 			rate = ifnull(src.get("Exchange_Rate"),0).toDecimal();
+			if(ifnull(src.get("Journal_Date"),"").toString().trim() != "")
+			{
+				jdate = src.get("Journal_Date").toString().trim();
+			}
 			rules = Journal_Rules[Event == event && Active == true] sort by Line_No;
 			if(rules.count() == 0)
 			{
@@ -93,7 +103,19 @@ string trs_post_journal(string form, int record_id, string event)
 								ln = Map();
 								ln.put("account_id",acc);
 								ln.put("amount",amt);
-								ln.put("description",event + " — " + form + " " + record_id);
+								ln.put("description",key + " — " + form);
+								// v5 (TR-05): the party on an AP / AR line (TR05-P2: Books accepts customer_id = the vendor on an AP line). Two ifs, no ||.
+								if(ifnull(src.get("Contact_ID"),"").toString() != "")
+								{
+									if(ru.Account_Source == "GL:ACCOUNTS_PAYABLE")
+									{
+										ln.put("customer_id",src.get("Contact_ID").toString());
+									}
+									if(ru.Account_Source == "GL:ACCOUNTS_RECEIVABLE")
+									{
+										ln.put("customer_id",src.get("Contact_ID").toString());
+									}
+								}
 								if(ru.Dr_or_Cr == "Dr")
 								{
 									ln.put("debit_or_credit","debit");
@@ -177,6 +199,7 @@ string trs_post_journal(string form, int record_id, string event)
 			Added_User=zoho.loginuser
 			Source_Form=form
 			Source_ID=record_id.toString()
+			Source_Sub_ID=sid
 			Event=event
 			Idempotency_Key=key
 			Status="Failed"
@@ -196,8 +219,8 @@ string trs_post_journal(string form, int record_id, string event)
 			cfs = List();
 			cfs.add(cf);
 			body = Map();
-			body.put("journal_date",zoho.currentdate.toString("yyyy-MM-dd"));
-			body.put("notes","Treasury " + event + " — " + form + " " + record_id);
+			body.put("journal_date",jdate);
+			body.put("notes","Treasury " + key + " — " + form);
 			body.put("line_items",lines);
 			body.put("custom_fields",cfs);
 			if(cur_id != "")

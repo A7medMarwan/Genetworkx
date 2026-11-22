@@ -1,0 +1,27 @@
+string trs_books_account_name(string account_id)
+{
+	// Task: TR-02 | Author: Marwan | Status: TESTED (2026-11-19, TR02-T1..T5)
+	// Function (Workflow → Functions) in Treasury. "Picked live": reads one Books chart-of-accounts account → its name, or "ERROR: …".
+	// Same call as trs_gl_validate (TR-01, TESTED): GET /books/v3/chartofaccounts/{id}.
+	acc = ifnull(account_id,"").trim();
+	if(acc == "")
+	{
+		return "ERROR: empty account ID";
+	}
+	org = thisapp.cfg_get("Books_Org_ID");
+	if(org.startsWith("ERROR:"))
+	{
+		return org;
+	}
+	r = invokeurl
+	[
+		url :"https://www.zohoapis.com/books/v3/chartofaccounts/" + acc + "?organization_id=" + org
+		type :GET
+		connection:"zoho_oauth_connection"
+	];
+	if(r.get("code") == 0)
+	{
+		return r.get("chart_of_account").get("account_name").toString();
+	}
+	return "ERROR: Books account " + acc + " not found — " + r.get("message");
+}

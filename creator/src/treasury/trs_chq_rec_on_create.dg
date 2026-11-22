@@ -1,0 +1,10 @@
+// Task: TR-06 | Author: Marwan | Status: UNTESTED (2026-11-19)
+// Form workflow: Cheques — Record event: Created — Form event: Successful form submission (On Success).
+// A RECEIVABLE cheque is entered by hand (stage Received — CHQ_REC_Process, condition Direction = Receivable) → its Books customer payment
+// (trs_chq_customer_payment: mode Treasury creates it, mode Books links the accountant's one by reference). Payable cheques (from books) are skipped.
+if(input.Direction == "Receivable")
+{
+	res = thisapp.trs_chq_customer_payment(input.ID);
+	r = Cheques[ID == input.ID];
+	r.Remarks = ifnull(r.Remarks,"") + "\n[SYS] Received on " + zoho.currenttime.toString("dd-MMM-yyyy HH:mm") + " from " + ifnull(r.Party_Name,"") + " — customer payment " + res;
+}

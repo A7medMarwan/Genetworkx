@@ -1,0 +1,73 @@
+// Task: TR-06 | Author: Marwan | Status: UNTESTED (2026-11-19)
+// Blueprint CHQ_REC_Process — transition Return (Rejected → Returned) — After → Deluge script. The ONLY place that deletes a Books payment
+// (Eid 2026-11-18 16:31, option 3 — TR00-P4/P7: the Books API has no un-apply that keeps the payment).
+// (1) CHQ_REC_RETURN (Dr NOTES_RECEIVABLE / Cr CHEQUES_UNDER_COLLECTION — reverses the deposit, once).
+// (2) BEFORE the delete: copy the payment (ID, number, amount, date, applied invoices) into Payment_Trace + a [SYS] line — the only trace.
+// (3) DELETE /customerpayments/{payment_id}. (4) read each applied invoice → status / balance written to the [SYS] line.
+// Direction must be Receivable (the Blueprint condition already ensures it — checked again). No "return" inside "for each".
+c = Cheques[ID == input.ID];
+now_txt = zoho.currenttime.toString("dd-MMM-yyyy HH:mm");
+if(c.Direction != "Receivable")
+{
+	c.Remarks = ifnull(c.Remarks,"") + "\n[SYS] Return refused (" + now_txt + "): not a receivable cheque — nothing done.";
+}
+else
+{
+	jres = thisapp.trs_post_journal("Cheques",input.ID,"CHQ_REC_RETURN","");
+	pid = ifnull(c.Books_Payment_ID,"").toString();
+	if(pid == "")
+	{
+		c.Remarks = ifnull(c.Remarks,"") + "\n[SYS] Returned on " + now_txt + " — journal CHQ_REC_RETURN " + jres + " — no Books payment linked, nothing deleted.";
+	}
+	else
+	{
+		org = thisapp.cfg_get("Books_Org_ID");
+		base = "https://www.zohoapis.com/books/v3/";
+		rg = invokeurl
+		[
+			url :base + "customerpayments/" + pid + "?organization_id=" + org
+			type :GET
+			connection:"zoho_oauth_connection"
+		];
+		if(rg.get("code") != 0)
+		{
+			c.Remarks = ifnull(c.Remarks,"") + "\n[SYS] Returned on " + now_txt + " — journal CHQ_REC_RETURN " + jres + " — Books payment " + pid + " could not be read (" + rg.get("message") + "), NOT deleted.";
+		}
+		else
+		{
+			p = rg.get("payment");
+			inv_ids = List();
+			inv_txt = "";
+			for each  iv in p.get("invoices")
+			{
+				inv_ids.add(iv.get("invoice_id").toString());
+				inv_txt = inv_txt + iv.get("invoice_number") + " (" + iv.get("invoice_id") + ", applied " + iv.get("amount_applied") + "); ";
+			}
+			trace = "Books payment " + pid + " | number " + p.get("payment_number") + " | amount " + p.get("amount") + " | date " + p.get("date") + " | invoices: " + inv_txt;
+			c.Payment_Trace = trace;
+			c.Remarks = ifnull(c.Remarks,"") + "\n[SYS] Books payment " + pid + " deleted on " + now_txt + " by " + zoho.loginuser + " — cheque returned. Trace: " + trace;
+			rd = invokeurl
+			[
+				url :base + "customerpayments/" + pid + "?organization_id=" + org
+				type :DELETE
+				connection:"zoho_oauth_connection"
+			];
+			after = "";
+			for each  iid in inv_ids
+			{
+				ri = invokeurl
+				[
+					url :base + "invoices/" + iid + "?organization_id=" + org
+					type :GET
+					connection:"zoho_oauth_connection"
+				];
+				if(ri.get("code") == 0)
+				{
+					after = after + iid + " → " + ri.get("invoice").get("status") + " (balance " + ri.get("invoice").get("balance") + "); ";
+				}
+			}
+			r = Cheques[ID == input.ID];
+			r.Remarks = ifnull(r.Remarks,"") + "\n[SYS] Returned — journal CHQ_REC_RETURN " + jres + " — delete: code " + rd.get("code") + " " + rd.get("message") + " — invoices now: " + after;
+		}
+	}
+}

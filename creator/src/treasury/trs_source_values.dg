@@ -1,14 +1,14 @@
-map trs_source_values(string form, int record_id)
+map trs_source_values(string form, int record_id, string sub_id, string event)
 {
-	// Task: TR-01 | Author: Marwan | Status: TESTED (2026-11-18, TR01-T1..T5)
+	// Task: TR-01 … TR-06 | Author: Marwan | Status: UNTESTED (v6 2026-11-19: Cheques branch + Bank_Fee; v5 TESTED TR05)
 	// Function (Workflow → Functions) in Treasury. Used ONLY by trs_post_journal.
 	// Creator Deluge cannot read a form / field by name at run time, so each journal source form gets one branch here that returns
-	// its amount fields + Currency (code, "" = base) + Exchange_Rate + Bank (Banks ID) as a map. TR-02 … TR-06 add their forms.
-	// Unknown form / record → map with key "ERROR".
+	// its amount fields + Currency (code, "" = base) + Exchange_Rate + Bank (Banks ID) + Journal_Date ("yyyy-MM-dd" text, absent → today) as a map.
+	// sub_id = a subform row ID (e.g. Extensions) or ""; event decides the journal date. Unknown form / record → map with key "ERROR".
 	m = Map();
 	if(form == "Settings")
 	{
-		// TEST source for TR-01 only (no Treasury form exists yet): Amount_Field "Value" = the numeric value of a TEST Settings row.
+		// TEST source for TR-01 only: Amount_Field "Value" = the numeric value of a TEST Settings row.
 		r = Settings[ID == record_id];
 		if(r.count() == 0)
 		{
@@ -19,6 +19,135 @@ map trs_source_values(string form, int record_id)
 			m.put("Value",ifnull(r.Value,"0").toString().trim().toDecimal());
 			m.put("Currency","");
 			m.put("Exchange_Rate",0);
+		}
+	}
+	else if(form == "Letters_of_Guarantee")
+	{
+		// TR-02 / TR-03. Journal date per event: LG_ISSUE = Issue_Date, LG_FORFEIT = Forfeit_Date, LG_EXTEND_FEE = the row's Requested_On,
+		// LG_RELEASE = today (no bank release date field).
+		g = Letters_of_Guarantee[ID == record_id];
+		if(g.count() == 0)
+		{
+			m.put("ERROR","Letters_of_Guarantee record " + record_id + " not found");
+		}
+		else
+		{
+			m.put("Amount",ifnull(g.Amount,0));
+			m.put("Cash_Margin_Amount",ifnull(g.Cash_Margin_Amount,0));
+			m.put("Commission_Fees",ifnull(g.Commission_Fees,0));
+			m.put("Bank_Debit_Amount",ifnull(g.Bank_Debit_Amount,0));
+			m.put("Currency",ifnull(g.Currency,"").toString());
+			m.put("Exchange_Rate",0);
+			m.put("Bank",g.Bank);
+			if(event == "LG_ISSUE")
+			{
+				if(g.Issue_Date != null)
+				{
+					m.put("Journal_Date",g.Issue_Date.toString("yyyy-MM-dd"));
+				}
+			}
+			if(event == "LG_FORFEIT")
+			{
+				if(g.Forfeit_Date != null)
+				{
+					m.put("Journal_Date",g.Forfeit_Date.toString("yyyy-MM-dd"));
+				}
+			}
+			sid = ifnull(sub_id,"").trim();
+			if(sid != "")
+			{
+				found = false;
+				for each  x in g.Extensions
+				{
+					if(x.ID.toString() == sid)
+					{
+						found = true;
+						m.put("Extensions.Fee",ifnull(x.Fee,0));
+						if(x.Requested_On != null)
+						{
+							m.put("Journal_Date",x.Requested_On.toString("yyyy-MM-dd"));
+						}
+					}
+				}
+				if(!found)
+				{
+					m.put("ERROR","Extensions row " + sid + " not found on L/G " + record_id);
+				}
+			}
+		}
+	}
+	else if(form == "Loans")
+	{
+		// TR-04: LOAN_RECEIVE. Currency = the bank's; Journal_Date = Issuance_Date.
+		l = Loans[ID == record_id];
+		if(l.count() == 0)
+		{
+			m.put("ERROR","Loans record " + record_id + " not found");
+		}
+		else
+		{
+			m.put("Amount",ifnull(l.Amount,0));
+			m.put("Bank",l.Bank);
+			cur = "";
+			b = Banks[ID == l.Bank];
+			if(b.count() > 0)
+			{
+				cur = ifnull(b.Currency,"").toString();
+			}
+			m.put("Currency",cur);
+			m.put("Exchange_Rate",0);
+			if(l.Issuance_Date != null)
+			{
+				m.put("Journal_Date",l.Issuance_Date.toString("yyyy-MM-dd"));
+			}
+		}
+	}
+	else if(form == "Installments")
+	{
+		// TR-04: INSTALLMENT_PAY. Bank + currency from the loan's bank; journal date = today (no paid-date field in the task).
+		it = Installments[ID == record_id];
+		if(it.count() == 0)
+		{
+			m.put("ERROR","Installments record " + record_id + " not found");
+		}
+		else
+		{
+			m.put("Principal",ifnull(it.Principal,0));
+			m.put("Interest",ifnull(it.Interest,0));
+			m.put("Total",ifnull(it.Total,0));
+			cur = "";
+			l = Loans[ID == it.Loan];
+			if(l.count() > 0)
+			{
+				m.put("Bank",l.Bank);
+				b = Banks[ID == l.Bank];
+				if(b.count() > 0)
+				{
+					cur = ifnull(b.Currency,"").toString();
+				}
+			}
+			m.put("Currency",cur);
+			m.put("Exchange_Rate",0);
+		}
+	}
+	else if(form == "Cheques")
+	{
+		// TR-05 (payable) / TR-06 (receivable): Amount, Currency + Exchange_Rate of the cheque, Bank, Debit_Account (GL key — Purpose Other),
+		// Contact_ID = the Books party (put on AP / AR lines by the engine). Journal date = today.
+		c = Cheques[ID == record_id];
+		if(c.count() == 0)
+		{
+			m.put("ERROR","Cheques record " + record_id + " not found");
+		}
+		else
+		{
+			m.put("Amount",ifnull(c.Amount,0));
+			m.put("Currency",ifnull(c.Currency,"").toString());
+			m.put("Exchange_Rate",ifnull(c.Exchange_Rate,0));
+			m.put("Bank",c.Bank);
+			m.put("Debit_Account",ifnull(c.Debit_Account,"").toString());
+			m.put("Contact_ID",ifnull(c.Party_ID,"").toString());
+			m.put("Bank_Fee",ifnull(c.Bank_Fee,0)); // v6 (TR-06): CHQ_REC_BANK_FEE
 		}
 	}
 	else

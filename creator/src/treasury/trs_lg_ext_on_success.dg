@@ -1,0 +1,55 @@
+// Task: TR-03 | Author: Marwan | Status: TESTED (2026-11-19, TR03-T1..T5)
+// Form workflow: Letters_of_Guarantee — Record event: Edited — Form event: Successful form submission (On Success).
+// Extend (Issued, no stage change): every Extensions row not processed yet (Journal_ID empty — checked by trs_lg_validate):
+//   Expiry_Date = New_Expiry_Date (only if later), Fee > 0 → LG_EXTEND_FEE through trs_post_journal with sub_id = the row ID
+//   (key = LG_EXTEND_FEE-<lg>-<row> → one posting per row — TR-01 review); Journal_ID = Books journal ID, or "no fee" when Fee = 0.
+// A failed posting leaves Journal_ID empty → the next save tries again (same key → never twice) or Retry in Failed postings.
+// Updating a field of a fetched subform row (x.Journal_ID = …) — Not Verified until TR03-T2.
+g = Letters_of_Guarantee[ID == input.ID];
+now_txt = zoho.currenttime.toString("dd-MMM-yyyy HH:mm");
+for each  x in g.Extensions
+{
+	if(ifnull(x.Journal_ID,"").toString().trim() == "")
+	{
+		old_exp = "";
+		if(g.Expiry_Date != null)
+		{
+			old_exp = g.Expiry_Date.toString("dd-MMM-yyyy");
+		}
+		if(x.New_Expiry_Date != null)
+		{
+			if(g.Expiry_Date == null)
+			{
+				g.Expiry_Date = x.New_Expiry_Date;
+			}
+			else if(x.New_Expiry_Date > g.Expiry_Date)
+			{
+				g.Expiry_Date = x.New_Expiry_Date;
+			}
+		}
+		fee = ifnull(x.Fee,0).toDecimal();
+		if(fee <= 0)
+		{
+			x.Journal_ID = "no fee";
+			g.Remarks = ifnull(g.Remarks,"") + "\n[SYS] Extended (" + now_txt + "): expiry " + old_exp + " → " + x.New_Expiry_Date.toString("dd-MMM-yyyy") + ", no fee.";
+		}
+		else
+		{
+			res = thisapp.trs_post_journal("Letters_of_Guarantee",g.ID,"LG_EXTEND_FEE",x.ID.toString());
+			jid = "";
+			if(res.startsWith("OK: "))
+			{
+				jid = res.subString(4).trim();
+			}
+			else if(res.startsWith("SKIP: already posted ("))
+			{
+				jid = res.subString(22).getPrefix(")").getPrefix(",").trim();
+			}
+			if(jid != "")
+			{
+				x.Journal_ID = jid;
+			}
+			g.Remarks = ifnull(g.Remarks,"") + "\n[SYS] Extended (" + now_txt + "): expiry " + old_exp + " → " + x.New_Expiry_Date.toString("dd-MMM-yyyy") + ", fee " + fee + " — journal LG_EXTEND_FEE " + res;
+		}
+	}
+}
