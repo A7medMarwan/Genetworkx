@@ -1,6 +1,6 @@
 string trs_chq_customer_payment(int cheque_id)
 {
-	// Task: TR-06 | Author: Marwan | Status: UNTESTED (2026-11-19)
+	// Task: TR-06 | Author: Marwan | Status: TESTED (2026-11-22, TR06-T1..T5)
 	// Function (Workflow → Functions) in Treasury. A receivable cheque gets its Books customer payment:
 	//   Settings Receivable_Payment_By = "Treasury" (Draft — Q6 open) → POST /customerpayments: customer = Party_ID, payment_mode "Check",
 	//     deposit-to account = GL NOTES_RECEIVABLE (accepted account type: Not Verified — T1), applied to Invoice_IDs (comma list) up to the amount,

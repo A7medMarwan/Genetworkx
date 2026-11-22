@@ -1,4 +1,4 @@
-// Task: TR-06 | Author: Marwan | Status: UNTESTED (2026-11-19)
+// Task: TR-06 | Author: Marwan | Status: TESTED (2026-11-22, TR06-T1..T5)
 // Blueprint CHQ_REC_Process (Cheques, Direction = Receivable) — transitions Deposit (Received → Under Collection) and Redeposit
 // (Rejected → Under Collection) — After → Deluge script (same script on both).
 // (1) No Books payment linked yet (mode Books) → try again by reference (trs_chq_customer_payment).

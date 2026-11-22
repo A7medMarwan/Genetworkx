@@ -1,4 +1,4 @@
-// Task: TR-06 | Author: Marwan | Status: UNTESTED (2026-11-19)
+// Task: TR-06 | Author: Marwan | Status: TESTED (2026-11-22, TR06-T1..T5)
 // Form workflow: Cheques — Record event: Created — Form event: Successful form submission (On Success).
 // A RECEIVABLE cheque is entered by hand (stage Received — CHQ_REC_Process, condition Direction = Receivable) → its Books customer payment
 // (trs_chq_customer_payment: mode Treasury creates it, mode Books links the accountant's one by reference). Payable cheques (from books) are skipped.

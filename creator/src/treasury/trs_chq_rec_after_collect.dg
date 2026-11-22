@@ -1,4 +1,4 @@
-// Task: TR-06 | Author: Marwan | Status: UNTESTED (2026-11-19)
+// Task: TR-06 | Author: Marwan | Status: TESTED (2026-11-22, TR06-T1..T5)
 // Blueprint CHQ_REC_Process — transition Collect (Under Collection → Collected) — After → Deluge script.
 // Posts CHQ_REC_COLLECT (Dr bank / Cr CHEQUES_UNDER_COLLECTION) and, when Bank_Fee > 0, CHQ_REC_BANK_FEE (Dr BANK_FEES / Cr bank) — Draft rules,
 // each once (engine keys). Bank_Fee is filled in the transition popup (During = Update fields).
