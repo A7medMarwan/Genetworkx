@@ -11,6 +11,7 @@ Developer: Marwan · Date: 2026-11-22 · Status: Partial — 5 reports + page bu
 | Installments due | report (Installments) | | stage Due, sort Due_Date ↑, grouped by Loan |
 | Failed postings | report (Journal_Log) | | exists (TR-01) — reused |
 | Facility usage per bank | report(s) | | see Q1 |
+| Overdue cheques (Eid 2026-11-22 14:05) | report (Cheques) | | Due_Date before today AND Current Stage not equal to Collected / Cleared / Returned / Cancelled (AND only); grouped by Direction, sort Due_Date ↑; added to page Treasury Today. 1st try used "last n days = 1" (= yesterday only) → changed to "before today" |
 | Treasury today | page | | the reports embedded, no code |
 
 ## Deviations from the task
@@ -20,6 +21,7 @@ Developer: Marwan · Date: 2026-11-22 · Status: Partial — 5 reports + page bu
 | Test ID | Result | Note |
 |---|---|---|
 | TR07-T1 each report matches the records (2 examples) | PASS (5 of 6 reports + page; facility = Q1) | 2026-11-22 page Treasury Today (live, Marwan): **Cheques Due** = cheque No 4 (Receivable, Under Collection, 1,000 EGP, due 29-Nov) — matches; **Installments Due** = loan No 3 installment 1, 20,000, due 22-Nov — matches; Rejected Cheques empty (cheque 2 is Returned) — matches; L/Gs Expiring empty (L/G 7 expires in 3 months; L/G 1 extended to 18-Jan-2027) — matches; Failed postings 2 rows (TEST_TR01_UNBAL = TR01 negative test; LG_FORFEIT of L/G …53082 from TR03-T5, before the rule existed). Cheques Under Collection: run 1 showed 16 of 16 cheques (filter not saved); filter rebuilt (Direction = Receivable AND Current Stage = Under Collection) → only cheque No 4, 1,000, due 29-Nov, under TEST Bank TR — matches |
+| TR07-T2 Overdue cheques: payable cheque 1002 (due 19-Nov, Issued) shows | PASS | 2026-11-22 (Marwan): page Treasury Today → Overdue Cheques shows cheque 1002 |
 
 ## Questions / blockers
 1. **Facility usage per bank (limit / used / available):** LG_Used / LG_Available / Loan_Used / Loan_Available are computed on the Banks form (On Load, `trs_bank_usage`) and never stored (design §1.5, TR-02) → a Creator report on Banks shows them empty. Without code a report can show: Banks (limits) + grouped / pivot reports of open L/Gs and Received loans by bank (used). "Available" as one column needs either stored values (e.g. a daily snapshot form filled by a schedule) or a page with code — both beyond "reports + page with no code". Eid / Claude decide.
