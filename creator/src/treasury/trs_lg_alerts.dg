@@ -1,4 +1,4 @@
-// Task: TR-03 | Author: Marwan | Status: TESTED (2026-11-19, TR03-T1..T5)
+// Task: TR-03 + G-08 | Author: Marwan | Status: TESTED (G08 2026-11-22; v2 2026-11-22: threshold ≤ Settings LG_Action_Required_Days → Tender LG_Action_Required = true — G-08; v1 TESTED TR03)
 // Custom schedule (Workflow → Schedules) in Treasury — Daily, Deluge script.
 // BRD US-10.5: bilingual (EN + AR) e-mail to Settings Alert_Emails_LG (Accountant + Commercial Manager — addresses from Eid) for Issued L/Gs
 // whose days to Expiry_Date reach a threshold of Settings LG_Alert_Days (Draft 30,15,7).
@@ -6,6 +6,8 @@
 // with 15 days left: 30 and 15), ONE e-mail is sent for the smallest one and every reached threshold is marked → never twice.
 // Already expired (days < 0) → no alert here (out of scope). daysBetween — Not Verified until TR03-T1.
 days_txt = thisapp.cfg_get("LG_Alert_Days");
+// v2 (G-08, UT-4.3-01): a reached threshold ≤ this many days also sets the Tender LG_Action_Required (Settings key, value 15 from the task).
+act_txt = thisapp.cfg_get("LG_Action_Required_Days");
 to_txt = thisapp.cfg_get("Alert_Emails_LG");
 if(days_txt.startsWith("ERROR:"))
 {
@@ -77,6 +79,13 @@ else
 					}
 					g.Remarks = rem + marks;
 					sent = sent + 1;
+					if(!act_txt.startsWith("ERROR:"))
+					{
+						if(smallest <= act_txt.trim().toLong())
+						{
+							sync = thisapp.trs_sync_tender(g.ID,"SET_ACTION");
+						}
+					}
 				}
 			}
 		}

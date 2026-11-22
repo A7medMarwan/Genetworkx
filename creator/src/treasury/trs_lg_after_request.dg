@@ -1,4 +1,4 @@
-// Task: TR-02 | Author: Marwan | Status: TESTED (TR04; v2 2026-11-19: trs_bank_usage 3 arguments; v1 TESTED TR02-T1..T5)
+// Task: TR-02 + G-08 | Author: Marwan | Status: TESTED (G08 2026-11-22; v3 2026-11-22: last line trs_sync_tender — G-08; v2 TESTED TR04)
 // Blueprint LG_Process — transition Request (Draft → Requested) — After → Deluge script.
 // Server-side checks (BRD US-10.5), separate ifs (no mixed && / ||):
 //   (a) Type Bid Bond or Performance → CRM_Tender_ID required.
@@ -54,4 +54,13 @@ if(msg != "")
 else
 {
 	g.Remarks = ifnull(g.Remarks,"") + "\n[SYS] Requested on " + now_txt + " by " + zoho.loginuser + ".";
+}
+// v3 (G-08): Tender status (refused → stays Draft + the reason as a Note on the Tender). Last line.
+if(msg != "")
+{
+	sync = thisapp.trs_sync_tender(input.ID,"NOTE:Treasury refused the request (" + now_txt + "): " + msg);
+}
+else
+{
+	sync = thisapp.trs_sync_tender(input.ID,"");
 }

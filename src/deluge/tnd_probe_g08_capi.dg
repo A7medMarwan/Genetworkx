@@ -1,0 +1,21 @@
+string standalone.tnd_probe_g08_capi(String api_url, String lg_id, String action)
+{
+// Task: G-08 probe P2 (Custom API) | Author: Marwan | Status: TEST ONLY — delete after G-08 (2026-11-22)
+// Eid 2026-11-22 16:27 Q2: Release / Cancel from CRM through a Treasury Custom API (trs_lg_crm_action). Is it reachable from CRM with
+// conn_creator (scope Zohocreator.customapi.EXECUTE)? api_url = the endpoint URL shown on the Custom API page in Creator (copied, not built here —
+// its exact format is Not Verified). Custom API set to POST + Content Type application/json (Marwan 2026-11-22) → JSON body lg_id + action.
+// Returns the raw response. Writes nothing in CRM.
+p = Map();
+p.put("lg_id",ifnull(lg_id,"").trim());
+p.put("action",ifnull(action,"").trim());
+r = invokeurl
+[
+	url :ifnull(api_url,"").trim()
+	type :POST
+	parameters:p.toString()
+	headers:{"Content-Type":"application/json"}
+	connection:"conn_creator"
+];
+info r;
+return ifnull(r,"").toString();
+}

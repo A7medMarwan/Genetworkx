@@ -1,0 +1,41 @@
+string standalone.tnd_bond_lg_action_retry(String log_id)
+{
+// Task: G-08 | Author: Marwan | Status: TESTED (2026-11-22, G08-T1..T7)
+// Retry entry for tnd_bond_lg_action_run (Integration_Log Retry_Function = "tnd_bond_lg_action_retry"; branch in shr_retry_dispatch).
+// Operation = LG_Action_<Bid|Performance>_<Request_Release|Cancel>; runs again with the row's own key (V-03 lesson).
+clean_id = ifnull(log_id,"").trim();
+if(clean_id == "")
+{
+	return "ERROR: empty log_id";
+}
+row = zoho.crm.getRecordById("Integration_Log",clean_id.toLong());
+if(row == null || row.get("id") == null)
+{
+	return "ERROR: Integration_Log row not found " + clean_id;
+}
+src_module = ifnull(row.get("Source_Module"),"");
+src_id = ifnull(row.get("Source_Record_ID"),"").toString().trim();
+row_key = ifnull(row.get("Idempotency_Key"),"").toString().trim();
+op = ifnull(row.get("Operation"),"").toString().trim();
+if(src_module != "Tenders" || src_id == "")
+{
+	return "ERROR: row " + clean_id + " is not a Tenders row (" + src_module + " " + src_id + ")";
+}
+typ = "";
+rest = "";
+if(op.startsWith("LG_Action_Bid_"))
+{
+	typ = "Bid Bond";
+	rest = op.getSuffix("LG_Action_Bid_");
+}
+else if(op.startsWith("LG_Action_Performance_"))
+{
+	typ = "Performance";
+	rest = op.getSuffix("LG_Action_Performance_");
+}
+else
+{
+	return "ERROR: row " + clean_id + " has operation " + op;
+}
+return standalone.tnd_bond_lg_action_run(src_id,typ,rest,row_key);
+}

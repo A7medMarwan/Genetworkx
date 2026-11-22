@@ -1,4 +1,4 @@
-// Task: TR-03 | Author: Marwan | Status: TESTED (2026-11-19, TR03-T1..T5)
+// Task: TR-03 + G-08 | Author: Marwan | Status: TESTED (G08 2026-11-22; v2 2026-11-22: last line trs_sync_tender CLEAR_ACTION — G-08; v1 TESTED TR03)
 // Blueprint LG_Process — transition Release (Release Requested → Released) — After → Deluge script.
 // BRD US-10.5 AC3 / UT-4.3-01: no L/G is closed without the physical letter AND the bank release.
 // Needs Letter_Returned = "Yes" + Letter_Returned_Date + Bank_Release_Ref (During = Update fields) — checked here with separate ifs;
@@ -37,3 +37,5 @@ else
 		g.Remarks = ifnull(g.Remarks,"") + "\n[SYS] Released on " + now_txt + " (letter returned " + g.Letter_Returned_Date.toString("dd-MMM-yyyy") + ", bank ref " + g.Bank_Release_Ref + ") — journal LG_RELEASE " + res;
 	}
 }
+// v2 (G-08): Tender status + LG_Action_Required cleared (UT-4.3-01). Last line.
+sync = thisapp.trs_sync_tender(input.ID,"CLEAR_ACTION");

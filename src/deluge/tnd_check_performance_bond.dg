@@ -1,6 +1,6 @@
 string standalone.tnd_check_performance_bond(String deal_id)
 {
-// Task: G-08 (v2) | Author: Marwan | Status: UNTESTED (2026-11-22)
+// Task: G-08 (v2) | Author: Marwan | Status: TESTED (2026-11-22, G08-T1..T7)
 // Create-SO gate part (called with one line from ord_check_so_gates, G-03). Read only.
 // Deal whose Tender has Tender_Phase = Awarded → Performance_Bond_Status = Issued AND Performance_Bond_Amount ≥ Award_Value × Cfg
 // Performance_Bond_Percent / 100. Returns "" = OK (no Tender, Tender not Awarded, or bond fine) / the block reason text.

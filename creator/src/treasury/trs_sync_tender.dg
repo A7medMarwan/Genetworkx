@@ -1,0 +1,104 @@
+string trs_sync_tender(int lg_id, string flag)
+{
+	// Task: G-08 (v2) | Author: Marwan | Status: TESTED (2026-11-22, G08-T1..T7)
+	// Function (Workflow → Functions) in Treasury. Treasury → CRM: writes the Tender's bond fields from ONE L/G (the only place that does it).
+	// Connection zoho_oauth_connection (Eid 2026-11-22 16:27 — replaces crm_conn). First call = scope check: OAUTH_SCOPE_MISMATCH → STOP, tell Eid.
+	// No CRM_Tender_ID → nothing (manual L/Gs).
+	//   Type Bid Bond    → Bid_Bond_Status = stage, Bid_Bond_Expiry = Expiry_Date
+	//   Type Performance → Performance_Bond_Status = stage, Performance_Bond_Amount = Amount when Issued
+	// flag: ""              → status only
+	//       "SET_ACTION"    → + LG_Action_Required = true  (trs_lg_alerts, threshold reached — UT-4.3-01)
+	//       "CLEAR_ACTION"  → + LG_Action_Required = false (Extend / Release)
+	//       "NOTE:<text>"   → + a Note on the Tender with <text> (Request refused — the [SYS] reason; Tenders has no Remarks field)
+	// Called with ONE line, as the LAST line, from the L/G After scripts (a failure writes a [SYS] line on the L/G). Stage names = the CRM pick-list values (Draft · Requested · Issued · Release Requested ·
+	// Released · Forfeited · Cancelled, FIELD_DICTIONARY §12 v2). Returns "OK: …" / "SKIP: …" / "ERROR: …". No mixed && / ||.
+	g = Letters_of_Guarantee[ID == lg_id];
+	if(g.count() == 0)
+	{
+		return "ERROR: L/G " + lg_id + " not found";
+	}
+	tid = ifnull(g.CRM_Tender_ID,"").toString().trim();
+	if(tid == "")
+	{
+		return "SKIP: no CRM Tender";
+	}
+	typ = ifnull(g.Type,"").toString();
+	stage = ifnull(g.Blueprint.Current_Stage,"").toString();
+	rec = Map();
+	if(typ == "Bid Bond")
+	{
+		rec.put("Bid_Bond_Status",stage);
+		if(g.Expiry_Date != null)
+		{
+			rec.put("Bid_Bond_Expiry",g.Expiry_Date.toString("yyyy-MM-dd"));
+		}
+	}
+	else if(typ == "Performance")
+	{
+		rec.put("Performance_Bond_Status",stage);
+		if(stage == "Issued")
+		{
+			rec.put("Performance_Bond_Amount",ifnull(g.Amount,0));
+		}
+	}
+	else
+	{
+		return "SKIP: type " + typ + " is not a tender bond";
+	}
+	fl = ifnull(flag,"").toString();
+	if(fl == "SET_ACTION")
+	{
+		rec.put("LG_Action_Required",true);
+	}
+	if(fl == "CLEAR_ACTION")
+	{
+		rec.put("LG_Action_Required",false);
+	}
+	rows = List();
+	rows.add(rec);
+	body = Map();
+	body.put("data",rows);
+	r = invokeurl
+	[
+		url :"https://www.zohoapis.com/crm/v6/Tenders/" + tid
+		type :PUT
+		parameters:body.toString()
+		headers:{"Content-Type":"application/json"}
+		connection:"zoho_oauth_connection"
+	];
+	ok = false;
+	if(r.get("data") != null)
+	{
+		if(r.get("data").get(0).get("status") == "success")
+		{
+			ok = true;
+		}
+	}
+	if(!ok)
+	{
+		// the caller calls this as its LAST line, so this [SYS] line is not overwritten by the caller's own Remarks update
+		g.Remarks = ifnull(g.Remarks,"") + "\n[SYS] CRM Tender " + tid + " not updated (" + zoho.currenttime.toString("dd-MMM-yyyy HH:mm") + "): " + r;
+		return "ERROR: Tender " + tid + " not updated — " + r;
+	}
+	res = "OK: Tender " + tid + " " + rec;
+	if(fl.startsWith("NOTE:"))
+	{
+		n = Map();
+		n.put("Note_Title","Treasury L/G " + ifnull(g.LG_No,"") + " (" + typ + ")");
+		n.put("Note_Content",fl.getSuffix("NOTE:"));
+		nrows = List();
+		nrows.add(n);
+		nb = Map();
+		nb.put("data",nrows);
+		rn = invokeurl
+		[
+			url :"https://www.zohoapis.com/crm/v6/Tenders/" + tid + "/Notes"
+			type :POST
+			parameters:nb.toString()
+			headers:{"Content-Type":"application/json"}
+			connection:"zoho_oauth_connection"
+		];
+		res = res + " — note: " + rn;
+	}
+	return res;
+}

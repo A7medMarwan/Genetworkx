@@ -1,21 +1,60 @@
 void automation.tnd_bond_on_phase(Int tender_id)
 {
-// Task: G-08 (v2) | Author: Marwan | Status: UNTESTED (2026-11-22)
+// Task: G-08 (v2) | Author: Marwan | Status: TESTED (G08-T4/T7 2026-11-22; v2 2026-11-22: Release / Cancel through the Treasury Custom API; v1 Awarded part PASS T4)
 // Automation function. Argument tender_id = Tenders > Tender Id.
 // Workflow WF_Tenders_PhaseModified_Bonds (Tenders, on Edit, when Tender_Phase is modified — a workflow on the Blueprint field also fires on
 // transitions; the Tender Blueprint After-actions are taken by tnd_close_deal, and an After accepts one function only).
-// Tender_Phase = Awarded → Performance Bond Draft L/G in Treasury (tnd_bond_create_run, idempotent: a second Awarded edit is a SKIP).
-// NOT BUILT YET (waits for Eid — G-08 report Question 2): Bid Bond Issued → Release Requested, and Bid Bond Draft / Requested → Cancel in
-// Treasury on Awarded / No-Go / Lost / Cancelled (no Creator REST call runs a Blueprint transition).
+//   Awarded                     → Performance Bond Draft L/G (tnd_bond_create_run, idempotent) + Bid Bond Issued → Request_Release
+//   No-Go / Lost / Cancelled    → Bid Bond Issued → Request_Release; Bid Bond Draft / Requested → Cancel
+// Release / Cancel run in Treasury through the Custom API trs_lg_crm_action (Eid 2026-11-22 16:27, probe P2 PASS) — tnd_bond_lg_action_run.
+// The Bid Bond stage is read from the Tender's Bid_Bond_Status (written by Treasury, trs_sync_tender); Treasury re-checks the real stage.
 tender = zoho.crm.getRecordById("Tenders",tender_id.toLong());
 if(tender == null || tender.get("id") == null)
 {
 	return;
 }
+tid = tender_id.toString();
 phase = ifnull(tender.get("Tender_Phase"),"").toString().trim();
+bid_status = ifnull(tender.get("Bid_Bond_Status"),"").toString().trim();
+closed = false;
+if(phase == "No-Go")
+{
+	closed = true;
+}
+if(phase == "Lost")
+{
+	closed = true;
+}
+if(phase == "Cancelled")
+{
+	closed = true;
+}
 if(phase == "Awarded")
 {
-	res = standalone.tnd_bond_create_run(tender_id.toString(),"Performance","");
-	info "tnd_bond_on_phase: Tender " + tender_id + " Awarded → Performance Bond: " + res;
+	res = standalone.tnd_bond_create_run(tid,"Performance","");
+	info "tnd_bond_on_phase: Tender " + tid + " Awarded → Performance Bond: " + res;
+	if(bid_status == "Issued")
+	{
+		r2 = standalone.tnd_bond_lg_action_run(tid,"Bid Bond","Request_Release","");
+		info "tnd_bond_on_phase: Awarded → Bid Bond Request_Release: " + r2;
+	}
+}
+if(closed)
+{
+	if(bid_status == "Issued")
+	{
+		r3 = standalone.tnd_bond_lg_action_run(tid,"Bid Bond","Request_Release","");
+		info "tnd_bond_on_phase: " + phase + " → Bid Bond Request_Release: " + r3;
+	}
+	if(bid_status == "Draft")
+	{
+		r4 = standalone.tnd_bond_lg_action_run(tid,"Bid Bond","Cancel","");
+		info "tnd_bond_on_phase: " + phase + " → Bid Bond Cancel: " + r4;
+	}
+	if(bid_status == "Requested")
+	{
+		r5 = standalone.tnd_bond_lg_action_run(tid,"Bid Bond","Cancel","");
+		info "tnd_bond_on_phase: " + phase + " → Bid Bond Cancel: " + r5;
+	}
 }
 }

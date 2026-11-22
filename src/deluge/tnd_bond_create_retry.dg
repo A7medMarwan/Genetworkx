@@ -1,6 +1,6 @@
 string standalone.tnd_bond_create_retry(String log_id)
 {
-// Task: G-08 | Author: Marwan | Status: UNTESTED (2026-11-22)
+// Task: G-08 | Author: Marwan | Status: TESTED (2026-11-22, G08-T1..T7)
 // Retry entry for tnd_bond_create_run (Integration_Log Retry_Function = "tnd_bond_create_retry"; branch in shr_retry_dispatch — each developer
 // adds his own branch, Eid 2026-11-10). Runs the create again for the row's Tender WITH THE ROW'S OWN key (V-03 lesson: a new key leaves the
 // retried row Retrying). Bond type from the row's Operation: Create_LG_Bid → Bid Bond, Create_LG_Performance → Performance.

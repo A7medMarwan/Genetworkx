@@ -1,5 +1,5 @@
 # Report — G-08 — Tender ↔ Treasury bank guarantees (task v2, Eid 2026-11-22 14:17)
-Developer: Marwan · Date: 2026-11-22 · Status: In Progress — step 0 (probe P0) first, build NOT started
+Developer: Marwan · Date: 2026-11-22 · Status: Done — P0 / P0b / P1 / P2 / P3 + G08-T1 … T7 PASS (T5 gate path through Create SO → UAT)
 
 ## Built
 | Item | Type | Actual API name | Notes |
@@ -14,9 +14,17 @@ Developer: Marwan · Date: 2026-11-22 · Status: In Progress — step 0 (probe P
 | tnd_request_bid_bond_btn | CRM button function + button "Request Bid Bond" | | Go Decision only, once per Tender |
 | tnd_bond_on_phase + WF_Tenders_PhaseModified_Bonds | CRM automation + workflow | | Awarded → Performance Draft (Release / Cancel part waits for Q2) |
 | tnd_check_performance_bond + 1 call in ord_check_so_gates | CRM standalone | | SO gate (Awarded → Performance Issued ≥ %) |
+| trs_sync_tender | Creator function | | Treasury → CRM Tender fields (zoho_oauth_connection, Eid 16:27); flags SET_ACTION / CLEAR_ACTION / NOTE: |
+| trs_lg_crm_action | Creator function + Custom API | | Release / Cancel from CRM (Eid 16:27 Q2) |
+| tnd_bond_lg_action_run + tnd_bond_lg_action_retry + 2nd shr_retry_dispatch branch | CRM standalone | | calls the Custom API, Integration_Log + retry |
+| tnd_bond_on_phase v2 | CRM automation | | + Awarded / No-Go / Lost / Cancelled → Bid Bond Request_Release or Cancel |
+| L/G After scripts: trs_lg_after_request v3 · trs_lg_after_issue v3 · trs_lg_after_release v2 · trs_lg_after_forfeit v2 · trs_lg_ext_on_success v2 · new trs_lg_after_cancel (Cancel + Cancel1) · new trs_lg_after_request_release | Creator scripts | | last line = trs_sync_tender (refused Request → Note on the Tender; Release / Extend → CLEAR_ACTION) |
+| trs_lg_alerts v2 + Settings LG_Action_Required_Days = 15 | Creator schedule + config row | | reached threshold ≤ 15 → trs_sync_tender SET_ACTION (UT-4.3-01) |
+| tnd_probe_g08_capi | CRM standalone (TEST) | | probe P2 Custom API — delete after G-08 |
 
 ## Deviations from the task
-- Treasury L/G 5015998000000060002 (Draft Bid Bond, T1 run 1 — its Tender shows Status Draft with an empty ID) and L/G 5015998000000061002 (T1 run 2); probe P1 L/G (Advance Payment 1,000, Requested)
+- New Treasury Settings key `LG_Action_Required_Days` = 15: the task says "15-day (or smaller) threshold" for LG_Action_Required — a number goes in config, not in code.
+- Tenders has no Remarks field → a refused Request is written as a **Note** on the Tender (trs_sync_tender "NOTE:"; Notes allowed — P3).
 
 ## Tests
 | Test ID | Result | Note |
@@ -28,13 +36,21 @@ Developer: Marwan · Date: 2026-11-22 · Status: In Progress — step 0 (probe P
 | G08-T1b refused in RFP Study / 2nd click | PASS | "A Bid Bond can be requested only in Tender Phase \"Go Decision\" (now: RFP Study)." / "A Bid Bond was already requested for this Tender (Treasury L/G 5015998000000061002)." — no new L/G |
 | G08-T4 Award → Performance Draft 200,000 + deadline D + 10 | PASS (Performance part) | 2026-11-22 (Marwan): Tender of T1 run 2 → Award_Value 4,000,000, Award_Date today → Awarded → WF_Tenders_PhaseModified_Bonds → Performance Draft L/G in Treasury + Tender Performance Bond ID / Status Draft / Deadline as expected ("كله دن", IDs: Claude via MCP). Bid Bond → Release Requested part waits for Q2 |
 | G08-T5 Create-SO gate | PASS (block part, function run directly) | 2026-11-22 (Marwan): no Accepted Quote on the TEST Deal, so `tnd_check_performance_bond(<Deal of the Awarded TEST Tender>)` was executed → the expected text "Tender performance bond: the Performance Bond must be Issued in Treasury before the Sales Order (now: Draft, …)". Full path through ord_check_so_gates (Create SO) → UAT; "allowed after Issued" waits for Q4 (trs_sync_tender) |
-| G08-T2, T3, T6, T7 | NOT RUN | wait for Q2 / Q4 (Treasury → CRM + Release / Cancel) |
+| G08-P3 zoho_oauth_connection can update Tenders (first trs_sync_tender call) | PASS | 2026-11-22 16:51 (Marwan): `trs_sync_tender(5015998000000061002, "NOTE:TEST G-08 P3 scope check")` → "OK: Tender 7668347000001842185 {Bid_Bond_Status: Draft}" + Note 7668347000001864011 created (record added) → PUT Tenders + POST Notes allowed on zoho_oauth_connection (Modified_By GNetworkx) |
+| G08-P2 Custom API reachable from CRM | PASS | 2026-11-22 (Marwan): Treasury has Custom API Builder (Basic Details · Request · Response · Actions · Summary); trs_lg_crm_action set to POST, Content Type application/json (options: application/json, multipart/form-data), Response Standard ({"code":3000,"result":<function return>}). Endpoint shown: `https://www.zohoapis.com/creator/custom/gnetworkx/trs_lg_crm_action` (= /creator/custom/<Creator_Owner>/<API link name>). 16:48 `tnd_probe_g08_capi(<endpoint>, 5015998000000060002, "Cancel")` via conn_creator, JSON body → POST 200 `{"result":{"result":"OK: Cancel → Cancelled","stage":"Cancelled"},"code":3000}` → orphan L/G 12 Cancelled (executeTransition inside a Custom API works) |
+| G08-T3 Request → Issue in Treasury → Tender Requested, then Issued + Bid_Bond_Expiry | PASS | 2026-11-22 (Marwan, "كله دن"): Treasury part A saved (trs_sync_tender last line in the L/G scripts, Settings LG_Action_Required_Days 15); L/G 13 (Bid Bond) bank TEST Bank TR2 → Request → Tender Requested → Issue → Tender Issued + Bid Bond Expiry. IDs: Claude via MCP |
+| G08-T4 full (Bid Bond Issued → Award → Release Requested) | PASS | 2026-11-22 (Marwan, "كله دن"): new TEST Tender Go → Request Bid Bond → Treasury Request + Issue → Awarded → Performance Draft 200,000 + Bid Bond Release Requested in Treasury (Custom API) + Tender Bid_Bond_Status Release Requested + Integration_Log TRS_LG_ACT_Bid_Request_Release_<tender> Success (UT-4.5-01). IDs: Claude via MCP |
+| G08-T5 after Issued | PASS | Performance Draft → Request + Issue → Tender Performance Bond Status Issued, Amount 200,000 → tnd_check_performance_bond(<Deal>) = "" (allowed). Full Create-SO path → UAT |
+| G08-T7 Lost with Bid Bond Draft | PASS | new TEST Tender, Bid Bond Draft → Mark as Lost → Treasury L/G Cancelled (Custom API, Cancel) + Tender Bid_Bond_Status Cancelled. (Lost with Bid Bond Issued = same Request_Release path as T4) |
+| G08-T2 facility too small | PASS | Estimated 100,000,000 → Bid Bond 2,000,000 Draft → Request on a bank with a smaller facility → refused, stays Draft + [SYS] reason; Tender Status Draft + a Note with the reason |
+| G08-T6 15-day alert | PASS | Issued Bid Bond expiring in 10 days → trs_lg_alerts → Tender LG_Action_Required = true; Extend → cleared (UT-4.3-01) |
 
 ## Questions / blockers
 1. (v1 questions — answered by task v2: Draft only from CRM, Treasury picks the bank; conn_creator exists with data / blueprint CREATE.)
 3. **Answered — Eid 2026-11-22 (to Marwan):** CRM sends the exchange rate it already has with the L/G (so the Draft passes trs_lg_validate). Probe P0b reads where CRM keeps it and its direction. Was: **P0 refused → Eid / Claude decide:** (a) CRM sends the Tender currency and L/Gs from CRM stay EGP only (a USD tender cannot get a bond from CRM), or (b) the Exchange_Rate rule in trs_lg_validate skips stage Draft and the Request After script checks the rate instead (the Treasury user enters the rate with the bank before Request). Marwan leans to (b): it keeps foreign-currency tenders possible and the check stays server-side before any journal.
-2. **How CRM runs Release Requested / Cancel in Treasury (Awarded / Lost):** no Creator REST call for a blueprint transition found in the docs (searched 2026-11-22); `executeTransition` runs only inside Creator (P1: it runs the After script). Proposal: a system field `CRM_Action` on Letters_of_Guarantee (text, hidden / read-only) — CRM writes `Request_Release` or `Cancel` with zoho.creator.updateRecord; a Treasury On Success (Edited) workflow runs executeTransition and clears it. Not in the task → Eid OK needed.
-4. **crm_conn in Treasury** (Treasury → CRM, trs_sync_tender): Marwan has no access to Connections → Eid: is it in Treasury, with Tenders UPDATE scope? (task: add it if missing).
+2. **Answered — Eid 2026-11-22 16:27:** Release / Cancel from CRM through a Treasury **Custom API** (trs_lg_crm_action) — P2 PASS, so the CRM_Action field fallback is not needed.
+4. **Answered — Eid 2026-11-22 16:27:** Treasury → CRM uses `zoho_oauth_connection` (not crm_conn) — P3 PASS (Tenders update + Notes).
+5. UAT script: the CRM rate on the Draft is the Tender's snapshot — the Treasury user sets the bank rate before Request (Claude review 16:30).
 
 ## Test records (cleanup)
 - Treasury L/G 5015998000000060002 (Draft Bid Bond, T1 run 1 — its Tender shows Status Draft with an empty ID) and L/G 5015998000000061002 (T1 run 2); probe P1 L/G (Advance Payment 1,000, Requested)

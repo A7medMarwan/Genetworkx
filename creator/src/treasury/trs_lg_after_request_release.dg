@@ -1,0 +1,4 @@
+// Task: G-08 | Author: Marwan | Status: TESTED (2026-11-22, G08-T1..T7)
+// Blueprint LG_Process — transition Request_Release (Issued → Release Requested) — After → Deluge script.
+// Only the Tender status (G-08). If the transition already has an After script, add the last line there instead.
+sync = thisapp.trs_sync_tender(input.ID,"");
