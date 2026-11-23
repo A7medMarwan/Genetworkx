@@ -24,7 +24,7 @@ Rule: no new features. Each developer closes **his own** items, one PR per devel
 | E2 | Client questions (CQ-27, 29, 34, 36, 39 + Drafts) | in Review (Eid) |
 | E3 | Real users + roles (Commercial Manager, Accountant, Operations Manager, Sales…) for the final UAT | Eid / client |
 | E4 | Data migration (customers / contacts, BRD US-1.3) — needs client files | plan when files arrive |
-| E5 | G-08 bank guarantees ↔ Tender | Deferred → comes with the Creator bank-facilities part |
+| E5 | G-08 bank guarantees ↔ Tender | **Verified** 2026-11-23 (Marwan, PR #248) — Create-SO Performance Bond gate now live |
 
 ## 3. Final UAT (after 1 + E3)
 Non-Admin Session 3 = full regression with real roles: Lead → Deal → BoM → Quote (approval matrix) → SO / POs → Books → Agreement → renewal; plus the tests still NOT RUN for missing users (A-09 T6, M-12 Approve CM, G-03 COR approve, G-06 Ops/Accountant notify). Claude writes the session file when E3 is ready.
