@@ -45,6 +45,11 @@ string standalone.shr_retry_dispatch(string log_id)
 		// G-08 (Marwan 2026-11-22): CRM -> Treasury Draft L/G create failed. UNTESTED.
 		standalone.tnd_bond_create_retry(log_id);
 	}
+	else if(retry_function == "tnd_bond_lg_action_retry")
+	{
+		// G-08 (Marwan 2026-11-22): CRM -> Treasury Custom API (Release / Cancel) failed. UNTESTED.
+		standalone.tnd_bond_lg_action_retry(log_id);
+	}
 	else
 	{
 		info "shr_retry_dispatch: no branch for Retry_Function '" + retry_function + "' (row " + log_id + ")";

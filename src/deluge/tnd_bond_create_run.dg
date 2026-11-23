@@ -1,6 +1,6 @@
 string standalone.tnd_bond_create_run(String tender_id, String bond_type, String log_key)
 {
-// Task: G-08 (v2, Eid 2026-11-22 14:17) | Author: Marwan | Status: UNTESTED (2026-11-22)
+// Task: G-08 (v2, Eid 2026-11-22 14:17) | Author: Marwan | Status: TESTED (2026-11-22, G08-T1..T7)
 // CRM → Treasury (Creator app from Cfg Creator_Owner / Creator_Treasury_App, connection conn_creator): creates ONE **Draft** L/G for a Tender.
 //   bond_type "Bid Bond"    → Amount = Estimated_Value × Cfg Bid_Bond_Percent / 100            → Tender Creator_Bid_Bond_ID + Bid_Bond_Status = Draft
 //   bond_type "Performance" → Amount = Award_Value × Cfg Performance_Bond_Percent / 100        → Tender Creator_Performance_Bond_ID + Performance_Bond_Status = Draft

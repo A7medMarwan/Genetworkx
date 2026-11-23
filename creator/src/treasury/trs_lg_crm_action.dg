@@ -1,0 +1,75 @@
+map trs_lg_crm_action(string lg_id, string action)
+{
+	// Task: G-08 (v2, Eid 2026-11-22 16:27 Q2) | Author: Marwan | Status: TESTED (2026-11-22, G08-T1..T7)
+	// Function in Treasury, published as a **Custom API** (Microservices → Custom API) — CRM calls it with conn_creator
+	// (scope Zohocreator.customapi.EXECUTE). Runs ONE L/G transition through executeTransition (P1, Observed: it runs the After script):
+	//   action "Request_Release" → transition Request_Release (Issued → Release Requested)
+	//   action "Cancel"          → Draft → Cancel / Requested → Cancel1 (link names confirmed in TR-02)
+	// Already in the target stage → SKIP (idempotent: a retry never fails on a done action). Any other stage → ERROR, nothing done.
+	// Returns a map {"result": "OK: …" / "SKIP: …" / "ERROR: …", "stage": <stage after>} (Custom API response — Standard).
+	out = Map();
+	id_txt = ifnull(lg_id,"").toString().trim();
+	act = ifnull(action,"").toString().trim();
+	g = Letters_of_Guarantee[ID == id_txt.toLong()];
+	if(g.count() == 0)
+	{
+		out.put("result","ERROR: L/G " + id_txt + " not found");
+		out.put("stage","");
+		return out;
+	}
+	st = ifnull(g.Blueprint.Current_Stage,"").toString();
+	tr = "";
+	msg = "";
+	if(act == "Request_Release")
+	{
+		if(st == "Issued")
+		{
+			tr = "Request_Release";
+		}
+		else if(st == "Release Requested")
+		{
+			msg = "SKIP: already Release Requested";
+		}
+		else if(st == "Released")
+		{
+			msg = "SKIP: already Released";
+		}
+		else
+		{
+			msg = "ERROR: Request_Release needs stage Issued (now " + st + ")";
+		}
+	}
+	else if(act == "Cancel")
+	{
+		if(st == "Draft")
+		{
+			tr = "Cancel";
+		}
+		else if(st == "Requested")
+		{
+			tr = "Cancel1";
+		}
+		else if(st == "Cancelled")
+		{
+			msg = "SKIP: already Cancelled";
+		}
+		else
+		{
+			msg = "ERROR: Cancel needs stage Draft or Requested (now " + st + ")";
+		}
+	}
+	else
+	{
+		msg = "ERROR: unknown action " + act;
+	}
+	if(tr != "")
+	{
+		thisapp.blueprint.executeTransition("Letters_of_Guarantee","LG_Process",tr,id_txt.toLong());
+		a = Letters_of_Guarantee[ID == id_txt.toLong()];
+		st = ifnull(a.Blueprint.Current_Stage,"").toString();
+		msg = "OK: " + tr + " → " + st;
+	}
+	out.put("result",msg);
+	out.put("stage",st);
+	return out;
+}

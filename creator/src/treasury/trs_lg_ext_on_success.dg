@@ -1,4 +1,4 @@
-// Task: TR-03 | Author: Marwan | Status: TESTED (2026-11-19, TR03-T1..T5)
+// Task: TR-03 + G-08 | Author: Marwan | Status: TESTED (G08 2026-11-22; v2 2026-11-22: after an extension → trs_sync_tender CLEAR_ACTION — G-08; v1 TESTED TR03)
 // Form workflow: Letters_of_Guarantee — Record event: Edited — Form event: Successful form submission (On Success).
 // Extend (Issued, no stage change): every Extensions row not processed yet (Journal_ID empty — checked by trs_lg_validate):
 //   Expiry_Date = New_Expiry_Date (only if later), Fee > 0 → LG_EXTEND_FEE through trs_post_journal with sub_id = the row ID
@@ -7,10 +7,12 @@
 // Updating a field of a fetched subform row (x.Journal_ID = …) — Not Verified until TR03-T2.
 g = Letters_of_Guarantee[ID == input.ID];
 now_txt = zoho.currenttime.toString("dd-MMM-yyyy HH:mm");
+extended = false;
 for each  x in g.Extensions
 {
 	if(ifnull(x.Journal_ID,"").toString().trim() == "")
 	{
+		extended = true;
 		old_exp = "";
 		if(g.Expiry_Date != null)
 		{
@@ -52,4 +54,9 @@ for each  x in g.Extensions
 			g.Remarks = ifnull(g.Remarks,"") + "\n[SYS] Extended (" + now_txt + "): expiry " + old_exp + " → " + x.New_Expiry_Date.toString("dd-MMM-yyyy") + ", fee " + fee + " — journal LG_EXTEND_FEE " + res;
 		}
 	}
+}
+// v2 (G-08): an extension was processed → Tender Bid_Bond_Expiry + LG_Action_Required cleared (UT-4.3-01). Last lines.
+if(extended)
+{
+	sync = thisapp.trs_sync_tender(input.ID,"CLEAR_ACTION");
 }

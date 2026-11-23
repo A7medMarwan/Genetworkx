@@ -1,4 +1,4 @@
-// Task: TR-03 | Author: Marwan | Status: TESTED (2026-11-19, TR03-T1..T5)
+// Task: TR-03 + G-08 | Author: Marwan | Status: TESTED (G08 2026-11-22; v2 2026-11-22: last line trs_sync_tender — G-08; v1 TESTED TR03)
 // Blueprint LG_Process — transition Forfeit (Issued → Forfeited) — After → Deluge script. The bank paid the beneficiary.
 // Forfeit_Reason + Forfeit_Date mandatory (During = Update fields) — checked here; missing → back to "Issued" + [SYS] line, no journal.
 // Complete → posts LG_FORFEIT. The rules of LG_FORFEIT are NOT in the Draft file (accountant to define — TREASURY_JOURNAL_RULES_DRAFT.md)
@@ -36,3 +36,5 @@ else
 		g.Remarks = ifnull(g.Remarks,"") + "\n[SYS] Forfeited on " + g.Forfeit_Date.toString("dd-MMM-yyyy") + " — journal LG_FORFEIT " + res;
 	}
 }
+// v2 (G-08): Tender status. Last line.
+sync = thisapp.trs_sync_tender(input.ID,"");

@@ -1,6 +1,6 @@
 string button.tnd_request_bid_bond_btn(String tender_id)
 {
-// Task: G-08 (v2) | Author: Marwan | Status: UNTESTED (2026-11-22)
+// Task: G-08 (v2) | Author: Marwan | Status: TESTED (2026-11-22, G08-T1..T7)
 // Custom button "Request Bid Bond" on the Tender details page. Argument tender_id = Tenders > Tender Id.
 // Server-side checks (task v2 — not only button visibility): Tender_Phase = Go Decision, and no Bid Bond created yet.
 // Creates the Draft Bid Bond L/G in Treasury through tnd_bond_create_run; the Treasury user picks bank / margin / dates and runs Request.

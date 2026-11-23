@@ -1,4 +1,4 @@
-// Task: TR-02 | Author: Marwan | Status: TESTED (TR03; v2 2026-11-19: trs_post_journal 4th argument; v1 TESTED TR02-T1..T5)
+// Task: TR-02 + G-08 | Author: Marwan | Status: TESTED (G08 2026-11-22; v3 2026-11-22: last line trs_sync_tender — G-08; v2 TESTED TR03)
 // Blueprint LG_Process — transition Issue (Requested → Issued) — After → Deluge script.
 // Guarantee_Ref + Issue_Date + Expiry_Date are required by the transition (During = Update fields, mandatory in the popup / Before criteria);
 // checked again here: missing → back to Requested + [SYS] line, no journal.
@@ -37,3 +37,5 @@ else
 		g.Remarks = ifnull(g.Remarks,"") + "\n[SYS] Issued on " + now_txt + " — journal LG_ISSUE " + res;
 	}
 }
+// v3 (G-08): Tender status + Bid_Bond_Expiry / Performance_Bond_Amount. Last line.
+sync = thisapp.trs_sync_tender(input.ID,"");

@@ -1,0 +1,97 @@
+string standalone.tnd_bond_lg_action_run(String tender_id, String bond_type, String action, String log_key)
+{
+// Task: G-08 (v2, Eid 2026-11-22 16:27 Q2) | Author: Marwan | Status: TESTED (2026-11-22, G08-T1..T7)
+// CRM → Treasury: runs ONE L/G transition of a Tender's bond through the Treasury Custom API trs_lg_crm_action (probe P2, Observed:
+// POST JSON {lg_id, action} via conn_creator → {"code":3000,"result":{"result":"OK: …","stage":…}}).
+//   bond_type "Bid Bond" / "Performance" → the L/G ID on the Tender (Creator_Bid_Bond_ID / Creator_Performance_Bond_ID)
+//   action    "Request_Release" (Issued → Release Requested) / "Cancel" (Draft or Requested → Cancelled)
+// The Tender status fields are written back by Treasury (trs_sync_tender in the L/G After scripts) — not here.
+// Endpoint = https://www.zohoapis.com/creator/custom/<Cfg Creator_Owner>/trs_lg_crm_action (format Observed in P2).
+// Log: shr_integration_log key TRS_LG_ACT_<Bid|Performance>_<action>_<tender_id>, retry tnd_bond_lg_action_retry. Treasury "SKIP: …" (already
+// done) counts as success. Returns "OK: …" / "SKIP: …" / "FAILED: …".
+clean_id = ifnull(tender_id,"").trim();
+typ = ifnull(bond_type,"").trim();
+act = ifnull(action,"").trim();
+id_field = "";
+key_part = "";
+if(typ == "Bid Bond")
+{
+	id_field = "Creator_Bid_Bond_ID";
+	key_part = "Bid";
+}
+else if(typ == "Performance")
+{
+	id_field = "Creator_Performance_Bond_ID";
+	key_part = "Performance";
+}
+else
+{
+	return "FAILED: unknown bond type " + typ;
+}
+tender = zoho.crm.getRecordById("Tenders",clean_id.toLong());
+if(tender == null || tender.get("id") == null)
+{
+	return "FAILED: Tender not found " + clean_id;
+}
+lg_id = ifnull(tender.get(id_field),"").toString().trim();
+if(lg_id == "")
+{
+	return "SKIP: no " + typ + " on the Tender";
+}
+owner = standalone.shr_get_setting("Creator_Owner");
+if(owner == "")
+{
+	return "FAILED: Cfg_Settings Creator_Owner missing";
+}
+body = Map();
+body.put("lg_id",lg_id);
+body.put("action",act);
+resp = invokeurl
+[
+	url :"https://www.zohoapis.com/creator/custom/" + owner + "/trs_lg_crm_action"
+	type :POST
+	parameters:body.toString()
+	headers:{"Content-Type":"application/json"}
+	connection:"conn_creator"
+];
+res_txt = "";
+if(resp != null && resp.get("code") == 3000 && resp.get("result") != null)
+{
+	res_txt = ifnull(resp.get("result").get("result"),"").toString();
+}
+ok = false;
+if(res_txt.startsWith("OK:"))
+{
+	ok = true;
+}
+if(res_txt.startsWith("SKIP:"))
+{
+	ok = true;
+}
+key = "TRS_LG_ACT_" + key_part + "_" + act + "_" + clean_id;
+if(ifnull(log_key,"").trim() != "")
+{
+	key = log_key.trim();
+}
+resp_map = Map();
+resp_map.put("response",ifnull(resp,"").toString());
+log_status = "Failed";
+if(ok)
+{
+	log_status = "Success";
+}
+log_id = standalone.shr_integration_log("Creator","LG_Action_" + key_part + "_" + act,"Tenders",clean_id,key,body,resp_map,log_status,"tnd_bond_lg_action_retry");
+if(!ok)
+{
+	if(ifnull(log_id,"") != "")
+	{
+		standalone.shr_schedule_retry(log_id);
+	}
+	if(res_txt != "")
+	{
+		return "FAILED: " + res_txt;
+	}
+	return "FAILED: " + ifnull(resp,"").toString();
+}
+return res_txt;
+}
