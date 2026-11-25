@@ -1,6 +1,8 @@
 string trs_seed_config()
 {
-	// Task: TR-01 | Author: Marwan | Status: TESTED (2026-11-18, seed v1 + v2 run) (v2 2026-11-18: + Currency_ID_USD, Base_Currency, Currency_Words_EGP, Books_Key_Field)
+	// Task: TR-01 | Author: Marwan (v3: Claude for Eid 2026-11-25) | Status: v3 UNTESTED (v1 + v2 TESTED 2026-11-18)
+	// v3 (2026-11-25, config wiped before UAT): + Settings LG_Action_Required_Days (G-08); + Journal_Rules LG_FORFEIT (TR-03, Eid 2026-11-22),
+	//    CHQ_PAY_REVERSE_VP / CHQ_PAY_REVERSE_OTHER (TR-05). The seed is now the full source of the Treasury config: Keys are never typed by hand.
 	// Function (Workflow → Functions) in Treasury. One-time seed, safe to run again (adds only what is missing, never changes a value).
 	// 1. Settings rows of TR-01 (Draft values as the task says). Alert e-mails = the user who runs it (test inbox until Eid gives the real ones).
 	// 2. GL_Accounts keys only (Books account = empty until TEST / real accounts are picked).
@@ -21,6 +23,8 @@ string trs_seed_config()
 	sets.add("Base_Currency~~EGP~~Books base currency (Observed TR00-P2) — no currency_id sent for it");
 	sets.add("Currency_Words_EGP~~جنيه مصري|قرش~~Draft — accountant confirms (main|sub-unit)");
 	sets.add("Books_Key_Field~~cf_creator_key~~Books Manual Journals custom field holding the Creator key (TR00-P6)");
+	// v3
+	sets.add("LG_Action_Required_Days~~15~~Tender LG_Action_Required threshold in days (G-08, UT-4.3-01)");
 	added = 0;
 	for each  s in sets
 	{
@@ -89,6 +93,14 @@ string trs_seed_config()
 	rules.add("CHQ_REC_BANK_FEE~~2~~Cr~~BANK:Books_Bank_Account_ID~~Bank_Fee~~Collected → Collected With Expense");
 	rules.add("CHQ_REC_RETURN~~1~~Dr~~GL:NOTES_RECEIVABLE~~Amount~~Rejected → Returned (+ Books payment deleted — Eid 2026-11-18 16:31, API has no un-apply)");
 	rules.add("CHQ_REC_RETURN~~2~~Cr~~GL:CHEQUES_UNDER_COLLECTION~~Amount~~Rejected → Returned");
+	// v3
+	rules.add("LG_FORFEIT~~1~~Dr~~BANK:LG_Expense_Account~~Amount~~Forfeit (Eid 2026-11-22) — accountant");
+	rules.add("LG_FORFEIT~~2~~Cr~~BANK:LG_Cash_Cover_Account~~Cash_Margin_Amount~~Forfeit (Eid 2026-11-22) — accountant");
+	rules.add("LG_FORFEIT~~3~~Cr~~BANK:Books_Bank_Account_ID~~Bank_Forfeit_Amount~~Forfeit (Eid 2026-11-22) — accountant");
+	rules.add("CHQ_PAY_REVERSE_VP~~1~~Dr~~GL:NOTES_PAYABLE~~Amount~~(note 4) cancel / refund of a vendor-payment cheque");
+	rules.add("CHQ_PAY_REVERSE_VP~~2~~Cr~~GL:ACCOUNTS_PAYABLE~~Amount~~(note 4) vendor on the line (TR05-P2)");
+	rules.add("CHQ_PAY_REVERSE_OTHER~~1~~Dr~~GL:NOTES_PAYABLE~~Amount~~(note 4) swap of CHQ_PAY_ISSUE_OTHER");
+	rules.add("CHQ_PAY_REVERSE_OTHER~~2~~Cr~~GL:<Debit_Account of the cheque>~~Amount~~(note 4)");
 	added = 0;
 	for each  rl in rules
 	{
