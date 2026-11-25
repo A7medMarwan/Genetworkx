@@ -1,0 +1,33 @@
+﻿Key,Value,Description
+Lead_SLA_Working_Hours,4,Hours (business hours) a new lead owner has to log a call / meeting / email before reclaim — BRD (A-12)
+Lead_Reclaim_Fallback_Role,Sales_Manager,Role that receives a lead after SLA breach — Draft (A-12)
+Lead_Convert_Closing_Days,30,Deal Closing Date = conversion date + N days (A-13)
+Free_Email_Domains,"gmail.com,yahoo.com,hotmail.com,outlook.com",Domains ignored by lead / contact dedup — Draft (A-11)
+Stagnation_No_Activity_Days,7,Deal alert after N days without activity — client weekly report
+Stagnation_Days,30,Deal marked Stagnant after N days — client weekly report
+Renewal_Days_Before_End,60,Service Agreement → Under Renewal + Renewal Deal N days before End Date — Draft (CQ-28)
+PO_Amount_Tolerance_Type,Amount,Customer PO vs quote total: Amount or Percent — strict per BRD
+PO_Amount_Tolerance_Value,0,Allowed difference customer PO vs quote — strict per BRD
+Bid_Bond_Percent,2,Bid Bond = Estimated Value × % — BRD M8 (G-08)
+Performance_Bond_Percent,5,Performance Bond = Award Value × % — BRD (range 5–10) (G-08)
+Performance_Bond_Days,10,Performance Bond deadline = Award Date + N days — BRD (G-08)
+Tender_Margin_Hurdle_Percent,15,Minimum tender margin — BRD
+GoNoGo_Pass_Score,70,Go/No-Go weighted score needed for Go — BRD
+Retry_Max_Attempts,3,Integration retries before Dead — BRD
+Retry_Interval_Minutes,15,Minutes between integration retries — Draft
+Admin_Alert_Emails,gnetworx@outlook.com,Who gets Dead-integration / failure alerts — Draft (A-06)
+Weekly_Target_Calls,10,Draft — weekly target per rep (G-12)
+Weekly_Target_Meetings,4,Draft — weekly target per rep (G-12)
+Weekly_Target_Demos,2,Draft — weekly target per rep (G-12)
+Weekly_Target_Followups,8,Draft — weekly target per rep (G-12)
+Weekly_Target_New_Leads,5,Draft — weekly target per rep (G-12)
+Weekly_Target_Proposals,2,Draft — weekly target per rep (G-12)
+Weekly_Target_Deals,1,Draft — weekly target per rep (G-12)
+BoM_Import_Max_Rows,100,"Max rows in a BoM Excel/CSV import = Zoho subform max (Eid 2026-11-08, M-08)"
+Books_Tax_ID_ضريبة القيمة المضافة,1557917000000129001,Books tax_id for the CRM tax 'ضريبة القيمة المضافة' (VAT 14%) — used on SO push (G-04 Q16)
+Books_Recurrence_Monthly,months,Books recurring invoice unit for Fee_Frequency Monthly (G-10 QR5)
+Books_Recurrence_Annual,years,Books recurring invoice unit for Fee_Frequency Annual (G-10 QR5)
+Dispatch_Override_Role,Operations_Manager,Role allowed to dispatch an on-demand visit without balance (G-11)
+Creator_Owner,gnetworkx,"Creator account owner for CRM → Creator calls (V-03, G-08)"
+Creator_Visits_App,field-visits,Creator Field Visits app link name (V-03)
+Creator_Treasury_App,treasury,Creator Treasury app link name (G-08)
