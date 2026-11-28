@@ -1,0 +1,7 @@
+// Task: Banks lookup (Eid 2026-11-28) | Author: Claude for Eid | Status: UNTESTED
+// Form workflow: Banks — Created or Edited — Field: Books_Bank_Account — On User Input.
+// Fills Bank_Name from the Books account name only when Bank_Name is empty (the user can still edit it).
+if(input.Books_Bank_Account != null && ifnull(input.Bank_Name,"") == "")
+{
+	input.Bank_Name = Books_Accounts[ID == input.Books_Bank_Account].Account_Name;
+}

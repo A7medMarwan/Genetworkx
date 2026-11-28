@@ -77,3 +77,5 @@
 - **Draft (2026-11-12, G-11):** Loss_Competitor on a Renewal Deal closed by End Agreement = `None - not renewing`.
 - 2026-11-16 (Eid to inform, not a question): Field Visits app works **online only** — engineers need mobile data at the client site. | Status: Eid informs the client
 - 2026-11-17 (Review — Eid takes it to the client): Who receives Urgent field-visit anomaly e-mails (Creator Settings Ops_Notify_Emails)? Test value = Marwan. | Status: Review
+
+- **CQ-41** [Draft: على مستوى الحساب (record لكل حساب بنك)] حدود التسهيلات البنكية (خطابات الضمان والقروض) عندكم محسوبة على مستوى **البنك كله** ولا على كل **حساب** في البنك؟ مثال: البنك الأهلي عندكم فيه حساب جنيه وحساب دولار — هل حد خطابات الضمان واحد للبنك، ولا كل حساب ليه حد منفصل؟ (لو على مستوى البنك، الحالي هيحسب الحد مرتين لو اتعمل record لكل حساب.) | Status: Open — Eid 2026-11-28
