@@ -1,8 +1,10 @@
 string standalone.bom_calculate(string bom_id, string mode)
 {
-// Task: M-06 | Author: Marwan | Status: TESTED
+// Task: M-06 | Author: Marwan (v2: Claude for Eid 2026-11-28) | Status: v2 UNTESTED (v1 TESTED)
+// v2 (Eid 2026-11-28): Vendor_Quotes rows point to the item by the lookup Quote_Product (Products), not by Line_No.
+//    The cheapest price is chosen per Product; a product on two item lines gets the same cheapest price on both.
 // Called by bom_calculate_preview (BTN_BoMs_Calculate, mode preview) and later by the M-07 Submit transition (mode submit).
-// Per Line_No: cheapest Unit_Price in Vendor_Quotes (price only). Waste_Percent copied from the Product.
+// Per Product: cheapest Unit_Price in Vendor_Quotes (price only). Waste_Percent copied from the Product.
 // Qty_incl_Waste = Qty x (1 + Waste_Percent/100); Line_Cost = Qty_incl_Waste x Vendor_Unit_Price; Total_Cost = sum.
 // Qty <= 0 -> error. No price -> error in submit, warning in preview. Price 0 -> warning. Errors -> nothing saved, text starts with "ERROR".
 // Does not change BoM_Status.
@@ -24,23 +26,29 @@ if(items.size() == 0)
 }
 errors = List();
 warnings = List();
-// Cheapest vendor quote per Line No
+// Cheapest vendor quote per Product (v2)
 best_price = Map();
 best_vendor = Map();
 for each  q in quotes
 {
-	q_line = ifnull(q.get("Line_No"),"").toString();
-	if(q_line != "" && q.get("Unit_Price") != null && q.get("Vendors") != null)
+	q_prod = "";
+	q_prod_name = "";
+	if(q.get("Quote_Product") != null)
+	{
+		q_prod = q.get("Quote_Product").get("id").toString();
+		q_prod_name = ifnull(q.get("Quote_Product").get("name"),"");
+	}
+	if(q_prod != "" && q.get("Unit_Price") != null && q.get("Vendors") != null)
 	{
 		q_price = q.get("Unit_Price").toDecimal();
 		if(q_price == 0)
 		{
-			warnings.add("Line " + q_line + ": vendor " + ifnull(q.get("Vendors").get("name"),"") + " has price 0.");
+			warnings.add(q_prod_name + ": vendor " + ifnull(q.get("Vendors").get("name"),"") + " has price 0.");
 		}
-		if(best_price.get(q_line) == null || q_price < best_price.get(q_line).toDecimal())
+		if(best_price.get(q_prod) == null || q_price < best_price.get(q_prod).toDecimal())
 		{
-			best_price.put(q_line,q_price);
-			best_vendor.put(q_line,q.get("Vendors").get("id").toString());
+			best_price.put(q_prod,q_price);
+			best_vendor.put(q_prod,q.get("Vendors").get("id").toString());
 		}
 	}
 }
@@ -84,11 +92,11 @@ for each  line in items
 	row.put("id",line.get("id"));
 	row.put("Waste_Percent",waste);
 	row.put("Qty_incl_Waste",qty_incl);
-	if(best_price.get(i_line) != null)
+	if(product_id != "" && best_price.get(product_id) != null)
 	{
-		unit_price = best_price.get(i_line).toDecimal();
+		unit_price = best_price.get(product_id).toDecimal();
 		line_cost = (qty_incl * unit_price).round(2);
-		row.put("Selected_Vendor",best_vendor.get(i_line));
+		row.put("Selected_Vendor",best_vendor.get(product_id));
 		row.put("Vendor_Unit_Price",unit_price);
 		row.put("Line_Cost",line_cost);
 		total_cost = total_cost + line_cost;
