@@ -1,18 +1,67 @@
-// Task: TR-02 | Author: Marwan | Status: TESTED (2026-11-19, TR02-T1..T5)
+// Task: TR-02 | Author: Marwan (v2: Claude for Eid 2026-11-28) | Status: v2 UNTESTED (v1 TESTED 2026-11-19, TR02-T1..T5)
 // Form workflow: Banks — Record event: Created or Edited — Form event: Validations on form submission (On Validate).
-// Every Books account ID on the bank is checked live (trs_books_account_name); the bank account name is filled from Books.
-// Empty IDs are allowed (a bank may have no loan part). The usage fields are display-only (On Load) → blanked here so no running total is stored.
+// v2 (Eid 2026-11-25/28): accounts are picked from lookups on Books_Accounts. The hidden text fields are filled here
+// (Journal_Rules "BANK:<field>" + trs_resolve_account read them), then every ID is still checked live in Books.
+// The usage fields are display-only (On Load) → blanked here so no running total is stored.
 msg = "";
-if(ifnull(input.Books_Bank_Account_ID,"").toString().trim() == "")
+// 1. Fill the hidden text fields from the lookups
+if(input.Books_Bank_Account == null)
 {
-	msg = msg + "Books Bank Account ID is required.\n";
+	msg = msg + "Books Bank Account is required. / اختار حساب البنك.\n";
 }
 else
+{
+	ba = Books_Accounts[ID == input.Books_Bank_Account];
+	input.Books_Bank_Account_ID = ba.Books_Account_ID;
+	input.Books_Bank_Account_Name = ba.Account_Name;
+}
+if(input.LG_Cash_Cover_Lkp != null)
+{
+	input.LG_Cash_Cover_Account = Books_Accounts[ID == input.LG_Cash_Cover_Lkp].Books_Account_ID;
+}
+else
+{
+	input.LG_Cash_Cover_Account = "";
+}
+if(input.LG_Liability_Lkp != null)
+{
+	input.LG_Liability_Account = Books_Accounts[ID == input.LG_Liability_Lkp].Books_Account_ID;
+}
+else
+{
+	input.LG_Liability_Account = "";
+}
+if(input.LG_Expense_Lkp != null)
+{
+	input.LG_Expense_Account = Books_Accounts[ID == input.LG_Expense_Lkp].Books_Account_ID;
+}
+else
+{
+	input.LG_Expense_Account = "";
+}
+if(input.Loan_Liability_Lkp != null)
+{
+	input.Loan_Liability_Account = Books_Accounts[ID == input.Loan_Liability_Lkp].Books_Account_ID;
+}
+else
+{
+	input.Loan_Liability_Account = "";
+}
+if(input.Interest_Lkp != null)
+{
+	input.Interest_Account = Books_Accounts[ID == input.Interest_Lkp].Books_Account_ID;
+}
+else
+{
+	input.Interest_Account = "";
+}
+// 2. Live check in Books: every filled ID must still exist (the copy may be up to one day old)
+if(msg == "")
 {
 	n = thisapp.trs_books_account_name(input.Books_Bank_Account_ID.toString());
 	if(n.startsWith("ERROR:"))
 	{
-		msg = msg + "Books Bank Account ID: " + n + "\n";
+		msg = msg + "Books Bank Account: " + n + "\n";
 	}
 	else
 	{
