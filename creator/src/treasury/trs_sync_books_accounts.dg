@@ -1,0 +1,81 @@
+string trs_sync_books_accounts()
+{
+	// Task: Treasury Books_Accounts (Eid 2026-11-25, option A 2026-11-28) | Author: Claude for Eid | Status: v2 UNTESTED (v1 run OK 2026-11-25: 56 accounts)
+	// Pulls the Books chart of accounts into Books_Accounts (upsert by Books_Account_ID).
+	// v2: an account that Books no longer returns → Active = false (lookups show Active only). Runs only after a full read.
+	// Deluge has no while → for each over a fixed page list (20 × 200 = 4,000 accounts). More pages → ERROR, nothing deactivated.
+	// Called by: daily schedule + button "Sync from Books" on report All_Books_Accounts.
+	org = thisapp.cfg_get("Books_Org_ID");
+	if(org.startsWith("ERROR:"))
+	{
+		return org;
+	}
+	pages = {1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20};
+	more = true;
+	n = 0;
+	seen = List();
+	for each p in pages
+	{
+		if(more)
+		{
+			r = invokeurl
+			[
+				url :"https://www.zohoapis.com/books/v3/chartofaccounts?organization_id=" + org + "&filter_by=AccountType.All&per_page=200&page=" + p
+				type :GET
+				connection:"zoho_oauth_connection"
+			];
+			if(ifnull(r.get("code"),-1) != 0)
+			{
+				return "ERROR: page " + p + " — " + r;
+			}
+			for each a in r.get("chartofaccounts")
+			{
+				aid = a.get("account_id").toString();
+				seen.add(aid);
+				ex = Books_Accounts[Books_Account_ID == aid];
+				if(ex.count() == 0)
+				{
+					insert into Books_Accounts
+					[
+						Added_User=zoho.loginuser
+						Books_Account_ID=aid
+						Account_Name=a.get("account_name")
+						Account_Type=a.get("account_type")
+						Active=a.get("is_active")
+					];
+				}
+				else
+				{
+					ex.Account_Name = a.get("account_name");
+					ex.Account_Type = a.get("account_type");
+					ex.Active = a.get("is_active");
+				}
+				n = n + 1;
+			}
+			more = false;
+			pc = r.get("page_context");
+			if(pc != null)
+			{
+				if(pc.get("has_more_page") == true)
+				{
+					more = true;
+				}
+			}
+		}
+	}
+	if(more)
+	{
+		return "ERROR: Books has more than 20 pages of accounts — raise the page list. Synced so far: " + n + " (nothing deactivated)";
+	}
+	// v2: deactivate accounts that Books did not return (deleted in Books)
+	off = 0;
+	for each rec in Books_Accounts[Active == true]
+	{
+		if(!seen.contains(rec.Books_Account_ID))
+		{
+			rec.Active = false;
+			off = off + 1;
+		}
+	}
+	return "OK: " + n + " accounts synced, " + off + " deactivated";
+}
