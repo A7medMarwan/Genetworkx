@@ -1,0 +1,11 @@
+// Task: GL_Accounts lookup (Eid 2026-11-25/28) | Author: Claude for Eid | Status: UNTESTED
+// Form workflow: GL_Accounts — Record event: Created or Edited — Form event: Load of the form (On Load).
+// The account is picked from the lookup Books_Account; the text fields are filled by trs_gl_validate and read by
+// trs_resolve_account / trs_chq_vendor_payment / trs_chq_customer_payment → hidden here, never typed.
+// Key = technical name used by Journal_Rules and code → created by trs_seed_config, never edited (Eid 2026-11-25).
+hide Books_Account_ID;
+hide Books_Account_Name;
+if(input.ID != null)
+{
+	disable Key;
+}
