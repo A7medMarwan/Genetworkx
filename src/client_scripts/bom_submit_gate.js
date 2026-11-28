@@ -1,3 +1,4 @@
+// NOT DEPLOYED (Eid 2026-11-28 21:47: deferred after demo) — the org runs v1 (Line_No). v1 = git history before commit "Vendor_Quotes by Product".
 // Task: M-07 | Author: Marwan (v2: Claude for Eid 2026-11-28) | Status: v2 UNTESTED (v1 UNTESTED)
 // Client Script: BoMs, Detail Page (Standard), Blueprint Event beforeTransition (runs for every transition -> filter Submit here).
 // v2 (Eid 2026-11-28): Vendor_Quotes rows point to the item by the lookup Quote_Product, not by Line_No → "priced" is keyed by Product id.
